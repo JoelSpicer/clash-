@@ -65,6 +65,16 @@ static func choose_action(
 					"extra": { "technique": 1 }
 				})
 
+	if not feint_mode and character.current_sp == 0 and not candidates.is_empty():
+		var only_noop_offence: bool = true
+		for cand: Dictionary in candidates:
+			if not _is_noop_offence(cand["sim"] as ActionData):
+				only_noop_offence = false
+				break
+		if only_noop_offence:
+			var req_type: ActionData.Type = type_filter as ActionData.Type if type_filter != null else ActionData.Type.OFFENCE
+			return { "card": GameManager.get_struggle_action(req_type), "extra": {} }
+
 	if candidates.is_empty():
 		if feint_mode:
 			return { "card": null, "extra": {} }
@@ -100,6 +110,9 @@ static func choose_action(
 	for cand: Dictionary in candidates:
 		var sim_card: ActionData = cand["sim"] as ActionData
 		var score: float = brain.score_action(sim_card, character, opponent, my_id)
+		# Avoid voluntarily spamming pure no-op stances (e.g. Unassailable Stance) when real actions are available
+		if _is_noop_offence(sim_card):
+			score -= 35.0
 		if GameManager.ai_difficulty == GameManager.Difficulty.EASY and score >= brain.kill_shot_bonus * 0.5:
 			score -= brain.kill_shot_bonus
 		if is_hard:
@@ -131,3 +144,16 @@ static func choose_action(
 		return { "card": scored[sub_idx]["card"], "extra": scored[sub_idx]["extra"] }
 
 	return { "card": scored[0]["card"], "extra": scored[0]["extra"] }
+
+
+static func _is_noop_offence(card: ActionData) -> bool:
+	return (
+		card != null
+		and card.type == ActionData.Type.OFFENCE
+		and card.damage == 0 and card.momentum_gain == 0
+		and card.recover_value == 0 and card.heal_value == 0
+		and card.tiring == 0 and card.create_opening == 0
+		and card.opportunity == 0 and card.block_value == 0
+		and card.dodge_value == 0 and not card.feint
+		and card.multi_limit == 0 and card.statuses_to_apply.is_empty()
+	)

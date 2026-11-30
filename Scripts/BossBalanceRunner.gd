@@ -51,7 +51,7 @@ func _ready() -> void:
 	var t0: int = Time.get_ticks_msec()
 	var report: Dictionary = {
 		"seed": 777222,
-		"mid_boss_lv5_vs_lv6": _run_tier_suite(5, 6, 1, 10),
+		"mid_boss_lv5_vs_lv5": _run_tier_suite(5, 5, 1, 10),
 		"finals_l1_lv10_vs_lv12": _run_tier_suite(10, 12, 2, 10),
 		"finals_l2_double_mod_lv18_vs_lv20": _run_double_mod_suite(18, 20, 3, 20),
 	}

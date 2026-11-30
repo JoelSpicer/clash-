@@ -44,7 +44,7 @@ static func get_player_constraints(player_id: int) -> Dictionary:
 		c["max_cost"] = GameManager.state.p1_cost_limit
 		c["opening_stat"] = GameManager.state.p1_opening_stat
 		c["opportunity_stat"] = GameManager.state.p1_opportunity_stat
-		if character != null and mom == GameManager.get_wall_momentum(1) and not character.has_used_super and not GameManager.is_super_disabled(1):
+		if character != null and (mom == GameManager.get_wall_momentum(1) or GameManager.state.p1_super_unlocked) and not character.has_used_super and not GameManager.is_super_disabled(1):
 			c["can_use_super"] = true
 		if GameManager.state.p1_must_opener:
 			c["needs_opener"] = true
@@ -52,7 +52,7 @@ static func get_player_constraints(player_id: int) -> Dictionary:
 		c["max_cost"] = GameManager.state.p2_cost_limit
 		c["opening_stat"] = GameManager.state.p2_opening_stat
 		c["opportunity_stat"] = GameManager.state.p2_opportunity_stat
-		if character != null and mom == GameManager.get_wall_momentum(2) and not character.has_used_super and not GameManager.is_super_disabled(2):
+		if character != null and (mom == GameManager.get_wall_momentum(2) or GameManager.state.p2_super_unlocked) and not character.has_used_super and not GameManager.is_super_disabled(2):
 			c["can_use_super"] = true
 		if GameManager.state.p2_must_opener:
 			c["needs_opener"] = true
@@ -174,7 +174,6 @@ static func serialize_action_snapshot(card: ActionData) -> Dictionary:
 		"is_parry": card.is_parry,
 		"reversal": card.reversal,
 		"feint": card.feint,
-		"sweep": card.sweep,
 		"is_opener": card.is_opener,
 		"is_super": card.is_super,
 		"is_basic": card.is_basic,
@@ -209,7 +208,6 @@ static func deserialize_action_snapshot(data: Dictionary) -> ActionData:
 	card.is_parry = bool(data.get("is_parry", false))
 	card.reversal = bool(data.get("reversal", false))
 	card.feint = bool(data.get("feint", false))
-	card.sweep = bool(data.get("sweep", false))
 	card.is_opener = bool(data.get("is_opener", false))
 	card.is_super = bool(data.get("is_super", false))
 	card.is_basic = bool(data.get("is_basic", false))

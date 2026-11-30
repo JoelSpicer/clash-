@@ -320,7 +320,7 @@ func _build_and_apply_hover_preview(card: ActionData, effective_cost: int, ctx: 
 	var sp_gain: int = 0
 	var hp_gain: int = 0
 	if not is_special or card.is_struggle:
-		var rec_per_hit: int = sim_card.recover_value + (1 if sim_card.type == ActionData.Type.DEFENCE else 0)
+		var rec_per_hit: int = sim_card.recover_value + (1 if (sim_card.type == ActionData.Type.DEFENCE and sim_card.damage == 0) else 0)
 		sp_gain = rec_per_hit * hits
 		hp_gain = sim_card.heal_value * hits
 

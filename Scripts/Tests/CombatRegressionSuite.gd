@@ -67,6 +67,7 @@ func _ready() -> void:
 	_test_tiring_normal_vs_heavy()
 	_test_class_passives_all_four()
 	_test_super_one_use_per_match()
+	_test_tier1_defence_recover_and_super_latch()
 	_test_equipment_and_sponsor_modifiers()
 	_test_sponsor_passives_and_mode_isolation()
 	_test_class_factory_case_insensitive_and_speed()
@@ -217,7 +218,7 @@ func _test_dodge_success_and_failure() -> void:
 	_setup_match(CharacterData.ClassType.NONE, 5, 5, CharacterData.ClassType.NONE, 5, 5, 5, 2)
 	_clash(_action("Basic Dodge"), _action("Basic Technical"))
 	_check("Dodge 2 nullifies Cost 2 Guard Break + Tiring",
-		GameManager.p1_data.current_hp == 5 and GameManager.p1_data.current_sp == 4 and GameManager.state.momentum == 5,
+		GameManager.p1_data.current_hp == 5 and GameManager.p1_data.current_sp == 5 and GameManager.state.momentum == 6,
 		"hp=%d sp=%d mom=%d" % [GameManager.p1_data.current_hp, GameManager.p1_data.current_sp, GameManager.state.momentum])
 
 	_setup_match(CharacterData.ClassType.NONE, 5, 5, CharacterData.ClassType.NONE, 5, 5, 5, 2)
@@ -305,11 +306,11 @@ func _test_opening_and_opportunity() -> void:
 	_clash(_action("Resounding Parry"), _action("Basic Heavy"))
 	_check("Create Opening 2 sets p1_opening_stat = 2", GameManager.state.p1_opening_stat == 2, "opening=%d" % GameManager.state.p1_opening_stat)
 
-	_setup_match(CharacterData.ClassType.NONE, 5, 1, CharacterData.ClassType.NONE, 5, 0, 5, 0)
+	_setup_match(CharacterData.ClassType.NONE, 5, 2, CharacterData.ClassType.NONE, 5, 0, 5, 0)
 	_clash(_action("Push Kick"), _action("Basic Positioning"))
 	_check("Opportunity 1 granted by Push Kick", GameManager.state.p1_opportunity_stat == 1, "opp=%d" % GameManager.state.p1_opportunity_stat)
 	_clash(_action("Drop Kick"), _action("Basic Block"))
-	_check("Opportunity 1 discounts Drop Kick (2->1 SP) and lands 3 dmg",
+	_check("Opportunity 1 discounts Drop Kick (3->2 SP) and lands 3 dmg",
 		GameManager.p1_data.current_sp == 0 and GameManager.p2_data.current_hp == 2,
 		"p1_sp=%d p2_hp=%d" % [GameManager.p1_data.current_sp, GameManager.p2_data.current_hp])
 
@@ -353,13 +354,13 @@ func _test_class_passives_all_four() -> void:
 	# Heavy Rage
 	_setup_match(CharacterData.ClassType.HEAVY, 4, 0, CharacterData.ClassType.NONE, 3, 0, 3, 1)
 	_clash(_action("Drop Kick"), _action("Basic Block"), { "rage": true })
-	_check("Heavy Passive (Rage): pays 2 HP at 0 SP and lands lethal 3 dmg",
-		GameManager.p1_data.current_hp == 2 and GameManager.p2_data.current_hp <= 0,
+	_check("Heavy Passive (Rage): pays 3 HP at 0 SP and lands lethal 3 dmg",
+		GameManager.p1_data.current_hp == 1 and GameManager.p2_data.current_hp <= 0,
 		"p1_hp=%d p2_hp=%d" % [GameManager.p1_data.current_hp, GameManager.p2_data.current_hp])
 
 	# Patient Bide
-	_setup_match(CharacterData.ClassType.PATIENT, 5, 4, CharacterData.ClassType.NONE, 2, 4, 4, 2)
-	GameManager.p1_data.current_sp = 2
+	_setup_match(CharacterData.ClassType.PATIENT, 5, 4, CharacterData.ClassType.NONE, 2, 4, 3, 2)
+	GameManager.p1_data.current_sp = 3
 	GameManager.p2_data.current_sp = 1
 	_clash(_action("Active Block"), _action("Basic Light"))
 	_check("Patient Passive (Bide): Fall Back arms patient_buff_active", GameManager.p1_data.patient_buff_active)
@@ -391,6 +392,60 @@ func _test_super_one_use_per_match() -> void:
 	_check("Super marks has_used_super = true and deals Repeat Guard Break dmg",
 		GameManager.p1_data.has_used_super and GameManager.p2_data.current_hp == 4,
 		"used=%s p2_hp=%d" % [str(GameManager.p1_data.has_used_super), GameManager.p2_data.current_hp])
+
+
+func _test_tier1_defence_recover_and_super_latch() -> void:
+	# 1. Damaging Defence cards (Slapping Parry, Drop Punch) do NOT receive passive Defence +1 SP Recover
+	_setup_match(CharacterData.ClassType.NONE, 6, 5, CharacterData.ClassType.NONE, 6, 5, 5, 2)
+	GameManager.p1_data.current_sp = 2
+	_clash(_action("Slapping Parry"), _action("Basic Light"))
+	_check("Damaging Defence card (Slapping Parry) does NOT gain passive Defence +1 SP",
+		GameManager.p1_data.current_sp == 2 and GameManager.p2_data.current_hp == 5,
+		"p1_sp=%d p2_hp=%d" % [GameManager.p1_data.current_sp, GameManager.p2_data.current_hp])
+
+	# 2. Non-damaging Defence card (Adept Block) STILL receives passive Defence +1 SP Recover
+	_setup_match(CharacterData.ClassType.NONE, 6, 5, CharacterData.ClassType.NONE, 6, 5, 5, 2)
+	GameManager.p1_data.current_sp = 2
+	_clash(_action("Adept Block"), _action("Basic Light"))
+	_check("Non-damaging Defence card (Adept Block) still gains passive Defence +1 SP",
+		GameManager.p1_data.current_sp == 3, "p1_sp=%d" % GameManager.p1_data.current_sp)
+
+	# 3. Super Unlock Latch: reaching Wall once unlocks Super for the rest of combat (even after moving away)
+	_setup_match(CharacterData.ClassType.HEAVY, 5, 4, CharacterData.ClassType.NONE, 10, 4, 2, 1)
+	_clash(_action("Basic Light"), _action("Basic Block"))
+	_check("Reaching Wall latches p1_super_unlocked = true",
+		GameManager.state.momentum == 1 and GameManager.state.p1_super_unlocked,
+		"mom=%d unlocked=%s" % [GameManager.state.momentum, str(GameManager.state.p1_super_unlocked)])
+
+	# Push momentum back to 3 and verify Super remains legal AND Final Strike (Cost 5) is castable by Lv.1 Heavy via Rage
+	GameManager.state.momentum = 3
+	var c: Dictionary = CombatRulesScript.get_player_constraints(1)
+	var fs: ActionData = _action("Final Strike")
+	GameManager.p1_data.current_sp = 4
+	GameManager.p1_data.current_hp = 5
+	var ev: Dictionary = CombatRulesScript.evaluate_card_legality(GameManager.p1_data, fs, c, false, 0, false, 0)
+	_check("Latched Super stays legal off-Wall & Lv.1 Heavy can cast Final Strike (Cost 5) via Rage",
+		bool(c["can_use_super"]) and bool(ev["valid"]),
+		"can_use_super=%s valid=%s reason=%s" % [str(c["can_use_super"]), str(ev["valid"]), str(ev["reason"])])
+
+	# Verify MatchState dict roundtrip preserves p1_super_unlocked
+	var dict_snap: Dictionary = GameManager.state.to_dict()
+	var ms2: MatchState = MatchState.new()
+	ms2.from_dict(dict_snap)
+	_check("MatchState serialization preserves p1_super_unlocked / p2_super_unlocked",
+		ms2.p1_super_unlocked and not ms2.p2_super_unlocked)
+
+	# 4. Unassailable Stance 0-SP bot escape: bot at 0 SP chooses Struggle instead of soft-locking on no-op stance
+	_setup_match(CharacterData.ClassType.NONE, 5, 4, CharacterData.ClassType.NONE, 5, 4, 0, 0, 1)
+	GameManager.p1_data.current_sp = 0
+	GameManager.p1_data.deck = [_action("Unassailable Stance"), _action("Basic Light")]
+	var bot_choice: Dictionary = preload("res://Scripts/Battle/BotDecisionMaker.gd").choose_action(
+		GameManager.p1_data, GameManager.p2_data, 1, ActionData.Type.OFFENCE, true, 99, 0, false, 0, false, 0
+	)
+	var picked_card: ActionData = bot_choice.get("card", null) as ActionData
+	_check("Bot at 0 SP with only Unassailable Stance picks Struggle to recover SP (no 0-SP soft-lock)",
+		picked_card != null and picked_card.is_struggle,
+		"picked=%s" % (picked_card.display_name if picked_card else "null"))
 
 
 func _test_equipment_and_sponsor_modifiers() -> void:
@@ -693,9 +748,9 @@ func _test_all_28_dojo_trials() -> void:
 		{ "id": "puzzle_grandmaster_exam", "win": [{"c": "Resounding Parry"}, {"c": "Resounding Counter"}, {"c": "Basic Technical", "e": {"technique": 1}}], "trap": [{"c": "Basic Block"}, {"c": "Basic Block"}, {"c": "Basic Block"}] },
 		{ "id": "puzzle_drain_the_tank", "win": [{"c": "Headbutt"}, {"c": "Headbutt"}], "trap": [{"c": "Basic Light"}, {"c": "Basic Light"}] },
 		{ "id": "puzzle_grapplers_trap", "win": [{"c": "Grab"}, {"c": "Throw"}], "trap": [{"c": "Haymaker"}, {"c": "Basic Light"}] },
-		{ "id": "puzzle_retaliate_recoil", "win": [{"c": "Redirect"}], "trap": [{"c": "Crushing Block"}] },
+		{ "id": "puzzle_retaliate_recoil", "win": [{"c": "Redirect"}], "trap": [{"c": "Elbow Block"}] },
 		{ "id": "puzzle_wall_super_unlock", "win": [{"c": "Knee Crush"}, {"c": "Vital Point Assault"}], "trap": [{"c": "Basic Heavy"}, {"c": "Basic Heavy"}] },
-		{ "id": "puzzle_feint_cure_injury", "win": [{"c": "Go with the Flow", "feint": "Basic Technical"}, {"c": "Perfect Strike"}], "trap": [{"c": "Basic Positioning"}, {"c": "Perfect Strike"}] },
+		{ "id": "puzzle_feint_cure_injury", "win": [{"c": "Go with the Flow", "feint": "Basic Technical"}, {"c": "Roundhouse Kick"}], "trap": [{"c": "Basic Positioning"}, {"c": "Roundhouse Kick"}] },
 		{ "id": "puzzle_bleeding_out", "win": [{"c": "Twist Arm"}, {"c": "Basic Technical"}], "trap": [{"c": "Basic Light"}, {"c": "Basic Light"}] },
 		{ "id": "puzzle_stamina_choke", "win": [{"c": "Tiring Parry"}, {"c": "Basic Light"}], "trap": [{"c": "Basic Parry"}, {"c": "Basic Block"}] },
 		{ "id": "puzzle_slip_and_strike", "win": [{"c": "Slip Behind"}, {"c": "Strike Back"}], "trap": [{"c": "Basic Dodge"}, {"c": "Basic Block"}] },
@@ -763,7 +818,7 @@ func _run_trial_line(trial_id: String, steps: Array) -> String:
 			return "ILLEGAL_NEEDS_OPENER"
 		if p1_card.counter_value > 0 and GameManager.state.p1_opening_stat < p1_card.counter_value:
 			return "ILLEGAL_COUNTER_LOCKED"
-		if p1_card.is_super and (GameManager.state.momentum != GameManager.get_wall_momentum(1) or p1.has_used_super):
+		if p1_card.is_super and ((GameManager.state.momentum != GameManager.get_wall_momentum(1) and not GameManager.state.p1_super_unlocked) or p1.has_used_super):
 			return "ILLEGAL_SUPER_LOCKED"
 		if p1_card.cost > GameManager.state.p1_cost_limit:
 			return "ILLEGAL_EXCEEDS_MULTI_LIMIT"

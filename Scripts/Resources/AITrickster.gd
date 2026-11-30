@@ -28,7 +28,7 @@ func score_action(card: ActionData, me: CharacterData, opp: CharacterData, my_id
 
 	var my_last_action: String = match_state.p1_last_action_name if my_id == 1 else match_state.p2_last_action_name
 	var opp_last_cost: int = match_state.p2_last_cost if my_id == 1 else match_state.p1_last_cost
-	var opp_opening: int = match_state.p2_opening_stat if my_id == 1 else match_state.p1_opening_stat
+	var my_opening: int = match_state.p1_opening_stat if my_id == 1 else match_state.p2_opening_stat
 	var my_opp_stat: int = match_state.p1_opportunity_stat if my_id == 1 else match_state.p2_opportunity_stat
 
 	# 1. Anti-repetition (inverted when Very Easy picks lowest scores)
@@ -43,13 +43,13 @@ func score_action(card: ActionData, me: CharacterData, opp: CharacterData, my_id
 		score += kill_shot_bonus * (0.75 if (hits > 1 and card.damage == 1 and not card.guard_break) else 1.0)
 
 	# 3. Strict 0-SP recovery priority (use real SP recovery options before ever hitting Struggle)
-	var eff_recover: int = (card.recover_value + (1 if card.type == ActionData.Type.DEFENCE else 0)) * hits
+	var eff_recover: int = (card.recover_value + (1 if (card.type == ActionData.Type.DEFENCE and card.damage == 0) else 0)) * hits
 	if me.current_sp == 0 and eff_recover > 0:
 		score += float(eff_recover) * 35.0
 
 	# 4. Trickster tactical scoring — set up openings/opportunity, then CASH THEM IN for damage!
-	if opp_opening > 0:
-		if card.counter_value > 0 and card.counter_value <= opp_opening:
+	if my_opening > 0:
+		if card.counter_value > 0 and card.counter_value <= my_opening:
 			score += 65.0 * w_tech
 		if raw_total_dmg > 0:
 			score += exp_dmg * 6.0 * w_dmg

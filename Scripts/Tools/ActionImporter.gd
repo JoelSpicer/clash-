@@ -64,7 +64,6 @@ func _run():
 		action.retaliate = (line[22].to_lower() == "true")
 		action.reversal = (line[23].to_lower() == "true")
 		action.is_super = (line[24].to_lower() == "true")
-		action.sweep = (line[25].to_lower() == "true")
 		action.tiring = int(line[26])
 		
 		# 3. Apply Hard-Coded Fixes (The "Harsh" Audit)

@@ -455,13 +455,13 @@ func generate_new_league() -> void:
 		var raw_rank: int = actual_progress_level + diff_offset
 		var fight_level: int = raw_rank if raw_rank > 0 else raw_rank - 1
 
-		# 1. Mid-League Mini-Boss (+1 Level + 1 Boss Modifier)
+		# 1. Mid-League Mini-Boss (Player Level + 1 Boss Modifier)
 		if i == MID_BOSS_INDEX:
 			node.type = MapNodeData.Type.BOSS
 			node.title = "MINI-BOSS"
 			var mid_mods: Array[EquipmentData] = pick_boss_modifiers(1, used_league_boss_mods)
 			used_league_boss_mods.append_array(mid_mods)
-			node.enemy_data = ClassFactory.create_boss_enemy(fight_level + 1, GameManager.ai_difficulty, mid_mods)
+			node.enemy_data = ClassFactory.create_boss_enemy(fight_level, GameManager.ai_difficulty, mid_mods)
 			fight_counter += 1
 
 		# 2. League Finals (+2 Levels + 1 Boss Modifier, or 2 in League 2+)

@@ -41,14 +41,14 @@ func score_action(card: ActionData, me: CharacterData, opp: CharacterData, my_id
 		score += kill_shot_bonus * (0.75 if (hits > 1 and card.damage == 1 and not card.guard_break) else 1.0)
 
 	# 3. Strict 0-SP recovery priority (use real SP recovery options before ever hitting Struggle)
-	var eff_recover: int = (card.recover_value + (1 if card.type == ActionData.Type.DEFENCE else 0)) * hits
+	var eff_recover: int = (card.recover_value + (1 if (card.type == ActionData.Type.DEFENCE and card.damage == 0) else 0)) * hits
 	if me.current_sp == 0 and eff_recover > 0:
 		score += float(eff_recover) * 35.0
 
 	# 4. Balanced offensive & defensive tactical scoring
 	if card.type == ActionData.Type.OFFENCE:
-		var opp_opening: int = match_state.p2_opening_stat if my_id == 1 else match_state.p1_opening_stat
-		if opp_opening > 0 and card.counter_value > 0 and card.counter_value <= opp_opening:
+		var my_opening: int = match_state.p1_opening_stat if my_id == 1 else match_state.p2_opening_stat
+		if my_opening > 0 and card.counter_value > 0 and card.counter_value <= my_opening:
 			score += 55.0 * w_tech
 
 		var opp_sp_ratio: float = float(opp.current_sp) / float(max(1, opp.max_sp))

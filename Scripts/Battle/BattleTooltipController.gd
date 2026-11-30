@@ -141,7 +141,6 @@ func _update_keyword_tooltip(card: ActionData, diff_bbcode: String = "") -> void
 	if card.retaliate: active_keys.append("Retaliate")
 	if card.reversal: active_keys.append("Reversal")
 	if card.is_parry: active_keys.append("Parry")
-	if card.sweep: active_keys.append("Sweep")
 	if card.multi_limit > 0: active_keys.append("Multi")
 	if card.repeat_count > 1: active_keys.append("Repeat")
 	if card.create_opening > 0: active_keys.append("Create Opening")

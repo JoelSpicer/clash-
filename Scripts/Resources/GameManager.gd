@@ -164,6 +164,7 @@ func reset_combat() -> void:
 		state.momentum = MOMENTUM_P2_START + (absi(net_momentum_bonus) - 1)
 		state.momentum = clampi(state.momentum, MOMENTUM_P2_START, TOTAL_MOMENTUM_SLOTS)
 		print(">> P2 Head Start! Momentum set to: " + str(state.momentum))
+	_update_super_unlocks(false)
 		
 	# --- 6. APPLY GYM BUFFS ---
 	if RunManager.is_arcade_mode and RunManager.active_gym_buff != "":
@@ -355,7 +356,6 @@ func _combine_actions(base: ActionData, sec: ActionData) -> ActionData:
 	if sec.retaliate: new_card.retaliate = true
 	if sec.is_parry: new_card.is_parry = true
 	if sec.reversal: new_card.reversal = true
-	if sec.sweep: new_card.sweep = true
 	if sec.is_super: new_card.is_super = true
 	if sec.is_opener: new_card.is_opener = true
 	
@@ -565,6 +565,7 @@ func resolve_clash() -> void:
 			combat_log_updated.emit(">> P2 Reverses! Seizing Offence.")
 	else:
 		state.momentum = clamp_momentum(state.momentum + delta)
+		_update_super_unlocks(true)
 		
 		if p1_reversed:
 			state.attacker_override = 1
@@ -779,7 +780,8 @@ func _apply_phase_1_self_effects(owner_id: int, my_card: ActionData, hits: int =
 	
 	for i in range(total_hits):
 		var actual_recover: int = my_card.recover_value
-		if my_card.type == ActionData.Type.DEFENCE: actual_recover += 1
+		if my_card.type == ActionData.Type.DEFENCE and my_card.damage == 0:
+			actual_recover += 1
 		
 		if actual_recover > 0: 
 			character.current_sp = mini(character.current_sp + actual_recover, character.max_sp)
@@ -1140,6 +1142,21 @@ func get_advantage_momentum(player_id: int) -> int:
 func get_wall_momentum(player_id: int) -> int:
 	if player_id == 1: return 1
 	else: return TOTAL_MOMENTUM_SLOTS
+
+
+func _update_super_unlocks(emit_feedback: bool = true) -> void:
+	if state.momentum <= 0:
+		return
+	if state.momentum <= get_wall_momentum(1) and not state.p1_super_unlocked:
+		state.p1_super_unlocked = true
+		if emit_feedback and p1_data != null and not p1_data.has_used_super and not is_super_disabled(1):
+			combat_callout.emit(1, "SUPER UNLOCKED!", Color(1.0, 0.85, 0.25))
+			combat_log_updated.emit(">> P1 reached the Wall! Super UNLOCKED for the rest of combat.")
+	if state.momentum >= get_wall_momentum(2) and not state.p2_super_unlocked:
+		state.p2_super_unlocked = true
+		if emit_feedback and p2_data != null and not p2_data.has_used_super and not is_super_disabled(2):
+			combat_callout.emit(2, "SUPER UNLOCKED!", Color(1.0, 0.55, 0.25))
+			combat_log_updated.emit(">> P2 reached the Wall! Super UNLOCKED for the rest of combat.")
 
 func apply_environment_rules(env_type: String) -> void:
 	current_environment_name = env_type

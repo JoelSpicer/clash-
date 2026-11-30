@@ -7,7 +7,7 @@ const KEYWORD_DEFS: Dictionary = {
 	"Counter": "You must have used an action with Create Opening X or higher in the previous clash",
 	"Create Opening": "Your opponent's next action cannot have a Cost trait higher than X",
 	"Damage": "Reduce your opponent's health by X",
-	"Defence": "Can only be used on the defensive. This action gains the Recover 1 trait.",
+	"Defence": "Can only be used on the defensive. Gains the Recover 1 trait if this action deals no Damage.",
 	"Feint": "In addition to the action's listed traits, it gains all the traits of another action that you can use. That action can be chosen after actions are revealed",
 	"Dodge": "You ignore the effects of your opponent's action if its total stamina cost is X or below",
 	"Fall Back": "Lose X momentum",
@@ -24,7 +24,6 @@ const KEYWORD_DEFS: Dictionary = {
 	"Repeat": "Execute this action up to X total times in a single clash, paying its stamina cost for each hit while you have enough SP. Each hit interacts with your opponent's action (Block applies per hit; Parry only steals 1 hit's momentum), and Opportunity applies only to the first hit.",
 	"Retaliate": "Your opponent takes the same damage as they deal to you in the current clash (reduced by their Block or Dodge)",
 	"Reversal": "If the momentum tracker moves closer to your side from this clash, the current combo ends and you take the offence, even if you do not have the momentum advantage. This applies even in the initial clash",
-	"Super": "This action can only be used when the momentum tracker has reached the end of your side. You can only use an action with this trait once per combat",
-	"Sweep": "This action affects all opponents you are in combat with",
+	"Super": "Unlocks for the rest of combat once the momentum tracker reaches the end of your side. Can only be used once per combat",
 	"Tiring": "Cause the opponent to lose X Stamina (drains HP from Heavy fighters if they are out of SP)"
 }

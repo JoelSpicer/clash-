@@ -38,7 +38,6 @@ enum Type { OFFENCE, DEFENCE }
 @export var guard_break: bool = false    # Ignores opponent's Block/Dodge
 @export var feint: bool = false          # Triggers Secondary Selection phase
 #@export var injure: bool = false         # Applies "Injured" status (DoT)
-@export var sweep: bool = false          # (Mass combat flag - unused in 1v1)
 @export var retaliate: bool = false      # Reflects damage back to attacker
 @export var reversal: bool = false       # Seizes initiative if momentum moves closer
 @export var is_parry: bool = false       # Steals momentum; grants Immunity if successful

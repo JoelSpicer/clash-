@@ -20,6 +20,8 @@ var p2_pending_feint: bool = false
 
 var p1_rage_active: bool = false
 var p2_rage_active: bool = false
+var p1_super_unlocked: bool = false
+var p2_super_unlocked: bool = false
 
 var p1_gym_block_bonus: int = 0
 
@@ -54,6 +56,8 @@ func to_dict() -> Dictionary:
 		"p2_pending_feint": p2_pending_feint,
 		"p1_rage_active": p1_rage_active,
 		"p2_rage_active": p2_rage_active,
+		"p1_super_unlocked": p1_super_unlocked,
+		"p2_super_unlocked": p2_super_unlocked,
 		"p1_gym_block_bonus": p1_gym_block_bonus,
 		"p1_last_action_name": p1_last_action_name,
 		"p2_last_action_name": p2_last_action_name,
@@ -81,6 +85,8 @@ func from_dict(data: Dictionary) -> void:
 	p2_pending_feint = data.get("p2_pending_feint", false)
 	p1_rage_active = data.get("p1_rage_active", false)
 	p2_rage_active = data.get("p2_rage_active", false)
+	p1_super_unlocked = data.get("p1_super_unlocked", false)
+	p2_super_unlocked = data.get("p2_super_unlocked", false)
 	p1_gym_block_bonus = data.get("p1_gym_block_bonus", 0)
 	p1_last_action_name = data.get("p1_last_action_name", "")
 	p2_last_action_name = data.get("p2_last_action_name", "")
