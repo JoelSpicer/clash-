@@ -49,7 +49,7 @@ func score_action(card: ActionData, me: CharacterData, opp: CharacterData, my_id
 
 	# 4. Trickster tactical scoring — set up openings/opportunity, then CASH THEM IN for damage!
 	if my_opening > 0:
-		if card.counter_value > 0 and card.counter_value <= my_opening:
+		if card.counter_value > 0:
 			score += 65.0 * w_tech
 		if raw_total_dmg > 0:
 			score += exp_dmg * 6.0 * w_dmg

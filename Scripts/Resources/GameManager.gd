@@ -790,7 +790,7 @@ func _apply_phase_1_self_effects(owner_id: int, my_card: ActionData, hits: int =
 			character.current_hp = mini(character.current_hp + my_card.heal_value, character.max_hp)
 			emit_signal("healing_received", owner_id, my_card.heal_value)
 
-		if my_card.heal_value > 0 or my_card.fall_back_value > 0 or my_card.recover_value > 0:
+		if my_card.heal_value > 0 or my_card.fall_back_value > 0:
 			if has_status(owner_id, "Injured"):
 				remove_status(owner_id, "Injured")
 				emit_signal("combat_log_updated", ">> P" + str(owner_id) + " cures Injury!")
@@ -1068,15 +1068,23 @@ func _check_reversal_state() -> void:
 
 func _handle_locks(winner_id: int, p1_active: bool = true, p2_active: bool = true) -> void:
 	state.p1_locked_card = null; state.p2_locked_card = null
-	var winner_active: bool = p1_active if winner_id == 1 else p2_active
-	if not winner_active:
+	var p1_multi: bool = p1_active and state.p1_action_queue != null and state.p1_action_queue.multi_limit > 0
+	var p2_multi: bool = p2_active and state.p2_action_queue != null and state.p2_action_queue.multi_limit > 0
+	if not p1_multi and not p2_multi:
 		return
-	var winner_card: ActionData = state.p1_action_queue if winner_id == 1 else state.p2_action_queue
-	var loser_card_obj: ActionData = state.p2_action_queue if winner_id == 1 else state.p1_action_queue 
-	if winner_card.multi_limit > 0:
-		emit_signal("combat_log_updated", "Multi Triggered! Loser Locked.")
-		if winner_id == 1: state.p2_locked_card = loser_card_obj
-		else: state.p1_locked_card = loser_card_obj
+	var locker_id: int = 0
+	if p1_multi and p2_multi:
+		locker_id = winner_id
+	elif p1_multi:
+		locker_id = 1
+	else:
+		locker_id = 2
+	var target_card_obj: ActionData = state.p2_action_queue if locker_id == 1 else state.p1_action_queue
+	emit_signal("combat_log_updated", "Multi Triggered! Opponent Locked.")
+	if locker_id == 1:
+		state.p2_locked_card = target_card_obj
+	else:
+		state.p1_locked_card = target_card_obj
 
 func _update_turn_constraints(p1_res: Dictionary, p2_res: Dictionary, p1_card: ActionData, p2_card: ActionData, p1_parry_win: bool, p2_parry_win: bool, p1_active: bool = true, p2_active: bool = true) -> void:
 	var next_p1_limit: int = 99

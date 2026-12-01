@@ -292,6 +292,17 @@ func _test_multi_lock_and_cost_cap() -> void:
 		GameManager.state.p2_locked_card != null and GameManager.state.p2_locked_card.display_name == "Basic Reversal" and GameManager.state.p1_cost_limit == 2,
 		"locked=%s limit=%d" % [str(GameManager.state.p2_locked_card), GameManager.state.p1_cost_limit])
 
+	# Defence Multi (Parry Follow up) locks the attacker whenever it activates (even without Parry win)
+	_setup_match(CharacterData.ClassType.NONE, 5, 5, CharacterData.ClassType.NONE, 5, 5, 3, 1)
+	_clash(_action("Basic Light"), _action("Parry Follow up"))
+	_check("Defence Multi (Parry Follow up) locks attacker & caps P2 next cost to 1",
+		GameManager.state.p1_locked_card != null and GameManager.state.p1_locked_card.display_name == "Basic Light" and GameManager.state.p2_cost_limit == 1,
+		"locked=%s limit=%d" % [str(GameManager.state.p1_locked_card), GameManager.state.p2_cost_limit])
+
+	# One Two has is_opener = true so Multi Offence can start combos
+	var one_two: ActionData = _action("One Two")
+	_check("One Two is_opener is true", one_two != null and one_two.is_opener, "is_opener=%s" % str(one_two.is_opener if one_two else false))
+
 
 func _test_repeat_sp_scaling() -> void:
 	_setup_match(CharacterData.ClassType.NONE, 5, 2, CharacterData.ClassType.NONE, 5, 5, 3, 1)
@@ -305,6 +316,18 @@ func _test_opening_and_opportunity() -> void:
 	_setup_match(CharacterData.ClassType.NONE, 5, 5, CharacterData.ClassType.NONE, 5, 5, 5, 2)
 	_clash(_action("Resounding Parry"), _action("Basic Heavy"))
 	_check("Create Opening 2 sets p1_opening_stat = 2", GameManager.state.p1_opening_stat == 2, "opening=%d" % GameManager.state.p1_opening_stat)
+
+	# Any Opening (>= 1) unlocks Counter 2 cards (e.g. Throw), while Opening 0 still blocks them
+	var throw_card: ActionData = _action("Throw")
+	var legal_with_open1: Dictionary = CombatRulesScript.evaluate_card_legality(
+		GameManager.p1_data, throw_card, {"opening_stat": 1, "max_cost": 99, "needs_opener": false, "can_use_super": false}
+	)
+	var illegal_with_open0: Dictionary = CombatRulesScript.evaluate_card_legality(
+		GameManager.p1_data, throw_card, {"opening_stat": 0, "max_cost": 99, "needs_opener": false, "can_use_super": false}
+	)
+	_check("Any Opening (>= 1) unlocks Counter 2 cards while Opening 0 blocks them",
+		bool(legal_with_open1.get("valid", false)) and not bool(illegal_with_open0.get("valid", true)),
+		"open1=%s open0=%s" % [str(legal_with_open1), str(illegal_with_open0)])
 
 	_setup_match(CharacterData.ClassType.NONE, 5, 2, CharacterData.ClassType.NONE, 5, 0, 5, 0)
 	_clash(_action("Push Kick"), _action("Basic Positioning"))
@@ -481,12 +504,12 @@ func _test_feint_preserves_reversal_and_recover_cures_injury() -> void:
 		GameManager.get_attacker() == 1 and GameManager.p2_data.current_hp == 4,
 		"attacker=%d p2_hp=%d" % [GameManager.get_attacker(), GameManager.p2_data.current_hp])
 
-	# Recover X (recover_value > 0) cures Injured cleanly without needing Fall Back
+	# Recover X alone (Basic Block) does NOT cure Injured (only Heal or Fall Back cures Injured)
 	_setup_match(CharacterData.ClassType.NONE, 5, 5, CharacterData.ClassType.NONE, 5, 5, 5, 2)
 	GameManager.p1_data.statuses["Injured"] = 1
 	_clash(_action("Basic Block"), _action("Basic Light"))
-	_check("Recover X (Basic Block recover_value > 0) cures Injured cleanly",
-		not GameManager.has_status(1, "Injured") and GameManager.p1_data.current_hp == 5,
+	_check("Recover X (Basic Block) does NOT passively cure Injured",
+		GameManager.has_status(1, "Injured") and GameManager.p1_data.current_hp == 4,
 		"has_inj=%s p1_hp=%d" % [str(GameManager.has_status(1, "Injured")), GameManager.p1_data.current_hp])
 
 
@@ -816,7 +839,7 @@ func _run_trial_line(trial_id: String, steps: Array) -> String:
 			return "ILLEGAL_NEED_DEFENCE"
 		if needs_opener and p1_card.type == ActionData.Type.OFFENCE and not eff_opener:
 			return "ILLEGAL_NEEDS_OPENER"
-		if p1_card.counter_value > 0 and GameManager.state.p1_opening_stat < p1_card.counter_value:
+		if p1_card.counter_value > 0 and GameManager.state.p1_opening_stat <= 0:
 			return "ILLEGAL_COUNTER_LOCKED"
 		if p1_card.is_super and ((GameManager.state.momentum != GameManager.get_wall_momentum(1) and not GameManager.state.p1_super_unlocked) or p1.has_used_super):
 			return "ILLEGAL_SUPER_LOCKED"

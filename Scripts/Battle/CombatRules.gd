@@ -117,7 +117,7 @@ static func evaluate_card_legality(
 		return { "valid": false, "effective_cost": effective_cost, "reason": "cost_limit" }
 
 	var opening_stat: int = int(constraints.get("opening_stat", 0))
-	if card.counter_value > 0 and opening_stat < card.counter_value:
+	if card.counter_value > 0 and opening_stat <= 0:
 		return { "valid": false, "effective_cost": effective_cost, "reason": "counter_req" }
 
 	var can_use_super: bool = bool(constraints.get("can_use_super", false))

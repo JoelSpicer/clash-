@@ -48,7 +48,7 @@ func score_action(card: ActionData, me: CharacterData, opp: CharacterData, my_id
 	# 4. Offensive & defensive tactical adjustments
 	if card.type == ActionData.Type.OFFENCE:
 		var my_opening: int = match_state.p1_opening_stat if my_id == 1 else match_state.p2_opening_stat
-		if my_opening > 0 and card.counter_value > 0 and card.counter_value <= my_opening:
+		if my_opening > 0 and card.counter_value > 0:
 			score += 55.0 * w_tech
 
 		var opp_sp_ratio: float = float(opp.current_sp) / float(max(1, opp.max_sp))
