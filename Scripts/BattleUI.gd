@@ -376,14 +376,14 @@ func _build_and_apply_hover_preview(card: ActionData, effective_cost: int, ctx: 
 		var dmg_mod: int = 0
 		for mod: BaseModifierData in CombatRulesScript.get_all_modifiers_for(pid):
 			dmg_mod += mod.damage_modifier
-		var bide_bonus: int = 1 if actor.patient_buff_active else 0
+		var bide_bonus: int = actor.patient_bide_stacks if actor.patient_bide_stacks > 0 else (1 if actor.patient_buff_active else 0)
 		var per_hit_dmg: int = maxi(0, sim_card.damage + dmg_mod + bide_bonus)
 		var total_dmg: int = per_hit_dmg * hits
 		var dmg_tag: String = "[color=#ff9966]DMG %d[/color]" % total_dmg
 		if hits > 1:
 			dmg_tag += " [color=#ffd966](×%d)[/color]" % hits
 		if bide_bonus > 0:
-			dmg_tag += " [color=#4dffff][BIDE +1][/color]"
+			dmg_tag += " [color=#4dffff][BIDE +%d][/color]" % bide_bonus
 		elif dmg_mod > 0:
 			dmg_tag += " [color=#ffd966][+%d MOD][/color]" % dmg_mod
 		parts.append(dmg_tag)

@@ -381,18 +381,22 @@ func _test_class_passives_all_four() -> void:
 		GameManager.p1_data.current_hp == 1 and GameManager.p2_data.current_hp <= 0,
 		"p1_hp=%d p2_hp=%d" % [GameManager.p1_data.current_hp, GameManager.p2_data.current_hp])
 
-	# Patient Bide
-	_setup_match(CharacterData.ClassType.PATIENT, 5, 4, CharacterData.ClassType.NONE, 2, 4, 3, 2)
+	# Patient Bide (clean defence stacks +1 Dmg up to 3, consumed on next damaging action)
+	_setup_match(CharacterData.ClassType.PATIENT, 5, 4, CharacterData.ClassType.NONE, 3, 4, 3, 2)
 	GameManager.p1_data.current_sp = 3
 	GameManager.p2_data.current_sp = 1
 	_clash(_action("Active Block"), _action("Basic Light"))
-	_check("Patient Passive (Bide): Fall Back arms patient_buff_active", GameManager.p1_data.patient_buff_active)
+	_check("Patient Passive (Bide): 0 damage taken while defending arms Bide (+1)",
+		GameManager.p1_data.patient_buff_active and GameManager.p1_data.patient_bide_stacks == 1,
+		"bide=%s stacks=%d" % [str(GameManager.p1_data.patient_buff_active), GameManager.p1_data.patient_bide_stacks])
 	_clash(_action("Basic Block"), _action("Basic Positioning"))
-	_check("Patient Passive (Bide): 0-dmg Block deals 0 dmg and keeps Bide armed",
-		GameManager.p2_data.current_hp == 2 and GameManager.p1_data.patient_buff_active)
+	_check("Patient Passive (Bide): second clean defence stacks Bide to +2 without dealing dmg",
+		GameManager.p2_data.current_hp == 3 and GameManager.p1_data.patient_bide_stacks == 2,
+		"p2_hp=%d stacks=%d" % [GameManager.p2_data.current_hp, GameManager.p1_data.patient_bide_stacks])
 	_clash(_action("Haymaker"), _action("Basic Block"))
-	_check("Patient Passive (Bide): adds +1 Dmg to next damaging action for lethal KO",
-		GameManager.p2_data.current_hp <= 0 and not GameManager.p1_data.patient_buff_active)
+	_check("Patient Passive (Bide): consumes +2 stacks on next damaging action (2+2-1=3 lethal)",
+		GameManager.p2_data.current_hp <= 0 and not GameManager.p1_data.patient_buff_active and GameManager.p1_data.patient_bide_stacks == 0,
+		"p2_hp=%d stacks=%d" % [GameManager.p2_data.current_hp, GameManager.p1_data.patient_bide_stacks])
 
 	# Quick Relentless
 	_setup_match(CharacterData.ClassType.QUICK, 5, 3, CharacterData.ClassType.NONE, 5, 0, 3, 1)
@@ -536,14 +540,14 @@ func _test_failed_card_does_not_block_or_arm_bide() -> void:
 	_check("Failed defensive card (insufficient SP) does NOT block incoming damage",
 		GameManager.p2_data.current_hp == 4, "p2_hp=%d" % GameManager.p2_data.current_hp)
 
-	# Failed Fall Back card (Slip Behind Cost 3 or custom Cost 3 Fall Back) must NOT arm Patient Bide
+	# Failed defensive card (insufficient SP -> takes damage) must NOT arm Patient Bide
 	_setup_match(CharacterData.ClassType.NONE, 5, 5, CharacterData.ClassType.PATIENT, 5, 0, 3, 1)
 	var expensive_fb: ActionData = _action("Active Block")
 	expensive_fb.cost = 3
 	_clash(_action("Basic Light"), expensive_fb)
-	_check("Failed Fall Back card does NOT arm Patient Bide passive",
-		not GameManager.p2_data.patient_buff_active and GameManager.p2_data.current_hp == 4,
-		"bide=%s p2_hp=%d" % [str(GameManager.p2_data.patient_buff_active), GameManager.p2_data.current_hp])
+	_check("Failed defensive card does NOT arm Patient Bide passive",
+		not GameManager.p2_data.patient_buff_active and GameManager.p2_data.patient_bide_stacks == 0 and GameManager.p2_data.current_hp == 4,
+		"bide=%s stacks=%d p2_hp=%d" % [str(GameManager.p2_data.patient_buff_active), GameManager.p2_data.patient_bide_stacks, GameManager.p2_data.current_hp])
 
 
 func _test_status_death_fires_game_over_once() -> void:

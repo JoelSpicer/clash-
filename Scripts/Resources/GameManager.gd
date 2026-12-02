@@ -432,10 +432,12 @@ func resolve_clash() -> void:
 	var p1_active: bool = (p1_hits > 0)
 	var p2_active: bool = (p2_hits > 0)
 
+	var p1_consumed_bide: bool = false
+	var p2_consumed_bide: bool = false
 	if p1_active:
-		_handle_patient_passive(1, state.p1_action_queue)
+		p1_consumed_bide = _consume_patient_bide(1, state.p1_action_queue)
 	if p2_active:
-		_handle_patient_passive(2, state.p2_action_queue)
+		p2_consumed_bide = _consume_patient_bide(2, state.p2_action_queue)
 
 	# Count each Repeat hit toward combo_action_count & Relentless SP recovery
 	if p1_active and winner_id == 1 and state.p1_action_queue.type == ActionData.Type.OFFENCE:
@@ -535,6 +537,13 @@ func resolve_clash() -> void:
 		p1_results = _apply_phase_2_combat_effects(1, 2, state.p1_action_queue, state.p2_action_queue, p2_immune_or_dodged, p1_hits, p2_active)
 	if p2_active:
 		p2_results = _apply_phase_2_combat_effects(2, 1, state.p2_action_queue, state.p1_action_queue, p1_immune_or_dodged, p2_hits, p1_active)
+
+	var p1_took_dmg: bool = int(p2_results.get("dmg_dealt", 0)) > 0 or int(p2_results.get("retaliated", 0)) > 0
+	var p2_took_dmg: bool = int(p1_results.get("dmg_dealt", 0)) > 0 or int(p1_results.get("retaliated", 0)) > 0
+	if p1_active:
+		_grant_patient_bide_if_clean_defence(1, state.p1_action_queue, p1_took_dmg, p1_consumed_bide)
+	if p2_active:
+		_grant_patient_bide_if_clean_defence(2, state.p2_action_queue, p2_took_dmg, p2_consumed_bide)
 
 	_update_turn_constraints(p1_results, p2_results, state.p1_action_queue, state.p2_action_queue, p1_parry_success, p2_parry_success, p1_active, p2_active)
 
@@ -1179,23 +1188,34 @@ func apply_environment_rules(env_type: String) -> void:
 	
 	print(">>> ENVIRONMENT SET: " + env_type + " (Momentum: " + str(TOTAL_MOMENTUM_SLOTS) + ")")
 
-func _handle_patient_passive(player_id: int, card: ActionData) -> void:
+const MAX_BIDE_STACKS: int = 3
+
+func _consume_patient_bide(player_id: int, card: ActionData) -> bool:
 	var character: CharacterData = p1_data if player_id == 1 else p2_data
-	if not character.has_bide_mechanic: return
-	var consumed_buff: bool = false
-	
-	if character.patient_buff_active and card.damage > 0:
-		card.damage += 1
-		character.patient_buff_active = false 
-		consumed_buff = true
-		combat_callout.emit(player_id, "BIDE +1 DMG!", Color(1.0, 0.88, 0.3))
-		emit_signal("combat_log_updated", ">> P" + str(player_id) + " BIDE Unleashed! (+1 Dmg)")
-		
-	var total_fb: int = card.fall_back_value
-	if total_fb > 0 and not consumed_buff and not character.patient_buff_active:
-		character.patient_buff_active = true
-		combat_callout.emit(player_id, "BIDE ARMED", Color(0.55, 0.85, 1.0))
-		emit_signal("combat_log_updated", ">> P" + str(player_id) + " Bides their time... (Next Attack Buffed)")
+	if not character.has_bide_mechanic:
+		return false
+	var stacks: int = character.patient_bide_stacks
+	if stacks <= 0 and character.patient_buff_active:
+		stacks = 1
+	if stacks > 0 and card.damage > 0:
+		card.damage += stacks
+		character.patient_bide_stacks = 0
+		character.patient_buff_active = false
+		combat_callout.emit(player_id, "BIDE +%d DMG!" % stacks, Color(1.0, 0.88, 0.3))
+		emit_signal("combat_log_updated", ">> P" + str(player_id) + " BIDE Unleashed! (+" + str(stacks) + " Dmg)")
+		return true
+	return false
+
+func _grant_patient_bide_if_clean_defence(player_id: int, card: ActionData, took_damage: bool, consumed_bide: bool) -> void:
+	var character: CharacterData = p1_data if player_id == 1 else p2_data
+	if not character.has_bide_mechanic:
+		return
+	if card.type == ActionData.Type.DEFENCE and not took_damage and not consumed_bide:
+		if character.patient_bide_stacks < MAX_BIDE_STACKS:
+			character.patient_bide_stacks += 1
+			character.patient_buff_active = true
+			combat_callout.emit(player_id, "BIDE +%d DMG" % character.patient_bide_stacks, Color(0.55, 0.85, 1.0))
+			emit_signal("combat_log_updated", ">> P" + str(player_id) + " Bides their time! (Next Attack +" + str(character.patient_bide_stacks) + " Dmg)")
 
 func get_struggle_action(force_type: ActionData.Type) -> ActionData:
 	var action: ActionData = ActionData.new()
@@ -1281,6 +1301,8 @@ func broadcast_state_snapshot() -> void:
 		"p2_combo": p2_data.combo_action_count,
 		"p1_bide": p1_data.patient_buff_active,
 		"p2_bide": p2_data.patient_buff_active,
+		"p1_bide_stacks": p1_data.patient_bide_stacks,
+		"p2_bide_stacks": p2_data.patient_bide_stacks,
 		"p1_used_super": p1_data.has_used_super,
 		"p2_used_super": p2_data.has_used_super,
 		"p1_locked_card_data": CombatRulesScript.serialize_action_snapshot(state.p1_locked_card),
@@ -1308,6 +1330,8 @@ func receive_state_snapshot(snapshot: Dictionary) -> void:
 	p2_data.combo_action_count = int(snapshot.get("p2_combo", p2_data.combo_action_count))
 	p1_data.patient_buff_active = bool(snapshot.get("p1_bide", p1_data.patient_buff_active))
 	p2_data.patient_buff_active = bool(snapshot.get("p2_bide", p2_data.patient_buff_active))
+	p1_data.patient_bide_stacks = int(snapshot.get("p1_bide_stacks", 1 if p1_data.patient_buff_active else 0))
+	p2_data.patient_bide_stacks = int(snapshot.get("p2_bide_stacks", 1 if p2_data.patient_buff_active else 0))
 	p1_data.has_used_super = bool(snapshot.get("p1_used_super", p1_data.has_used_super))
 	p2_data.has_used_super = bool(snapshot.get("p2_used_super", p2_data.has_used_super))
 	

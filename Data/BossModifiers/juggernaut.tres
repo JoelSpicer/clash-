@@ -6,8 +6,8 @@
 [resource]
 script = ExtResource("1_script")
 item_name = "Juggernaut's Might"
-description = "+3 Starting Barrier, +1 Starting Momentum, and +1 Wall Crush Damage."
-starting_barrier = 3
+description = "+2 Starting Barrier, +1 Starting Momentum, and +1 Wall Crush Damage."
+starting_barrier = 2
 momentum_start_bonus = 1
 wall_crush_damage_bonus = 1
 boss_epithet = "THE JUGGERNAUT"

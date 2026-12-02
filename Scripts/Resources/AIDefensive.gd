@@ -87,8 +87,8 @@ func score_action(card: ActionData, me: CharacterData, opp: CharacterData, my_id
 	score += float(total_mom) * 3.0 * w_dmg
 	if me.combo_sp_recovery_rate > 0 and hits >= 2 and card.type == ActionData.Type.OFFENCE:
 		score += float(hits) * 3.5
-	if card.fall_back_value > 0 and me.has_bide_mechanic:
-		score += float(card.fall_back_value * hits) * 6.0 * w_def
+	if me.has_bide_mechanic and card.type == ActionData.Type.DEFENCE and (card.block_value > 0 or card.dodge_value > 0 or card.is_parry):
+		score += 10.0 * w_def
 	if total_tiring > 0 and opp.current_sp > 0:
 		score += float(total_tiring) * 5.5 * w_tech
 	if card.create_opening > 0:

@@ -38,6 +38,7 @@ enum ClassType { HEAVY, PATIENT, QUICK, TECHNICAL, NONE }
 @export var has_used_super: bool = false 
 @export var combo_action_count: int = 0
 @export var patient_buff_active: bool = false
+@export var patient_bide_stacks: int = 0
 @export var can_pay_with_hp: bool = false
 @export var tiring_drains_hp: bool = false
 @export var combo_sp_recovery_rate: int = 0
@@ -60,6 +61,7 @@ func reset_stats(maintain_hp: bool = false) -> void:
 	has_used_super = false
 	combo_action_count = 0
 	patient_buff_active = false
+	patient_bide_stacks = 0
 	statuses.clear()
 
 

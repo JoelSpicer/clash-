@@ -169,6 +169,7 @@ func apply_trial_initial_state() -> void:
 		p1.current_sp = t.p1_start_sp
 		p1.statuses = t.start_p1_statuses.duplicate(true)
 		p1.patient_buff_active = false
+		p1.patient_bide_stacks = 0
 		p1.combo_action_count = 0
 
 	if p2 != null:
@@ -178,6 +179,7 @@ func apply_trial_initial_state() -> void:
 		p2.current_sp = t.p2_start_sp
 		p2.statuses = t.start_p2_statuses.duplicate(true)
 		p2.patient_buff_active = false
+		p2.patient_bide_stacks = 0
 		p2.combo_action_count = 0
 
 	var st: MatchState = GameManager.state

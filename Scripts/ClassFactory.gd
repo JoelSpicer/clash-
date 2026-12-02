@@ -259,17 +259,16 @@ func _has_card(list: Array, card: ActionData) -> bool:
 	return false
 
 ## Returns true if [param card] can be drafted/equipped given [param owned_actions].
-## Counter X cards require an owned action with Create Opening >= X.
+## Counter cards require at least one owned action with Create Opening.
 func can_draft_action(card: ActionData, owned_actions: Array[ActionData]) -> bool:
 	if card == null:
 		return false
 	if card.counter_value <= 0:
 		return true
-	var max_opening: int = 0
 	for owned: ActionData in owned_actions:
-		if owned and owned.create_opening > max_opening:
-			max_opening = owned.create_opening
-	return max_opening >= card.counter_value
+		if owned and owned.create_opening > 0:
+			return true
+	return false
 
 func _pop_first_eligible(list: Array[ActionData], chosen: Array[ActionData]) -> ActionData:
 	for i in range(list.size()):
@@ -336,12 +335,42 @@ func _select_smart_hand(pool: Array[ActionData]) -> Array[ActionData]:
 				off_ordered.remove_at(i)
 				break
 
-	# 2. Guarantee at least 1 low-cost (0-1 SP) Defence card so the deck can recover SP cleanly
-	for i in range(def_ordered.size()):
-		if def_ordered[i].cost <= 1 and can_draft_action(def_ordered[i], chosen):
-			chosen.append(def_ordered[i])
-			def_ordered.remove_at(i)
+	# 1c. Guarantee at least 2 damaging Offence cards so high-level culled hands always have lethal pressure
+	var dmg_off_count: int = 0
+	for c: ActionData in chosen:
+		if c.type == ActionData.Type.OFFENCE and c.damage > 0:
+			dmg_off_count += 1
+	while dmg_off_count < 2 and chosen.size() < HAND_LIMIT:
+		var picked_idx: int = -1
+		for i in range(off_ordered.size()):
+			if off_ordered[i].damage > 0 and off_ordered[i].cost <= 2 and can_draft_action(off_ordered[i], chosen):
+				picked_idx = i
+				break
+		if picked_idx == -1:
+			for i in range(off_ordered.size()):
+				if off_ordered[i].damage > 0 and can_draft_action(off_ordered[i], chosen):
+					picked_idx = i
+					break
+		if picked_idx == -1:
 			break
+		chosen.append(off_ordered[picked_idx])
+		off_ordered.remove_at(picked_idx)
+		dmg_off_count += 1
+
+	# 2. Guarantee at least 1 0-SP SP-recovering Defence card so bots aren't forced into Struggle at 0 SP
+	var picked_def_idx: int = -1
+	for i in range(def_ordered.size()):
+		if def_ordered[i].cost == 0 and (def_ordered[i].recover_value > 0 or def_ordered[i].damage == 0) and can_draft_action(def_ordered[i], chosen):
+			picked_def_idx = i
+			break
+	if picked_def_idx == -1:
+		for i in range(def_ordered.size()):
+			if def_ordered[i].cost <= 1 and can_draft_action(def_ordered[i], chosen):
+				picked_def_idx = i
+				break
+	if picked_def_idx != -1:
+		chosen.append(def_ordered[picked_def_idx])
+		def_ordered.remove_at(picked_def_idx)
 
 	# 3. Guarantee a balanced structural core (at least 3 Offence and 3 Defence total)
 	#    Counter X cards are only added if a Create Opening >= X card is already in the hand!

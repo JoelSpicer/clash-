@@ -294,8 +294,9 @@ func _update_status_icons(character: CharacterData, opportunity: int, opening: i
 	for child: Node in status_container.get_children():
 		child.queue_free()
 
-	if bide_active:
-		_add_icon("Bide", "Bide: +1 Damage on next hit", Color(0.3, 1.0, 1.0))
+	if bide_active or character.patient_bide_stacks > 0:
+		var bide_stacks: int = character.patient_bide_stacks if character.patient_bide_stacks > 0 else 1
+		_add_icon("Bide", "Bide: +%d Damage on next hit" % bide_stacks, Color(0.3, 1.0, 1.0))
 	if opportunity > 0:
 		_add_icon("Opportunity", "Opportunity: Next attack costs " + str(opportunity) + " less SP", Color.YELLOW)
 	if opening > 0:
