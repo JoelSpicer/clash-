@@ -407,7 +407,7 @@ func _build_trial_fighter(
 		c = CharacterData.new()
 		c.character_name = fighter_name
 		c.class_type = class_type
-		c.portrait = preload("res://Art/Portraits/patient.png")
+		c.portrait = preload("res://Art/Portraits/Patient.png")
 		c.speed = 2
 
 	c.character_name = fighter_name
