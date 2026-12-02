@@ -520,7 +520,7 @@ static func build_all_trials() -> Array[TrialData]:
 		"focus_trait": "INJURY CURE + OFFENSIVE FEINT",
 		"objective_short": "Survive Injury at 1 HP AND KO Sensei (4 HP) within 2 Clashes!",
 		"briefing_text": "You start INJURED at 1 HP — if you don't cure Injury with Heal or Fall Back on Clash 1, you'll bleed out at the end of the turn! Yet Sensei (4 HP) is behind Perfect Block (Block 4), so spending Clash 1 without dealing damage leaves you 1 short of lethal. Fuse cure + damage with Feint!",
-		"hint_text": "Clash 1: Play Go with the Flow (Cost 3, Feint, Recover 1, Fall Back 1 → cures Injury!) and Feint-combine Basic Technical (Cost 2, Guard Break, Damage 1). You survive Injury, keep 3 SP (7 − 5 + 1), and chip Sensei to 3 HP! Clash 2: Roundhouse Kick (Cost 3, Guard Break, Damage 3) KOs Sensei!",
+		"hint_text": "Clash 1: Play Go with the Flow (Cost 2, Feint, Recover 1, Fall Back 1 → cures Injury!) and Feint-combine Basic Technical (Cost 2, Guard Break, Damage 1). You survive Injury, keep 4 SP (7 − 4 + 1), and chip Sensei to 3 HP! Clash 2: Roundhouse Kick (Cost 3, Guard Break, Damage 3) KOs Sensei!",
 		"lesson_summary": "Injured deals 1 HP damage at the end of every clash until cured by Heal or Fall Back. Offensive Feints like Go with the Flow let you cure Injury AND attack in the exact same clash so you never lose lethal tempo!",
 		"token_reward": 10,
 		"p1_max_hp": 5, "p1_start_hp": 1, "p1_max_sp": 7, "p1_start_sp": 7,

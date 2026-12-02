@@ -1,13 +1,13 @@
 # Session Handoff Log
 
-**Last Updated:** 2026-12-01
-**Current Branch / Sync Status:** `main` (Tier 3 polish + `Docs/HANDOFF.md` committed locally; ready to push or run fresh Web Export)
+**Last Updated:** 2026-12-02
+**Current Branch / Sync Status:** `main` (Tier 3 + Feint/Dodge polish + `Docs/HANDOFF.md` committed locally; 2 commits ahead of `origin/main`)
 **Engine:** Godot **4.7.2-stable** (GDScript 2.0, strict static typing)
 
 ## Active Focus
-- **Action & System Balance Pass Complete (Tier 1 + Tier 2 + Tier 3 Core Polish Done):**
-  - Completed full 88-card action audit, Tier 1 core-rule/monster/Super/Sweep fixes, Tier 2 zero-dominance pass, Tier 3 core mechanical polish (`Multi`, `Counter`, `Injured`), AI bugfixes, Mid-Boss pacing polish, and regression verification (`92 PASSED / 0 FAILED`).
-  - Ready for a fresh **Web Export** (`Web` preset) and browser smoke test (or optional lower-priority polish if desired).
+- **Action & System Balance Pass Complete (Tier 1 + Tier 2 + Tier 3 + Feint/Dodge Polish Done):**
+  - Completed full 88-card action audit, Tier 1 core-rule/monster/Super/Sweep fixes, Tier 2 zero-dominance pass, Tier 3 core mechanical polish (`Multi`, `Counter`, `Injured`), Feint/Dodge cost & identity polish, AI bugfixes, Mid-Boss pacing polish, and regression verification (`92 PASSED / 0 FAILED`).
+  - Ready to push `main`, run a fresh **Web Export** (`Web` preset), and smoke-test in browser.
 
 ## Completed Recently
 - [x] **Core Rules & Combat Sync (`d1284da`):**
@@ -27,6 +27,9 @@
   - **Defence `Multi` & `One Two` Opener:** Updated `GameManager.gd` (`_handle_locks`) so any active `Multi` action (including Defence `Parry Follow up`) locks the opponent into repeating their action (`winner_id` breaks ties if both sides activate `Multi`). Set `is_opener = true` on `Data/Actions/one_two.tres` and updated `CombatGlossary.gd`.
   - **Relaxed `Counter` Opening Threshold:** Updated `CombatRules.gd` (`evaluate_card_legality`), all 4 `AI*.gd` scoring scripts, `CombatGlossary.gd`, and `CombatRegressionSuite.gd` so any active Opening (`opening_stat >= 1`) unlocks all `Counter` cards while preserving the hard Opening requirement.
   - **Narrowed `Injured` Cleanse:** Removed `recover_value > 0` from curing `Injured` in `GameManager.gd` (`_apply_phase_1_self_effects`), so `Injured` is now cured by `Heal` or `Fall Back` only (stopping `Basic Block` from passively stripping it for `0 SP`, matching `TrialCatalog.gd` and `CombatGlossary.gd`).
+- [x] **Feint & High-Cost Dodge Polish:**
+  - Lowered Feint base costs by 1 SP (`read_defence.tres` Cost `2 → 1`, `read_offence.tres` Cost `2 → 1`, `go_with_the_flow.tres` Cost `3 → 2`; `wind_up.tres` kept at Cost 3) and synced `puzzle_feint_cure_injury` hint text in `TrialCatalog.gd`.
+  - Tuned the 3 underplayed high-cost Dodge cards while preserving 0 strict-dominance pairs: `evading_dance.tres` (Cost `3 → 2`, Mom `1 → 2`, Dodge 2), `adept_dodge.tres` (Cost `3 → 2`, Dodge 3), `drop_prone.tres` (Cost `4 → 3`, Dodge 4, `+Fall Back 1`).
 - [x] **Verification & Trials:**
   - Updated affected Dojo Trials in `TrialCatalog.gd` and expanded `CombatRegressionSuite.gd`.
   - Verified **`0` parse/runtime errors** (`--headless --quit`) and **`92 PASSED / 0 FAILED`** in `CombatRegressionSuite.tscn` (all 28 Dojo Trials passing) on Godot `4.7.2-stable`.
@@ -34,16 +37,14 @@
 ## Known Issues & Blockers
 - **Console / Build Errors:** **None** (`0` parse errors, `0` runtime errors, `92/92` regression tests passing).
   - *Minor headless-only Godot exit note:* Running standalone `--script` SceneTree scripts occasionally prints `WARNING: 1 ObjectDB instance was leaked at exit` — harmless headless teardown noise, not a gameplay bug.
-- **Lower-Priority Optional Polish (Deferred):**
-  - `Feint` additive SP tax (`Go with the Flow`, `Read Offence`, `Read Defence`) and 3 underplayed high-cost Dodge cards (`Drop Prone` Cost 4/Dodge 4, `Evading Dance`, `Adept Dodge`).
-- **Web Export Status:** Needs a **fresh Web Export** (`Web` preset) if shipping/testing in browser, since `d1284da` and the Tier 3 polish landed after the previous Web export.
+- **Web Export Status:** Needs a **fresh Web Export** (`Web` preset) if shipping/testing in browser, since `d1284da`, `75b920a`, and the Feint/Dodge polish landed after the previous Web export.
 
 ## Next Steps (Priority Order)
 1. **Push `main`** to `origin/main` when ready to sync across PCs.
 2. **Run Fresh Web Export & Smoke Test:**
    - Export fresh Web build via Godot `"Web"` preset and smoke-test in browser.
-3. **Optional Lower-Priority Polish:**
-   - Review `Feint` additive SP tax and the 3 high-cost Dodge cards (`Drop Prone`, `Evading Dance`, `Adept Dodge`) if desired, or re-run balance sims to measure Tier 3 impact on Technical WR and Lv.10 stall rate.
+3. **Optional Post-Polish Balance Sim:**
+   - Re-run headless balance runners to measure Tier 3 + Feint/Dodge impact on Technical WR, Counter/Feint/Dodge play rates, and Lv.10 stall rate.
 
 ## Recent Architectural Decisions
 - **Pure 1v1 Digital Design & Non-Dominance Rule:** Tabletop holdovers (`Sweep`, Cost-10 `Final Strike`) are cut/reworked freely. `Basic / Adept / Master` are descriptors, not strict power tiers — **no action should be a direct strict replacement for another** (currently `0` clones and `0` strict-dominance pairs across all 88 cards).
