@@ -118,13 +118,13 @@ static func _show_next_toast(host: Node) -> void:
 	panel.offset_bottom = 104.0
 
 	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = Color(0.06, 0.08, 0.14, 0.94)
-	style.border_color = Color(1.0, 0.85, 0.25)
-	style.border_width_left = 5
+	style.bg_color = Color(0.067, 0.067, 0.067, 0.96)
+	style.border_color = Color(0.85, 0.85, 0.85, 1.0)
+	style.border_width_left = 4
 	style.border_width_top = 2
 	style.border_width_right = 2
 	style.border_width_bottom = 2
-	style.set_corner_radius_all(8)
+	style.set_corner_radius_all(4)
 	style.content_margin_left = 14
 	style.content_margin_right = 14
 	style.content_margin_top = 8
@@ -140,7 +140,7 @@ static func _show_next_toast(host: Node) -> void:
 	var hdr: Label = Label.new()
 	hdr.text = "★ ACHIEVEMENT UNLOCKED!"
 	hdr.add_theme_font_size_override("font_size", 12)
-	hdr.add_theme_color_override("font_color", Color(1.0, 0.86, 0.3))
+	hdr.add_theme_color_override("font_color", Color(0.82, 0.82, 0.82))
 	hdr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vbox.add_child(hdr)
 

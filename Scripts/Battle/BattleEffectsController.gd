@@ -93,13 +93,13 @@ func _create_outcome_banner() -> void:
 	_outcome_banner.offset_bottom = 172.0
 
 	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = Color(0.05, 0.07, 0.11, 0.9)
-	style.border_color = Color(0.85, 0.9, 1.0)
-	style.border_width_left = 5
+	style.bg_color = Color(0.067, 0.067, 0.067, 0.94)
+	style.border_color = Color(0.85, 0.85, 0.85, 1.0)
+	style.border_width_left = 4
 	style.border_width_right = 2
 	style.border_width_top = 2
 	style.border_width_bottom = 2
-	style.set_corner_radius_all(8)
+	style.set_corner_radius_all(4)
 	style.content_margin_left = 14
 	style.content_margin_right = 14
 	style.content_margin_top = 6
@@ -123,14 +123,14 @@ func _create_outcome_banner() -> void:
 	_outcome_detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_outcome_detail.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_outcome_detail.add_theme_font_size_override("font_size", 13)
-	_outcome_detail.add_theme_color_override("font_color", Color(0.88, 0.92, 0.98))
+	_outcome_detail.add_theme_color_override("font_color", Color(0.82, 0.82, 0.82))
 	_outcome_detail.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	vbox.add_child(_outcome_detail)
 
 	host_layer.add_child(_outcome_banner)
 
 
-func show_clash_outcome_banner(headline: String, detail: String, accent: Color) -> void:
+func show_clash_outcome_banner(headline: String, detail: String, _accent: Color) -> void:
 	if _outcome_banner == null or DisplayServer.get_name() == "headless":
 		return
 	if _outcome_tween != null and _outcome_tween.is_valid():
@@ -138,10 +138,10 @@ func show_clash_outcome_banner(headline: String, detail: String, accent: Color) 
 
 	var style: StyleBoxFlat = _outcome_banner.get_theme_stylebox("panel") as StyleBoxFlat
 	if style != null:
-		style.border_color = accent
+		style.border_color = Color(0.85, 0.85, 0.85, 1.0)
 
 	_outcome_headline.text = headline
-	_outcome_headline.add_theme_color_override("font_color", accent)
+	_outcome_headline.add_theme_color_override("font_color", Color.WHITE)
 	_outcome_detail.text = detail
 	_outcome_detail.visible = detail != ""
 

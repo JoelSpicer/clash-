@@ -150,10 +150,10 @@ func _update_inspect_traits_banner(opponent_data: CharacterData) -> void:
 		banner.offset_top = 10.0
 		banner.offset_right = -12.0
 		var style: StyleBoxFlat = StyleBoxFlat.new()
-		style.bg_color = Color(0.18, 0.08, 0.08, 0.92)
-		style.border_color = Color(0.9, 0.35, 0.25, 0.9)
+		style.bg_color = Color(0.067, 0.067, 0.067, 0.95)
+		style.border_color = Color(0.45, 0.45, 0.45, 1.0)
 		style.set_border_width_all(2)
-		style.set_corner_radius_all(6)
+		style.set_corner_radius_all(4)
 		style.set_content_margin_all(8)
 		banner.add_theme_stylebox_override("panel", style)
 		var lbl: Label = Label.new()

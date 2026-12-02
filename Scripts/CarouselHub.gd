@@ -324,10 +324,10 @@ func _setup_tutorial_ui() -> void:
 	# -------------------------------
 	
 	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = Color(0.1, 0.1, 0.1)
+	style.bg_color = Color(0.067, 0.067, 0.067, 0.98)
 	style.set_border_width_all(2)
-	style.border_color = Color(0.4, 0.6, 1.0)
-	style.set_corner_radius_all(8)
+	style.border_color = Color(0.267, 0.267, 0.267, 1.0)
+	style.set_corner_radius_all(4)
 	tut_panel.add_theme_stylebox_override("panel", style)
 	
 	var margin: MarginContainer = MarginContainer.new()

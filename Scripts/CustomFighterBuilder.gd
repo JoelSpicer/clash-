@@ -48,7 +48,7 @@ func _ready() -> void:
 
 func _build_ui() -> void:
 	var bg: ColorRect = ColorRect.new()
-	bg.color = Color(0.05, 0.06, 0.1, 1.0)
+	bg.color = Color(0.05, 0.05, 0.05, 1.0)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 
@@ -80,16 +80,12 @@ func _build_ui() -> void:
 	header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	header.add_theme_font_size_override("font_size", 24)
-	header.add_theme_color_override("font_color", Color(1.0, 0.88, 0.35))
+	header.add_theme_color_override("font_color", Color.WHITE)
 	top_hb.add_child(header)
 
 	var save_btn: Button = Button.new()
 	save_btn.text = "SAVE FIGHTER"
 	save_btn.custom_minimum_size = Vector2(180, 42)
-	var save_style: StyleBoxFlat = StyleBoxFlat.new()
-	save_style.bg_color = Color(0.16, 0.56, 0.3)
-	save_style.set_corner_radius_all(6)
-	save_btn.add_theme_stylebox_override("normal", save_style)
 	save_btn.pressed.connect(_on_save_pressed)
 	top_hb.add_child(save_btn)
 
@@ -100,7 +96,7 @@ func _build_ui() -> void:
 	root_vb.add_child(body_hb)
 
 	# 1. LEFT COLUMN: SAVED ROSTER
-	var left_panel: PanelContainer = _make_panel(Color(0.07, 0.09, 0.14, 0.95), Color(0.32, 0.48, 0.72, 0.7))
+	var left_panel: PanelContainer = _make_panel(Color(0.067, 0.067, 0.067, 0.96), Color(0.267, 0.267, 0.267, 1.0))
 	left_panel.custom_minimum_size = Vector2(270, 0)
 	left_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body_hb.add_child(left_panel)
@@ -113,7 +109,7 @@ func _build_ui() -> void:
 	roster_hdr.text = "YOUR CUSTOM ROSTER"
 	roster_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	roster_hdr.add_theme_font_size_override("font_size", 16)
-	roster_hdr.add_theme_color_override("font_color", Color(0.65, 0.88, 1.0))
+	roster_hdr.add_theme_color_override("font_color", Color.WHITE)
 	left_vb.add_child(roster_hdr)
 
 	var new_btn: Button = Button.new()
@@ -145,12 +141,11 @@ func _build_ui() -> void:
 	var del_btn: Button = Button.new()
 	del_btn.text = "Delete"
 	del_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	del_btn.modulate = Color(1.0, 0.65, 0.65)
 	del_btn.pressed.connect(_on_delete_pressed)
 	left_actions.add_child(del_btn)
 
 	# 2. CENTER COLUMN: IDENTITY, POINT-BUY STATS & SANDBOX
-	var mid_panel: PanelContainer = _make_panel(Color(0.08, 0.1, 0.15, 0.95), Color(0.92, 0.78, 0.3, 0.75))
+	var mid_panel: PanelContainer = _make_panel(Color(0.067, 0.067, 0.067, 0.96), Color(0.267, 0.267, 0.267, 1.0))
 	mid_panel.custom_minimum_size = Vector2(360, 0)
 	mid_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body_hb.add_child(mid_panel)
@@ -194,7 +189,7 @@ func _build_ui() -> void:
 	_passive_lbl = Label.new()
 	_passive_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_passive_lbl.add_theme_font_size_override("font_size", 12)
-	_passive_lbl.add_theme_color_override("font_color", Color(0.75, 0.86, 0.96))
+	_passive_lbl.add_theme_color_override("font_color", Color(0.76, 0.76, 0.76))
 	mid_vb.add_child(_passive_lbl)
 
 	var tier_lbl: Label = Label.new()
@@ -211,7 +206,7 @@ func _build_ui() -> void:
 	_points_lbl = Label.new()
 	_points_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_points_lbl.add_theme_font_size_override("font_size", 14)
-	_points_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.35))
+	_points_lbl.add_theme_color_override("font_color", Color.WHITE)
 	mid_vb.add_child(_points_lbl)
 
 	# HP / SP Allocator Rows
@@ -255,7 +250,7 @@ func _build_ui() -> void:
 	mid_vb.add_child(_status_lbl)
 
 	# 3. RIGHT COLUMN: CARD POOL GRID
-	var right_panel: PanelContainer = _make_panel(Color(0.07, 0.09, 0.14, 0.95), Color(0.32, 0.48, 0.72, 0.7))
+	var right_panel: PanelContainer = _make_panel(Color(0.067, 0.067, 0.067, 0.96), Color(0.267, 0.267, 0.267, 1.0))
 	right_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body_hb.add_child(right_panel)
@@ -272,7 +267,7 @@ func _build_ui() -> void:
 	pool_lbl.text = "CLICK ACTIONS TO EQUIP (MAX 8)"
 	pool_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pool_lbl.add_theme_font_size_override("font_size", 15)
-	pool_lbl.add_theme_color_override("font_color", Color(0.65, 0.88, 1.0))
+	pool_lbl.add_theme_color_override("font_color", Color.WHITE)
 	filter_hb.add_child(pool_lbl)
 
 	for pair: Array in [["ALL", 0], ["OFFENCE", 1], ["DEFENCE", 2]]:
@@ -516,7 +511,7 @@ func _refresh_editor_visuals() -> void:
 		_passive_lbl.text = ""
 
 	_origin_badge.text = "[ %s ]" % CustomFighterStoreScript.get_origin_tag(_is_sandbox).to_upper()
-	_origin_badge.add_theme_color_override("font_color", Color(1.0, 0.6, 1.0) if _is_sandbox else Color(0.55, 0.9, 1.0))
+	_origin_badge.add_theme_color_override("font_color", Color.WHITE if _is_sandbox else Color(0.78, 0.78, 0.78))
 
 	var budget: int = CustomFighterStoreScript.get_tier_points(_selected_tier)
 	var rem: int = maxi(0, budget - (_bonus_hp + _bonus_sp))
@@ -525,7 +520,7 @@ func _refresh_editor_visuals() -> void:
 	_sp_val_lbl.text = "%d  (+%d)" % [base_sp + _bonus_sp, _bonus_sp]
 
 	_hand_count_lbl.text = "ACTIVE HAND: %d / %d" % [_selected_cards.size(), ClassFactory.HAND_LIMIT]
-	_hand_count_lbl.modulate = Color(0.45, 1.0, 0.55) if _selected_cards.size() == ClassFactory.HAND_LIMIT else Color.WHITE
+	_hand_count_lbl.modulate = Color.WHITE
 
 	_update_deck_warnings()
 	_refresh_card_pool()
@@ -591,7 +586,7 @@ func _refresh_card_pool() -> void:
 			badge.position = Vector2(36, 0)
 			badge.z_index = 10
 			badge.add_theme_font_size_override("font_size", 13)
-			badge.add_theme_color_override("font_color", Color(0.35, 1.0, 0.45))
+			badge.add_theme_color_override("font_color", Color.WHITE)
 			badge.add_theme_color_override("font_outline_color", Color.BLACK)
 			badge.add_theme_constant_override("outline_size", 4)
 			badge.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -42,7 +42,7 @@ func _build_ui() -> void:
 	_progress_lbl = Label.new()
 	_progress_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_progress_lbl.add_theme_font_size_override("font_size", 18)
-	_progress_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.35))
+	_progress_lbl.add_theme_color_override("font_color", Color(0.82, 0.82, 0.82))
 	main_vbox.add_child(_progress_lbl)
 
 	var hbox: HBoxContainer = HBoxContainer.new()
@@ -52,7 +52,7 @@ func _build_ui() -> void:
 	main_vbox.add_child(hbox)
 
 	# --- LEFT PANEL: SCROLLABLE TRIAL LIST ---
-	var left_panel: PanelContainer = _make_card_panel(Color(0.06, 0.08, 0.12, 0.88), Color(0.35, 0.55, 0.85, 0.7))
+	var left_panel: PanelContainer = _make_card_panel(Color(0.067, 0.067, 0.067, 0.96), Color(0.267, 0.267, 0.267, 1.0))
 	left_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	left_panel.size_flags_stretch_ratio = 1.05
@@ -72,7 +72,7 @@ func _build_ui() -> void:
 	scroll.add_child(_list_vbox)
 
 	# --- RIGHT PANEL: TRIAL DOSSIER ---
-	var right_panel: PanelContainer = _make_card_panel(Color(0.07, 0.09, 0.14, 0.92), Color(0.95, 0.78, 0.25, 0.8))
+	var right_panel: PanelContainer = _make_card_panel(Color(0.067, 0.067, 0.067, 0.96), Color(0.267, 0.267, 0.267, 1.0))
 	right_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right_panel.size_flags_stretch_ratio = 1.15
@@ -87,13 +87,13 @@ func _build_ui() -> void:
 
 	_dossier_title = Label.new()
 	_dossier_title.add_theme_font_size_override("font_size", 26)
-	_dossier_title.add_theme_color_override("font_color", Color(1.0, 0.9, 0.4))
+	_dossier_title.add_theme_color_override("font_color", Color.WHITE)
 	_dossier_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	right_vbox.add_child(_dossier_title)
 
 	_dossier_meta = Label.new()
 	_dossier_meta.add_theme_font_size_override("font_size", 15)
-	_dossier_meta.add_theme_color_override("font_color", Color(0.65, 0.9, 1.0))
+	_dossier_meta.add_theme_color_override("font_color", Color(0.76, 0.76, 0.76))
 	_dossier_meta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	right_vbox.add_child(_dossier_meta)
 
@@ -141,13 +141,6 @@ func _build_ui() -> void:
 	_start_btn.text = "START TRIAL"
 	_start_btn.custom_minimum_size = Vector2(220, 48)
 	_start_btn.add_theme_font_size_override("font_size", 20)
-	var btn_style: StyleBoxFlat = StyleBoxFlat.new()
-	btn_style.bg_color = Color(0.18, 0.6, 0.32)
-	btn_style.set_corner_radius_all(8)
-	_start_btn.add_theme_stylebox_override("normal", btn_style)
-	var btn_hover: StyleBoxFlat = btn_style.duplicate() as StyleBoxFlat
-	btn_hover.bg_color = Color(0.24, 0.72, 0.4)
-	_start_btn.add_theme_stylebox_override("hover", btn_hover)
 	_start_btn.pressed.connect(_on_start_pressed)
 	right_vbox.add_child(_start_btn)
 
@@ -161,9 +154,9 @@ func _populate_trial_list() -> void:
 	var cleared_count: int = TrialManager.get_completed_count()
 	_progress_lbl.text = "DOJO MASTERY: %d / %d TRIALS CLEARED" % [cleared_count, all_count]
 
-	_add_category_section("TIER 1 — CORE INTERACTION DRILLS", TrialData.Category.INTERACTION_DRILL, Color(0.55, 0.88, 1.0))
-	_add_category_section("TIER 2 — CLASS PASSIVES & HYBRID TRAITS", TrialData.Category.PASSIVES_AND_HYBRIDS, Color(1.0, 0.84, 0.38))
-	_add_category_section("TIER 3 — TACTICAL PUZZLES", TrialData.Category.TACTICAL_PUZZLE, Color(1.0, 0.58, 0.58))
+	_add_category_section("TIER 1 — CORE INTERACTION DRILLS", TrialData.Category.INTERACTION_DRILL, Color(0.88, 0.88, 0.88))
+	_add_category_section("TIER 2 — CLASS PASSIVES & HYBRID TRAITS", TrialData.Category.PASSIVES_AND_HYBRIDS, Color(0.88, 0.88, 0.88))
+	_add_category_section("TIER 3 — TACTICAL PUZZLES", TrialData.Category.TACTICAL_PUZZLE, Color(0.88, 0.88, 0.88))
 
 
 func _add_category_section(header_text: String, cat: TrialData.Category, tint: Color) -> void:
@@ -216,10 +209,10 @@ func _select_trial(t: TrialData) -> void:
 
 	if cleared:
 		_dossier_reward.text = "STATUS: CLEARED ✓ (First-clear %dT already claimed)" % t.token_reward
-		_dossier_reward.add_theme_color_override("font_color", Color(0.45, 0.95, 0.55))
+		_dossier_reward.add_theme_color_override("font_color", Color.WHITE)
 	else:
 		_dossier_reward.text = "FIRST-CLEAR REWARD: +%d Circuit Tokens" % t.token_reward
-		_dossier_reward.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
+		_dossier_reward.add_theme_color_override("font_color", Color(0.82, 0.82, 0.82))
 
 	_dossier_briefing.text = "[b][color=#ffd966]Objective:[/color][/b] %s\n\n%s" % [
 		t.objective_short,
@@ -258,20 +251,20 @@ func _on_start_pressed() -> void:
 
 func _style_list_button(btn: Button, cleared: bool, selected: bool) -> void:
 	var s: StyleBoxFlat = StyleBoxFlat.new()
-	s.set_corner_radius_all(6)
+	s.set_corner_radius_all(4)
 	s.content_margin_left = 12
 	s.content_margin_right = 12
 	if selected:
-		s.bg_color = Color(0.18, 0.34, 0.56, 0.95)
-		s.border_color = Color(1.0, 0.88, 0.35)
+		s.bg_color = Color(0.22, 0.22, 0.22, 0.98)
+		s.border_color = Color(0.95, 0.95, 0.95, 1.0)
 		s.set_border_width_all(2)
 	elif cleared:
-		s.bg_color = Color(0.1, 0.2, 0.14, 0.85)
-		s.border_color = Color(0.35, 0.75, 0.45, 0.6)
+		s.bg_color = Color(0.13, 0.13, 0.13, 0.92)
+		s.border_color = Color(0.58, 0.58, 0.58, 0.9)
 		s.set_border_width_all(1)
 	else:
-		s.bg_color = Color(0.11, 0.13, 0.19, 0.85)
-		s.border_color = Color(0.28, 0.32, 0.42, 0.5)
+		s.bg_color = Color(0.09, 0.09, 0.09, 0.92)
+		s.border_color = Color(0.28, 0.28, 0.28, 0.85)
 		s.set_border_width_all(1)
 	btn.add_theme_stylebox_override("normal", s)
 	var hov: StyleBoxFlat = s.duplicate() as StyleBoxFlat

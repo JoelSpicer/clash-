@@ -33,7 +33,7 @@ func _build_ui() -> void:
 	main_vbox.add_theme_constant_override("separation", 10)
 	margin.add_child(main_vbox)
 
-	var header_panel: PanelContainer = _make_panel(Color(0.06, 0.08, 0.13, 0.9), Color(0.95, 0.8, 0.3, 0.8))
+	var header_panel: PanelContainer = _make_panel(Color(0.067, 0.067, 0.067, 0.96), Color(0.267, 0.267, 0.267, 1.0))
 	main_vbox.add_child(header_panel)
 
 	_header_label = RichTextLabel.new()
@@ -94,7 +94,7 @@ func _build_ui() -> void:
 	ach_root.add_theme_constant_override("separation", 10)
 	_tabs.add_child(ach_root)
 
-	var title_bar: PanelContainer = _make_panel(Color(0.07, 0.1, 0.16, 0.92), Color(0.45, 0.72, 1.0, 0.7))
+	var title_bar: PanelContainer = _make_panel(Color(0.067, 0.067, 0.067, 0.96), Color(0.267, 0.267, 0.267, 1.0))
 	ach_root.add_child(title_bar)
 
 	var title_hbox: HBoxContainer = HBoxContainer.new()
@@ -104,7 +104,7 @@ func _build_ui() -> void:
 	var title_lbl: Label = Label.new()
 	title_lbl.text = "EQUIPPED VS TITLE:"
 	title_lbl.add_theme_font_size_override("font_size", 15)
-	title_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.35))
+	title_lbl.add_theme_color_override("font_color", Color.WHITE)
 	title_hbox.add_child(title_lbl)
 
 	_title_option = OptionButton.new()
@@ -115,7 +115,7 @@ func _build_ui() -> void:
 	var title_hint: Label = Label.new()
 	title_hint.text = "Displayed on the VS Screen across all game modes!"
 	title_hint.add_theme_font_size_override("font_size", 13)
-	title_hint.add_theme_color_override("font_color", Color(0.75, 0.84, 0.95))
+	title_hint.add_theme_color_override("font_color", Color(0.75, 0.75, 0.75))
 	title_hbox.add_child(title_hint)
 
 	var ach_scroll: ScrollContainer = ScrollContainer.new()
@@ -200,22 +200,22 @@ func _populate_stats(meta: GlobalSaveData) -> void:
 			fav_class = "%s (%dW)" % [str(k), fav_wins]
 
 	var tiles: Array[Dictionary] = [
-		{ "k": "CAREER RECORD", "v": "%dW - %dL (%.1f%%)" % [wins, losses, wr], "c": Color(0.45, 0.95, 0.6) },
-		{ "k": "HIGHEST LEAGUE", "v": "League %d (%d Won)" % [int(cs.get("highest_league", 0)), int(cs.get("leagues_won", 0))], "c": Color(1.0, 0.85, 0.35) },
-		{ "k": "FAVORITE CLASS", "v": fav_class, "c": Color(0.6, 0.88, 1.0) },
+		{ "k": "CAREER RECORD", "v": "%dW - %dL (%.1f%%)" % [wins, losses, wr], "c": Color.WHITE },
+		{ "k": "HIGHEST LEAGUE", "v": "League %d (%d Won)" % [int(cs.get("highest_league", 0)), int(cs.get("leagues_won", 0))], "c": Color.WHITE },
+		{ "k": "FAVORITE CLASS", "v": fav_class, "c": Color.WHITE },
 		{ "k": "TOTAL CLASHES", "v": "%d  (Max Combo: %d)" % [int(cs.get("clashes", 0)), int(cs.get("max_combo", 0))], "c": Color.WHITE },
-		{ "k": "DAMAGE DEALT / TAKEN", "v": "%d  /  %d" % [int(cs.get("damage_dealt", 0)), int(cs.get("damage_taken", 0))], "c": Color(1.0, 0.58, 0.45) },
-		{ "k": "MOST-PLAYED CARD", "v": MatchTelemetryScript.get_top_card(cards_map), "c": Color(1.0, 0.88, 0.45) },
-		{ "k": "PARRIES / DODGES", "v": "%d  /  %d" % [int(cs.get("parries", 0)), int(cs.get("dodges", 0))], "c": Color(0.55, 0.92, 1.0) },
-		{ "k": "REVERSALS / GUARD BREAKS", "v": "%d  /  %d" % [int(cs.get("reversals", 0)), int(cs.get("guard_breaks", 0))], "c": Color(0.4, 1.0, 0.85) },
-		{ "k": "WALL CRUSHES (INFL / SUFF)", "v": "%d  /  %d" % [int(cs.get("wall_crushes_inflicted", 0)), int(cs.get("wall_crushes_suffered", 0))], "c": Color(1.0, 0.48, 0.48) },
-		{ "k": "SUPERS / FINISHES", "v": "%d  /  %d" % [int(cs.get("supers_used", 0)), int(cs.get("super_finishes", 0))], "c": Color(1.0, 0.78, 0.25) },
-		{ "k": "FLAWLESS WINS", "v": str(int(cs.get("flawless_wins", 0))), "c": Color(0.75, 1.0, 0.55) },
-		{ "k": "RIVALS / 2-TRAIT BOSSES", "v": "%d  /  %d" % [int(cs.get("rival_wins", 0)), int(cs.get("double_boss_wins", 0))], "c": Color(1.0, 0.65, 0.85) },
+		{ "k": "DAMAGE DEALT / TAKEN", "v": "%d  /  %d" % [int(cs.get("damage_dealt", 0)), int(cs.get("damage_taken", 0))], "c": Color.WHITE },
+		{ "k": "MOST-PLAYED CARD", "v": MatchTelemetryScript.get_top_card(cards_map), "c": Color.WHITE },
+		{ "k": "PARRIES / DODGES", "v": "%d  /  %d" % [int(cs.get("parries", 0)), int(cs.get("dodges", 0))], "c": Color.WHITE },
+		{ "k": "REVERSALS / GUARD BREAKS", "v": "%d  /  %d" % [int(cs.get("reversals", 0)), int(cs.get("guard_breaks", 0))], "c": Color.WHITE },
+		{ "k": "WALL CRUSHES (INFL / SUFF)", "v": "%d  /  %d" % [int(cs.get("wall_crushes_inflicted", 0)), int(cs.get("wall_crushes_suffered", 0))], "c": Color.WHITE },
+		{ "k": "SUPERS / FINISHES", "v": "%d  /  %d" % [int(cs.get("supers_used", 0)), int(cs.get("super_finishes", 0))], "c": Color.WHITE },
+		{ "k": "FLAWLESS WINS", "v": str(int(cs.get("flawless_wins", 0))), "c": Color.WHITE },
+		{ "k": "RIVALS / 2-TRAIT BOSSES", "v": "%d  /  %d" % [int(cs.get("rival_wins", 0)), int(cs.get("double_boss_wins", 0))], "c": Color.WHITE },
 	]
 
 	for tile: Dictionary in tiles:
-		var p: PanelContainer = _make_panel(Color(0.08, 0.1, 0.16, 0.9), Color(0.32, 0.44, 0.65, 0.65))
+		var p: PanelContainer = _make_panel(Color(0.09, 0.09, 0.09, 0.95), Color(0.28, 0.28, 0.28, 1.0))
 		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var vb: VBoxContainer = VBoxContainer.new()
 		vb.add_theme_constant_override("separation", 4)
@@ -224,7 +224,7 @@ func _populate_stats(meta: GlobalSaveData) -> void:
 		var kl: Label = Label.new()
 		kl.text = str(tile["k"])
 		kl.add_theme_font_size_override("font_size", 12)
-		kl.add_theme_color_override("font_color", Color(0.68, 0.76, 0.88))
+		kl.add_theme_color_override("font_color", Color(0.7, 0.7, 0.7))
 		vb.add_child(kl)
 
 		var vl: Label = Label.new()
@@ -251,8 +251,8 @@ func _populate_history(meta: GlobalSaveData) -> void:
 
 	for entry: Dictionary in meta.match_history:
 		var is_win: bool = (str(entry.get("result", "")) == "WIN")
-		var border_col: Color = Color(0.3, 0.82, 0.45, 0.75) if is_win else Color(0.85, 0.32, 0.32, 0.75)
-		var row: PanelContainer = _make_panel(Color(0.07, 0.09, 0.14, 0.9), border_col)
+		var border_col: Color = Color(0.75, 0.75, 0.75, 0.9) if is_win else Color(0.3, 0.3, 0.3, 0.9)
+		var row: PanelContainer = _make_panel(Color(0.09, 0.09, 0.09, 0.95), border_col)
 		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 		var hb: HBoxContainer = HBoxContainer.new()
@@ -264,7 +264,7 @@ func _populate_history(meta: GlobalSaveData) -> void:
 		res_lbl.custom_minimum_size = Vector2(56, 0)
 		res_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		res_lbl.add_theme_font_size_override("font_size", 16)
-		res_lbl.add_theme_color_override("font_color", Color(0.4, 1.0, 0.55) if is_win else Color(1.0, 0.42, 0.42))
+		res_lbl.add_theme_color_override("font_color", Color.WHITE if is_win else Color(0.62, 0.62, 0.62))
 		hb.add_child(res_lbl)
 
 		var info: RichTextLabel = RichTextLabel.new()
@@ -332,7 +332,7 @@ func _populate_achievements(meta: GlobalSaveData) -> void:
 		var cat_lbl: Label = Label.new()
 		cat_lbl.text = cat.to_upper()
 		cat_lbl.add_theme_font_size_override("font_size", 15)
-		cat_lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.35))
+		cat_lbl.add_theme_color_override("font_color", Color(0.88, 0.88, 0.88))
 		_ach_vbox.add_child(cat_lbl)
 
 		for ach: Dictionary in all_ach:
@@ -344,8 +344,8 @@ func _populate_achievements(meta: GlobalSaveData) -> void:
 			var tgt: int = int(prog["target"])
 
 			var card: PanelContainer = _make_panel(
-				Color(0.09, 0.16, 0.12, 0.92) if unlocked else Color(0.07, 0.09, 0.14, 0.88),
-				Color(1.0, 0.86, 0.3, 0.9) if unlocked else Color(0.3, 0.36, 0.48, 0.65)
+				Color(0.14, 0.14, 0.14, 0.96) if unlocked else Color(0.08, 0.08, 0.08, 0.92),
+				Color(0.85, 0.85, 0.85, 0.95) if unlocked else Color(0.28, 0.28, 0.28, 0.85)
 			)
 			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
@@ -361,13 +361,13 @@ func _populate_achievements(meta: GlobalSaveData) -> void:
 			var name_lbl: Label = Label.new()
 			name_lbl.text = ("%s  %s" % ["[✓]" if unlocked else "[  ]", str(ach.get("name", ""))])
 			name_lbl.add_theme_font_size_override("font_size", 16)
-			name_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.45) if unlocked else Color.WHITE)
+			name_lbl.add_theme_color_override("font_color", Color.WHITE if unlocked else Color(0.75, 0.75, 0.75))
 			left_vb.add_child(name_lbl)
 
 			var desc_lbl: Label = Label.new()
 			desc_lbl.text = str(ach.get("description", ""))
 			desc_lbl.add_theme_font_size_override("font_size", 13)
-			desc_lbl.add_theme_color_override("font_color", Color(0.76, 0.82, 0.9))
+			desc_lbl.add_theme_color_override("font_color", Color(0.75, 0.75, 0.75))
 			left_vb.add_child(desc_lbl)
 
 			var right_vb: VBoxContainer = VBoxContainer.new()
@@ -383,7 +383,7 @@ func _populate_achievements(meta: GlobalSaveData) -> void:
 			rew_lbl.text = " · ".join(rew_parts)
 			rew_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			rew_lbl.add_theme_font_size_override("font_size", 13)
-			rew_lbl.add_theme_color_override("font_color", Color(0.55, 1.0, 0.65) if unlocked else Color(1.0, 0.82, 0.35))
+			rew_lbl.add_theme_color_override("font_color", Color.WHITE if unlocked else Color(0.75, 0.75, 0.75))
 			right_vb.add_child(rew_lbl)
 
 			var pbar: ProgressBar = ProgressBar.new()

@@ -1,13 +1,12 @@
 # Session Handoff Log
 
 **Last Updated:** 2026-12-02
-**Current Branch / Sync Status:** `main` (Tier 3 + Feint/Dodge + 8-card Class/Boss/Patient Bide rework committed locally; ready to push & run fresh Web Export)
+**Current Branch / Sync Status:** `main` (Tier 3 + Feint/Dodge + 8-card Balance & Patient Bide rework + Monochrome UI Unification committed locally; fresh Web Export built)
 **Engine:** Godot **4.7.2-stable** (GDScript 2.0, strict static typing)
 
 ## Active Focus
-- **8-Card Balance Pass & Patient Bide Rework Complete:**
-  - Completed full 88-card audit (`0` clones, `0` strict-dominance pairs), Tier 1–3 mechanical polish, Feint/Dodge polish, 8-card bot hand builder improvements, Heavy/Technical/Juggernaut tuning, and Patient's stacking clean-defence **Bide** rework (`92 PASSED / 0 FAILED`).
-  - Ready to push `main`, run a fresh **Web Export** (`Web` preset), and smoke-test in browser.
+- **Balance Pass, Patient Bide Rework & Monochrome UI Unification Complete:**
+  - Completed full 88-card audit (`0` clones, `0` strict-dominance pairs), Tier 1–3 mechanical polish, Feint/Dodge polish, 8-card bot hand builder improvements, Heavy/Technical/Juggernaut tuning, Patient's stacking clean-defence **Bide** rework, `Patient.png` case-mismatch fix, full `DarkTheme.tres` monochrome UI unification across all 8 newer menus/overlays, and fresh Web Export (`92 PASSED / 0 FAILED`).
 
 ## Completed Recently
 - [x] **Core Rules & Combat Sync (`d1284da`):**
@@ -34,20 +33,24 @@
   - **Bot Hand Culling & Counter Draft (`ClassFactory.gd`):** Updated `can_draft_action()` to `max_opening > 0` and upgraded `_select_smart_hand()` to guarantee a 0-SP SP-recovering Defence card and ≥ 2 damaging Offence cards (cutting high-level stalls and fixing Patient's Lv.6–10 collapse).
   - **Class & Boss Tuning:** Heavy base HP `5 → 6` (`HeavyClass.tres`), Technical's `Discombobulate` Cost `1 → 0` (`discombobulate.tres`, `TechnicalClass.tres` — cut Technical Struggle `28.7% → 7.7%` at Lv.10 while preserving `0` clones / `0` strict-dominance pairs), and Juggernaut Boss Mod `starting_barrier` `3 → 2` (`juggernaut.tres` — Mid-Boss `25% → 32.5%`, Finals L1 `30% → 37.5%`).
   - **Patient `Bide` Rework:** Reworked Bide so taking `0` combat damage while defending stacks `+1 Damage` (up to `+3` stacks), consumed on the next damaging action (`CharacterData.gd`, `GameManager.gd` with multiplayer snapshot sync `p1_bide_stacks`/`p2_bide_stacks`, `BattleUI.gd`, `PlayerHud.gd`, `AIDefensive.gd`, `PatientClass.tres`, `TrialManager.gd`, `TrialCatalog.gd`, `CombatRegressionSuite.gd`). Patient Lv.6/Lv.10 WR jumped to `35.0%` / `38.3%` while Lv.1 balanced cleanly (`41.7%–56.7%` across all 4 classes).
+- [x] **Monochrome UI Unification (`DarkTheme.tres` across the board):**
+  - Replaced hardcoded navy/slate/gold/green/red panel backgrounds, borders, and button overrides with `DarkTheme.tres` monochrome (`#111111` charcoal, `#444444`–`#ffffff` grey/white borders, 4px corners, standard `DarkTheme` buttons) across all 8 newer UI surfaces: `MenuDojoTrials.gd`, `MenuProfile.gd`, `CustomFighterBuilder.gd`, `TrialOverlay.gd`, `AchievementManager.gd`, `BattleEffectsController.gd`, `CarouselHub.gd`, and `BattleInspectPanel.gd`.
+- [x] **Web Export & Case-Sensitivity Fix (`9b218e7`):**
+  - Fixed `res://Art/Portraits/patient.png` → `Patient.png` casing in `PatientClass.tres` and `TrialManager.gd` for case-sensitive Web/Linux exports.
+  - Exported fresh Godot `4.7.2-stable` Web release build to `../Web Export/index.html` (`0` warnings/errors).
 - [x] **Verification & Trials:**
   - Verified **`0` parse/runtime errors**, **`0` clones / `0` strict-dominance pairs** across all 88 cards, and **`92 PASSED / 0 FAILED`** in `CombatRegressionSuite.tscn` (all 28 Dojo Trials passing) on Godot `4.7.2-stable`.
 
 ## Known Issues & Blockers
 - **Console / Build Errors:** **None** (`0` parse errors, `0` runtime errors, `92/92` regression tests passing).
   - *Minor headless-only Godot exit note:* Running standalone `--script` SceneTree scripts occasionally prints `WARNING: 1 ObjectDB instance was leaked at exit` — harmless headless teardown noise, not a gameplay bug.
-- **Web Export Status:** Needs a **fresh Web Export** (`Web` preset) if shipping/testing in browser, since the balance & Patient Bide updates landed after the previous Web export.
+- **Web Export Status:** Fresh Web build exported to `../Web Export/` after UI unification. *(Re-zip `../Web Export/` before uploading to itch.io if shipping a zip.)*
 
 ## Next Steps (Priority Order)
-1. **Push `main`** to `origin/main` when ready to sync across PCs.
-2. **Run Fresh Web Export & Smoke Test:**
-   - Export fresh Web build via Godot `"Web"` preset and smoke-test in browser (verify Patient's new stacking Bide HUD badge & hover preview).
+1. **Push `main`** (`git push`) from terminal/Git UI to sync latest commits to `origin/main`.
+2. **Playtest & Ship:** Smoke-test the updated monochrome menus/overlays in the fresh Web Export, and re-zip `../Web Export/` if uploading to itch.io.
 3. **Optional Future Polish:**
-   - Review Equipment / Sponsor balance if/when desired (intentionally deferred for now to focus on core 8-card combat).
+   - Review Equipment / Sponsor balance if/when desired (intentionally deferred while focusing on core 8-card combat).
 
 ## Recent Architectural Decisions
 - **Pure 1v1 Digital Design & Non-Dominance Rule:** Tabletop holdovers (`Sweep`, Cost-10 `Final Strike`) are cut/reworked freely. `Basic / Adept / Master` are descriptors, not strict power tiers — **no action should be a direct strict replacement for another** (currently `0` clones and `0` strict-dominance pairs across all 88 cards).

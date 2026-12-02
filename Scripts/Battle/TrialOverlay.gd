@@ -52,10 +52,10 @@ func _build_top_bar() -> void:
 	_mini_pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_mini_pill.add_theme_font_size_override("font_size", 12)
 	var pill_style: StyleBoxFlat = StyleBoxFlat.new()
-	pill_style.bg_color = Color(0.07, 0.09, 0.14, 0.9)
-	pill_style.border_color = Color(0.95, 0.78, 0.25, 0.85)
+	pill_style.bg_color = Color(0.067, 0.067, 0.067, 0.94)
+	pill_style.border_color = Color(0.45, 0.45, 0.45, 1.0)
 	pill_style.set_border_width_all(1)
-	pill_style.set_corner_radius_all(6)
+	pill_style.set_corner_radius_all(4)
 	_mini_pill.add_theme_stylebox_override("normal", pill_style)
 	_mini_pill.pressed.connect(_on_toggle_collapse)
 	_mini_pill.visible = false
@@ -65,10 +65,10 @@ func _build_top_bar() -> void:
 	_top_panel = PanelContainer.new()
 	_top_panel.custom_minimum_size = Vector2(320, 0)
 	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = Color(0.07, 0.09, 0.14, 0.9)
-	style.border_color = Color(0.95, 0.78, 0.25, 0.85)
+	style.bg_color = Color(0.067, 0.067, 0.067, 0.94)
+	style.border_color = Color(0.267, 0.267, 0.267, 1.0)
 	style.set_border_width_all(2)
-	style.set_corner_radius_all(8)
+	style.set_corner_radius_all(4)
 	style.content_margin_left = 10
 	style.content_margin_right = 10
 	style.content_margin_top = 6
@@ -87,14 +87,14 @@ func _build_top_bar() -> void:
 
 	_title_lbl = Label.new()
 	_title_lbl.add_theme_font_size_override("font_size", 13)
-	_title_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.35))
+	_title_lbl.add_theme_color_override("font_color", Color.WHITE)
 	_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title_lbl.clip_text = true
 	header_row.add_child(_title_lbl)
 
 	_turn_lbl = Label.new()
 	_turn_lbl.add_theme_font_size_override("font_size", 12)
-	_turn_lbl.add_theme_color_override("font_color", Color(0.65, 0.9, 1.0))
+	_turn_lbl.add_theme_color_override("font_color", Color(0.76, 0.76, 0.76))
 	header_row.add_child(_turn_lbl)
 
 	# Row 2: Objective + Intent
@@ -137,10 +137,10 @@ func _build_top_bar() -> void:
 	_hint_box = PanelContainer.new()
 	_hint_box.custom_minimum_size = Vector2(320, 0)
 	var hstyle: StyleBoxFlat = StyleBoxFlat.new()
-	hstyle.bg_color = Color(0.12, 0.14, 0.22, 0.96)
-	hstyle.border_color = Color(0.4, 0.8, 1.0, 0.85)
+	hstyle.bg_color = Color(0.10, 0.10, 0.10, 0.96)
+	hstyle.border_color = Color(0.45, 0.45, 0.45, 1.0)
 	hstyle.set_border_width_all(1)
-	hstyle.set_corner_radius_all(6)
+	hstyle.set_corner_radius_all(4)
 	hstyle.content_margin_left = 10
 	hstyle.content_margin_right = 10
 	hstyle.content_margin_top = 6
@@ -185,10 +185,10 @@ func _build_modal() -> void:
 	_modal_panel = PanelContainer.new()
 	_modal_panel.custom_minimum_size = Vector2(640, 320)
 	var pstyle: StyleBoxFlat = StyleBoxFlat.new()
-	pstyle.bg_color = Color(0.09, 0.11, 0.16, 0.98)
-	pstyle.border_color = Color(0.95, 0.78, 0.25)
-	pstyle.set_border_width_all(3)
-	pstyle.set_corner_radius_all(12)
+	pstyle.bg_color = Color(0.067, 0.067, 0.067, 0.98)
+	pstyle.border_color = Color(0.55, 0.55, 0.55, 1.0)
+	pstyle.set_border_width_all(2)
+	pstyle.set_corner_radius_all(4)
 	pstyle.content_margin_left = 28
 	pstyle.content_margin_right = 28
 	pstyle.content_margin_top = 24
@@ -370,20 +370,9 @@ func _clear_modal_buttons() -> void:
 		child.queue_free()
 
 
-func _make_modal_button(label_text: String, tint: Color) -> Button:
+func _make_modal_button(label_text: String, _tint: Color) -> Button:
 	var btn: Button = Button.new()
 	btn.text = label_text
 	btn.custom_minimum_size = Vector2(150, 44)
 	btn.add_theme_font_size_override("font_size", 16)
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = tint
-	style.set_corner_radius_all(6)
-	style.content_margin_left = 14
-	style.content_margin_right = 14
-	style.content_margin_top = 8
-	style.content_margin_bottom = 8
-	btn.add_theme_stylebox_override("normal", style)
-	var hover_style: StyleBoxFlat = style.duplicate() as StyleBoxFlat
-	hover_style.bg_color = tint.lightened(0.15)
-	btn.add_theme_stylebox_override("hover", hover_style)
 	return btn
