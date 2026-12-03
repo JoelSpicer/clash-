@@ -1,0 +1,126 @@
+[gd_resource type="SpriteFrames" load_steps=13 format=3]
+
+[ext_resource type="Texture2D" path="res://Art/Sprites/Heavy/idle.png" id="1_idle"]
+[ext_resource type="Texture2D" path="res://Art/Sprites/Heavy/strike_light.png" id="2_strike_light"]
+[ext_resource type="Texture2D" path="res://Art/Sprites/Heavy/strike_heavy.png" id="3_strike_heavy"]
+[ext_resource type="Texture2D" path="res://Art/Sprites/Heavy/strike_flurry.png" id="4_strike_flurry"]
+[ext_resource type="Texture2D" path="res://Art/Sprites/Heavy/counter.png" id="5_counter"]
+[ext_resource type="Texture2D" path="res://Art/Sprites/Heavy/super.png" id="6_super"]
+[ext_resource type="Texture2D" path="res://Art/Sprites/Heavy/block.png" id="7_block"]
+[ext_resource type="Texture2D" path="res://Art/Sprites/Heavy/parry.png" id="8_parry"]
+[ext_resource type="Texture2D" path="res://Art/Sprites/Heavy/dodge.png" id="9_dodge"]
+[ext_resource type="Texture2D" path="res://Art/Sprites/Heavy/buff.png" id="10_buff"]
+[ext_resource type="Texture2D" path="res://Art/Sprites/Heavy/hurt.png" id="11_hurt"]
+[ext_resource type="Texture2D" path="res://Art/Sprites/Heavy/ko.png" id="12_ko"]
+
+[resource]
+animations = [
+{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("1_idle")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 8.0
+},
+{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_strike_light")
+}],
+"loop": false,
+"name": &"strike_light",
+"speed": 8.0
+},
+{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("3_strike_heavy")
+}],
+"loop": false,
+"name": &"strike_heavy",
+"speed": 8.0
+},
+{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("4_strike_flurry")
+}],
+"loop": false,
+"name": &"strike_flurry",
+"speed": 8.0
+},
+{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("5_counter")
+}],
+"loop": false,
+"name": &"counter",
+"speed": 8.0
+},
+{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("6_super")
+}],
+"loop": false,
+"name": &"super",
+"speed": 8.0
+},
+{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("7_block")
+}],
+"loop": false,
+"name": &"block",
+"speed": 8.0
+},
+{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("8_parry")
+}],
+"loop": false,
+"name": &"parry",
+"speed": 8.0
+},
+{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("9_dodge")
+}],
+"loop": false,
+"name": &"dodge",
+"speed": 8.0
+},
+{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("10_buff")
+}],
+"loop": false,
+"name": &"buff",
+"speed": 8.0
+},
+{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("11_hurt")
+}],
+"loop": false,
+"name": &"hurt",
+"speed": 8.0
+},
+{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("12_ko")
+}],
+"loop": false,
+"name": &"ko",
+"speed": 8.0
+}
+]

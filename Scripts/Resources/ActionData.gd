@@ -3,12 +3,25 @@ extends Resource
 
 # Enums allow for dropdown selection in the Inspector, preventing typos.
 enum Type { OFFENCE, DEFENCE }
+enum AnimPose {
+	AUTO,
+	STRIKE_LIGHT,
+	STRIKE_HEAVY,
+	STRIKE_FLURRY,
+	COUNTER,
+	SUPER,
+	BLOCK,
+	PARRY,
+	DODGE,
+	BUFF,
+}
 
 # --- VISUALS ---
 @export_group("Visuals")
 @export var id: String             # Unique ID (e.g., "basic_strike_01")
 @export var display_name: String   # The name displayed to the player
 @export var icon: Texture2D        # The card art/icon
+@export var anim_pose: AnimPose = AnimPose.AUTO
 @export_multiline var description: String # Tooltip description of effects
 @export var keywords: Array[String] = []
 

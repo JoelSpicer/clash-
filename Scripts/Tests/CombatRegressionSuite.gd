@@ -892,6 +892,50 @@ func _test_fight_tape_gauntlet_and_daily_challenge() -> void:
 		and str(eval_chain.get("reason", "")) == "no_chain_multi",
 		"forbid=%s eval=%s" % [str(c_after_multi.get("forbid_multi", false)), str(eval_chain)])
 
+	# 9. FighterAnimResolver maps all canonical archetypes accurately
+	var a_light: ActionData = _action("Basic Light")
+	var a_heavy: ActionData = _action("Basic Heavy")
+	var a_block: ActionData = _action("Basic Block")
+	var a_parry: ActionData = _action("Basic Parry")
+	var a_dodge: ActionData = _action("Basic Dodge")
+	var a_super: ActionData = _action("Basic Heavy")
+	a_super.is_super = true
+	var a_flurry: ActionData = _action("Basic Light")
+	a_flurry.repeat_count = 2
+	_check("FighterAnimResolver maps Light/Heavy/Block/Parry/Dodge/Super/Flurry cleanly",
+		FighterAnimResolver.resolve_action_anim(a_light) == &"strike_light"
+		and FighterAnimResolver.resolve_action_anim(a_heavy) == &"strike_heavy"
+		and FighterAnimResolver.resolve_action_anim(a_block) == &"block"
+		and FighterAnimResolver.resolve_action_anim(a_parry) == &"parry"
+		and FighterAnimResolver.resolve_action_anim(a_dodge) == &"dodge"
+		and FighterAnimResolver.resolve_action_anim(a_super) == &"super"
+		and FighterAnimResolver.resolve_action_anim(a_flurry) == &"strike_flurry",
+		"anim mapping mismatch")
+
+	# 10. All 4 classes load SpriteFrames with all 12 canonical animations
+	var all_frames_ok: bool = true
+	var missing_detail: String = ""
+	for ct: CharacterData.ClassType in [
+		CharacterData.ClassType.HEAVY,
+		CharacterData.ClassType.PATIENT,
+		CharacterData.ClassType.QUICK,
+		CharacterData.ClassType.TECHNICAL,
+	]:
+		var sf: SpriteFrames = ClassFactory.get_class_sprite_frames(ct)
+		if sf == null:
+			all_frames_ok = false
+			missing_detail = "null frames for %d" % int(ct)
+			break
+		for anim_key: StringName in FighterAnimResolver.REQUIRED_ANIMS:
+			if not sf.has_animation(anim_key) or sf.get_frame_count(anim_key) == 0:
+				all_frames_ok = false
+				missing_detail = "missing %s on class %d" % [str(anim_key), int(ct)]
+				break
+		if not all_frames_ok:
+			break
+	_check("All 4 classes load full-body SpriteFrames with all 12 canonical poses",
+		all_frames_ok, missing_detail)
+
 #endregion
 
 

@@ -506,15 +506,16 @@ func play_clash_animation(p1_card: ActionData, p2_card: ActionData) -> void:
 	else:
 		right_card_display.visible = false
 
-	var card_size: Vector2 = Vector2(250, 350)
+	var card_size: Vector2 = Vector2(210, 294)
 	left_card_display.custom_minimum_size = card_size
 	right_card_display.custom_minimum_size = card_size
 	left_card_display.pivot_offset = card_size / 2.0
 	right_card_display.pivot_offset = card_size / 2.0
 
 	var center: Vector2 = get_viewport().get_visible_rect().size / 2.0
-	left_card_display.position = Vector2(-400.0, center.y - (card_size.y / 2.0))
-	right_card_display.position = Vector2(center.x * 2.0 + 400.0, center.y - (card_size.y / 2.0))
+	var card_y: float = center.y - (card_size.y * 0.72)
+	left_card_display.position = Vector2(-400.0, card_y)
+	right_card_display.position = Vector2(center.x * 2.0 + 400.0, card_y)
 	left_card_display.scale = Vector2.ONE
 	right_card_display.scale = Vector2.ONE
 

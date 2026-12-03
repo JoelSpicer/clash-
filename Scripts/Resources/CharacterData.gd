@@ -16,6 +16,7 @@ enum ClassType { HEAVY, PATIENT, QUICK, TECHNICAL, NONE }
 @export_group("Identity")
 @export var character_name: String
 @export var portrait: Texture2D
+@export var sprite_frames: SpriteFrames
 @export var class_type: ClassType
 
 @export_group("Stats")

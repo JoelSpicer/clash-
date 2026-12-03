@@ -5,6 +5,7 @@ class_name ClassDefinition
 @export var class_named: String = "New Class"
 @export var class_type: CharacterData.ClassType # Keep enum for safety, or switch to String ID
 @export var portrait: Texture2D
+@export var sprite_frames: SpriteFrames
 @export_multiline var passive_description: String
 @export_multiline var tree_description: String
 @export_multiline var playstyle_summary: String = "A brief description of how this class plays."

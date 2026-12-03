@@ -177,6 +177,13 @@ func _create_super_particles() -> GPUParticles2D:
 
 
 func _get_target_pos(id: int) -> Vector2:
+	var scene: Node = get_tree().current_scene
+	if scene != null:
+		var bui: Node = scene.find_child("BattleUI", true, false)
+		if bui != null and bui.has_method("get_fighter_screen_pos"):
+			var live_pos: Vector2 = bui.call("get_fighter_screen_pos", id) as Vector2
+			if live_pos != Vector2.ZERO:
+				return live_pos
 	var screen_size: Vector2 = get_viewport().get_visible_rect().size
 	var y_pos: float = screen_size.y * 0.4
 	return Vector2(screen_size.x * 0.25, y_pos) if id == 1 else Vector2(screen_size.x * 0.75, y_pos)

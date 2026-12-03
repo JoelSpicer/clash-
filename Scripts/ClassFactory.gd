@@ -278,6 +278,25 @@ func _pop_first_eligible(list: Array[ActionData], chosen: Array[ActionData]) -> 
 			return picked
 	return null
 
+var _sprite_frames_cache: Dictionary = {}
+
+
+func get_class_sprite_frames(type: CharacterData.ClassType) -> SpriteFrames:
+	var key: int = int(type)
+	if _sprite_frames_cache.has(key):
+		return _sprite_frames_cache[key] as SpriteFrames
+	var path: String = ""
+	match type:
+		CharacterData.ClassType.HEAVY: path = "res://Data/Sprites/HeavyFrames.tres"
+		CharacterData.ClassType.PATIENT: path = "res://Data/Sprites/PatientFrames.tres"
+		CharacterData.ClassType.QUICK: path = "res://Data/Sprites/QuickFrames.tres"
+		CharacterData.ClassType.TECHNICAL: path = "res://Data/Sprites/TechnicalFrames.tres"
+		_: path = "res://Data/Sprites/PatientFrames.tres"
+	var frames: SpriteFrames = ResourceLoader.load(path) as SpriteFrames if ResourceLoader.exists(path) else null
+	_sprite_frames_cache[key] = frames
+	return frames
+
+
 func build_smart_hand(pool: Array[ActionData]) -> Array[ActionData]:
 	return _select_smart_hand(pool)
 
@@ -457,6 +476,7 @@ func create_character(type: CharacterData.ClassType, player_name: String, bypass
 	char_data.speed = def.base_speed
 	char_data.passive_desc = def.passive_description
 	char_data.portrait = def.portrait
+	char_data.sprite_frames = def.sprite_frames if def.sprite_frames != null else get_class_sprite_frames(type)
 	
 	# --- COPY PASSIVES ---
 	char_data.can_pay_with_hp = def.can_pay_with_hp

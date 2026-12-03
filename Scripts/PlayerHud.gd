@@ -84,6 +84,8 @@ func setup(character: CharacterData) -> void:
 func configure_visuals(is_player_2: bool) -> void:
 	_is_player_2 = is_player_2
 	scale = Vector2(1.0, 1.0)
+	if portrait:
+		portrait.visible = false
 	var hud_width: float = 300.0
 	var screen_margin: float = 20.0
 	var gap: float = 15.0

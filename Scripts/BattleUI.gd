@@ -4,6 +4,7 @@ const BattleEffectsControllerScript = preload("res://Scripts/Battle/BattleEffect
 const BattleTooltipControllerScript = preload("res://Scripts/Battle/BattleTooltipController.gd")
 const BattleInspectPanelScript = preload("res://Scripts/Battle/BattleInspectPanel.gd")
 const BattleHandControllerScript = preload("res://Scripts/Battle/BattleHandController.gd")
+const BattleStageControllerScript = preload("res://Scripts/Battle/BattleStageController.gd")
 const CombatRulesScript = preload("res://Scripts/Battle/CombatRules.gd")
 const TrialOverlayScript = preload("res://Scripts/Battle/TrialOverlay.gd")
 
@@ -64,6 +65,7 @@ var _effects_ctrl: Node
 var _tooltip_ctrl: Node
 var _inspect_ctrl: Node
 var _hand_ctrl: Node
+var _stage_ctrl: Node2D = null
 
 var game_over_screen: Control = null
 var go_layer: CanvasLayer = null
@@ -158,6 +160,13 @@ func _ready() -> void:
 	_hand_ctrl.connect("card_hovered", _on_hand_card_hovered)
 	_hand_ctrl.connect("card_exited", _on_hand_card_exited)
 
+	_stage_ctrl = BattleStageControllerScript.new() as Node2D
+	_stage_ctrl.name = "BattleStageController"
+	add_child(_stage_ctrl)
+	if background != null:
+		move_child(_stage_ctrl, background.get_index() + 1)
+	_stage_ctrl.call("setup", self)
+
 	GameManager.wall_crush_occurred.connect(_on_wall_crush_ui)
 	GameManager.damage_dealt.connect(_on_damage_dealt)
 	GameManager.healing_received.connect(_on_healing_received)
@@ -223,8 +232,16 @@ func apply_camera_impact(zoom_amount: float, shake_amount: float) -> void:
 
 
 func play_clash_animation(p1_card: ActionData, p2_card: ActionData) -> void:
+	if _stage_ctrl:
+		_stage_ctrl.call("play_clash_choreography", p1_card, p2_card)
 	if _effects_ctrl:
 		_effects_ctrl.call("play_clash_animation", p1_card, p2_card)
+
+
+func get_fighter_screen_pos(player_id: int) -> Vector2:
+	if _stage_ctrl != null and _stage_ctrl.has_method("get_fighter_screen_pos"):
+		return _stage_ctrl.call("get_fighter_screen_pos", player_id) as Vector2
+	return Vector2.ZERO
 
 
 func setup_passive_toggles(character: CharacterData) -> void:
@@ -612,6 +629,8 @@ func initialize_hud(p1_data: CharacterData, p2_data: CharacterData) -> void:
 	p2_hud.call("setup", p2_data)
 	p1_hud.call("configure_visuals", false)
 	p2_hud.call("configure_visuals", true)
+	if _stage_ctrl:
+		_stage_ctrl.call("initialize_fighters", p1_data, p2_data)
 	update_momentum(GameManager.state.momentum)
 	if _tooltip_ctrl:
 		_tooltip_ctrl.call("populate_equipment", p1_data)
@@ -627,6 +646,8 @@ func update_all_visuals(p1: CharacterData, p2: CharacterData, momentum: int) -> 
 
 func update_momentum(val: int) -> void:
 	_clear_momentum_preview()
+	if _stage_ctrl:
+		_stage_ctrl.call("update_momentum_positions", val, true)
 	if momentum_slots.is_empty():
 		_build_momentum_track()
 
