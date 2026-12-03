@@ -14,6 +14,10 @@ var _item_buttons: Array[Button] = []
 
 
 func _ready() -> void:
+	var item_scroll: ScrollContainer = get_node_or_null("MarginContainer/HBoxContainer/LeftPanel/ItemList") as ScrollContainer
+	if item_scroll:
+		item_scroll.clip_contents = true
+		item_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	if buy_btn and not buy_btn.pressed.is_connected(_on_buy_pressed):
 		buy_btn.pressed.connect(_on_buy_pressed)
 	_refresh_ui()

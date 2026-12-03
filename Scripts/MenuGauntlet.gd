@@ -23,47 +23,65 @@ func _ready() -> void:
 
 
 func _build_shell() -> void:
+	clip_contents = true
+
 	var margin: MarginContainer = MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 40)
-	margin.add_theme_constant_override("margin_right", 40)
-	margin.add_theme_constant_override("margin_top", 84)
-	margin.add_theme_constant_override("margin_bottom", 32)
+	margin.add_theme_constant_override("margin_left", 36)
+	margin.add_theme_constant_override("margin_right", 36)
+	margin.add_theme_constant_override("margin_top", 64)
+	margin.add_theme_constant_override("margin_bottom", 16)
 	add_child(margin)
 
 	var root_vb: VBoxContainer = VBoxContainer.new()
-	root_vb.add_theme_constant_override("separation", 14)
+	root_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root_vb.add_theme_constant_override("separation", 12)
 	margin.add_child(root_vb)
 
 	var hdr_panel: PanelContainer = _make_panel()
+	hdr_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hdr_panel.clip_contents = true
 	root_vb.add_child(hdr_panel)
 
 	var hdr_hb: HBoxContainer = HBoxContainer.new()
-	hdr_hb.add_theme_constant_override("separation", 16)
+	hdr_hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hdr_hb.add_theme_constant_override("separation", 12)
 	hdr_panel.add_child(hdr_hb)
 
 	var title: Label = Label.new()
-	title.text = "IRON GAUNTLET — ENDLESS SURVIVAL"
+	title.text = "IRON GAUNTLET"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", 24)
+	title.clip_text = true
+	title.add_theme_font_size_override("font_size", 20)
 	title.add_theme_color_override("font_color", Color.WHITE)
 	hdr_hb.add_child(title)
 
 	_stats_lbl = Label.new()
-	_stats_lbl.add_theme_font_size_override("font_size", 16)
+	_stats_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_stats_lbl.add_theme_font_size_override("font_size", 14)
 	_stats_lbl.add_theme_color_override("font_color", Color(0.82, 0.82, 0.82))
 	hdr_hb.add_child(_stats_lbl)
 
 	var body_panel: PanelContainer = _make_panel()
+	body_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body_panel.clip_contents = true
 	root_vb.add_child(body_panel)
+
+	var body_scroll: ScrollContainer = ScrollContainer.new()
+	body_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body_scroll.clip_contents = true
+	body_panel.add_child(body_scroll)
 
 	_body_container = VBoxContainer.new()
 	_body_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body_container.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_body_container.alignment = BoxContainer.ALIGNMENT_CENTER
 	_body_container.add_theme_constant_override("separation", 14)
-	body_panel.add_child(_body_container)
+	body_scroll.add_child(_body_container)
 
 
 func _refresh_view() -> void:
@@ -94,14 +112,17 @@ func _build_new_run_view() -> void:
 
 	var cls_row: HBoxContainer = HBoxContainer.new()
 	cls_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	cls_row.add_theme_constant_override("separation", 12)
+	cls_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cls_row.add_theme_constant_override("separation", 10)
 	_body_container.add_child(cls_row)
 
 	for ct: CharacterData.ClassType in CLASS_ORDER:
 		var b: Button = Button.new()
 		var cname: String = ClassFactory.class_enum_to_string(ct)
 		b.text = ("> " + cname + " <") if ct == _selected_class else cname
-		b.custom_minimum_size = Vector2(150, 46)
+		b.custom_minimum_size = Vector2(0, 44)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.clip_text = true
 		var captured_ct: CharacterData.ClassType = ct
 		b.pressed.connect(func() -> void:
 			AudioManager.play_sfx("ui_click")
@@ -129,7 +150,7 @@ func _build_new_run_view() -> void:
 
 	var start_btn: Button = Button.new()
 	start_btn.text = "ENTER THE GAUNTLET (BOUT 1)"
-	start_btn.custom_minimum_size = Vector2(320, 52)
+	start_btn.custom_minimum_size = Vector2(300, 48)
 	start_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	start_btn.pressed.connect(_on_start_new_run)
 	_body_container.add_child(start_btn)
@@ -143,7 +164,8 @@ func _build_active_run_view(run: Dictionary) -> void:
 	var hdr: Label = Label.new()
 	hdr.text = "ACTIVE RUN: %s  ·  BOUT %d%s" % [ClassFactory.class_enum_to_string(ct).to_upper(), bout_num, boss_tag]
 	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hdr.add_theme_font_size_override("font_size", 22)
+	hdr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hdr.add_theme_font_size_override("font_size", 20)
 	_body_container.add_child(hdr)
 
 	var stat: Label = Label.new()
@@ -154,6 +176,7 @@ func _build_active_run_view(run: Dictionary) -> void:
 		int(run.get("streak", 0)),
 	]
 	stat.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	stat.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	stat.add_theme_color_override("font_color", Color(0.85, 0.85, 0.85))
 	_body_container.add_child(stat)
 
@@ -195,7 +218,8 @@ func _build_pitstop_view(run: Dictionary) -> void:
 	var hdr: Label = Label.new()
 	hdr.text = "BOUT %d CLEARED! — PITSTOP RECOVERY" % int(run.get("streak", 0))
 	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hdr.add_theme_font_size_override("font_size", 22)
+	hdr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hdr.add_theme_font_size_override("font_size", 20)
 	_body_container.add_child(hdr)
 
 	var stat: Label = Label.new()
@@ -205,6 +229,7 @@ func _build_pitstop_view(run: Dictionary) -> void:
 		int(run.get("max_sp", 4)),
 	]
 	stat.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	stat.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	stat.add_theme_color_override("font_color", Color(0.8, 0.8, 0.8))
 	_body_container.add_child(stat)
 
@@ -212,11 +237,12 @@ func _build_pitstop_view(run: Dictionary) -> void:
 		var swap_lbl: Label = Label.new()
 		swap_lbl.text = "Select a card in your 8-card hand to replace with '%s':" % _pending_draft_card
 		swap_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		swap_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_body_container.add_child(swap_lbl)
 
 		var grid: GridContainer = GridContainer.new()
 		grid.columns = 4
-		grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_theme_constant_override("h_separation", 8)
 		grid.add_theme_constant_override("v_separation", 8)
 		_body_container.add_child(grid)
@@ -225,7 +251,9 @@ func _build_pitstop_view(run: Dictionary) -> void:
 		for i: int in range(deck_names.size()):
 			var b: Button = Button.new()
 			b.text = str(deck_names[i])
-			b.custom_minimum_size = Vector2(160, 40)
+			b.custom_minimum_size = Vector2(0, 40)
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			b.clip_text = true
 			var idx_cap: int = i
 			b.pressed.connect(func() -> void:
 				AudioManager.play_sfx("ui_confirm")
@@ -238,7 +266,8 @@ func _build_pitstop_view(run: Dictionary) -> void:
 
 	var base_row: HBoxContainer = HBoxContainer.new()
 	base_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	base_row.add_theme_constant_override("separation", 12)
+	base_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	base_row.add_theme_constant_override("separation", 10)
 	_body_container.add_child(base_row)
 
 	for opt: Array in [
@@ -248,7 +277,9 @@ func _build_pitstop_view(run: Dictionary) -> void:
 	]:
 		var b: Button = Button.new()
 		b.text = str(opt[0])
-		b.custom_minimum_size = Vector2(200, 48)
+		b.custom_minimum_size = Vector2(0, 46)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		var ctype: String = str(opt[1])
 		b.pressed.connect(func() -> void:
 			AudioManager.play_sfx("ui_confirm")
@@ -268,7 +299,8 @@ func _build_pitstop_view(run: Dictionary) -> void:
 
 		var card_row: HBoxContainer = HBoxContainer.new()
 		card_row.alignment = BoxContainer.ALIGNMENT_CENTER
-		card_row.add_theme_constant_override("separation", 12)
+		card_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card_row.add_theme_constant_override("separation", 10)
 		_body_container.add_child(card_row)
 
 		for cn_var: Variant in draft_cards:
@@ -276,7 +308,9 @@ func _build_pitstop_view(run: Dictionary) -> void:
 			var card_res: ActionData = ClassFactory.find_action_resource(cname)
 			var cb: Button = Button.new()
 			cb.text = cname + ("\n" + card_res.description if card_res else "")
-			cb.custom_minimum_size = Vector2(230, 74)
+			cb.custom_minimum_size = Vector2(0, 88)
+			cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			cb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			cb.pressed.connect(func() -> void:
 				AudioManager.play_sfx("ui_click")
 				var deck_names: Array = run.get("deck_names", [])

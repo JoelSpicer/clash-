@@ -10,10 +10,10 @@ extends Control
 var _pending_action: ActionData = null
 var _pending_cost: int = -1
 
-const COL_OFFENCE: Color = Color(0.94, 0.94, 0.94, 1.0)
-const COL_DEFENCE: Color = Color(0.62, 0.62, 0.62, 1.0)
+const COL_OFFENCE: Color = Color("#ff6666")
+const COL_DEFENCE: Color = Color("#66a3ff")
 const COL_SUPER: Color = Color.WHITE
-const COL_UTIL: Color = Color(0.78, 0.78, 0.78, 1.0)
+const COL_UTIL: Color = Color("#cfcfcf")
 
 
 func _ready() -> void:
@@ -52,6 +52,7 @@ func set_card_data(action: ActionData, override_cost: int = -1) -> void:
 	style.set_corner_radius_all(6)
 
 	type_icon.text = ""
+	type_icon.modulate = Color.WHITE
 	stats_label.text = ""
 	stats_label.modulate = Color.WHITE
 
@@ -59,6 +60,7 @@ func set_card_data(action: ActionData, override_cost: int = -1) -> void:
 		style.set_border_width_all(5)
 		style.border_color = COL_SUPER
 		type_icon.text = "★"
+		type_icon.modulate = COL_SUPER
 	elif action.type == ActionData.Type.OFFENCE:
 		style.border_width_left = 3
 		style.border_width_right = 3
@@ -66,6 +68,8 @@ func set_card_data(action: ActionData, override_cost: int = -1) -> void:
 		style.border_width_bottom = 2
 		style.border_color = COL_OFFENCE
 		type_icon.text = "⚔"
+		type_icon.modulate = COL_OFFENCE
+		stats_label.modulate = COL_OFFENCE
 	elif action.type == ActionData.Type.DEFENCE:
 		style.border_width_left = 3
 		style.border_width_right = 3
@@ -73,6 +77,8 @@ func set_card_data(action: ActionData, override_cost: int = -1) -> void:
 		style.border_width_bottom = 6
 		style.border_color = COL_DEFENCE
 		type_icon.text = "🛡"
+		type_icon.modulate = COL_DEFENCE
+		stats_label.modulate = COL_DEFENCE
 
 	var trait_pills: Array[String] = []
 	if action.is_super: trait_pills.append("[SUPER]")
@@ -86,10 +92,10 @@ func set_card_data(action: ActionData, override_cost: int = -1) -> void:
 	if action.multi_limit > 0: trait_pills.append("[MULTI %d]" % action.multi_limit)
 	if action.repeat_count > 1: trait_pills.append("[REPEAT ×%d]" % action.repeat_count)
 
-	var pill_header: String = ("[b][color=#ffffff]" + " ".join(trait_pills) + "[/color][/b]\n") if not trait_pills.is_empty() else ""
+	var pill_header: String = ("[b]" + " ".join(trait_pills) + "[/b]\n") if not trait_pills.is_empty() else ""
 
 	if action.description and action.description != "":
-		stats_label.text = "[center]%s[color=#cccccc]%s[/color][/center]" % [pill_header, action.description.c_unescape()]
+		stats_label.text = "[center]%s%s[/center]" % [pill_header, action.description.c_unescape()]
 	else:
 		var parts: Array[String] = []
 		if action.damage > 0:
@@ -109,7 +115,7 @@ func set_card_data(action: ActionData, override_cost: int = -1) -> void:
 				status_text += " (" + str(duration) + ")"
 			parts.append(status_text)
 
-		stats_label.text = "[center]%s[color=#cccccc]%s[/color][/center]" % [pill_header, "\n".join(parts)]
+		stats_label.text = "[center]%s%s[/center]" % [pill_header, "\n".join(parts)]
 
 	card_border.add_theme_stylebox_override("panel", style)
 
