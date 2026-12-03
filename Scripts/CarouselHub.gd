@@ -134,6 +134,9 @@ func _ready() -> void:
 	
 	_setup_tutorial_ui()
 	_build_mode_strip()
+	if content_container:
+		content_container.offset_bottom = -48.0
+		content_container.clip_contents = true
 	
 	var start_idx: int = 0
 	if RunManager.return_to_carousel_slide >= 0:
@@ -244,19 +247,8 @@ func _jump_to_slide(target_idx: int, direction: int = 1) -> void:
 		ttw.tween_property(title_label, "scale", Vector2.ONE, 0.20).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_refresh_mode_strip()
 	
-	# A. Crossfade Background
+	# A + B. Crossfade Background & Slide Content IN PARALLEL (snappy 0.22s)
 	var new_bg: Texture2D = load(str(slide_data["bg_path"])) as Texture2D
-	if new_bg:
-		bg_fader.texture = new_bg
-		bg_fader.modulate.a = 0.0
-		bg_fader.visible = true 
-		var t_bg: Tween = create_tween()
-		t_bg.tween_property(bg_fader, "modulate:a", 1.0, 0.4)
-		await t_bg.finished
-		bg_current.texture = new_bg
-		bg_fader.modulate.a = 0.0
-	
-	# B. Slide Content
 	var old_content: Control = content_container.get_child(0) as Control if content_container.get_child_count() > 0 else null
 	var packed: PackedScene = load(str(slide_data["scene_path"])) as PackedScene
 	var new_scene: Control = packed.instantiate() as Control
@@ -268,12 +260,20 @@ func _jump_to_slide(target_idx: int, direction: int = 1) -> void:
 	new_scene.position = enter_pos
 	content_container.add_child(new_scene)
 	
-	var t_slide: Tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	t_slide.tween_property(new_scene, "position", Vector2.ZERO, 0.4)
+	var t_slide: Tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	t_slide.tween_property(new_scene, "position", Vector2.ZERO, 0.22)
 	if old_content:
-		t_slide.tween_property(old_content, "position", exit_pos, 0.4)
+		t_slide.tween_property(old_content, "position", exit_pos, 0.22)
+	if new_bg:
+		bg_fader.texture = new_bg
+		bg_fader.modulate.a = 0.0
+		bg_fader.visible = true
+		t_slide.tween_property(bg_fader, "modulate:a", 1.0, 0.22)
 	
 	await t_slide.finished
+	if new_bg:
+		bg_current.texture = new_bg
+		bg_fader.modulate.a = 0.0
 	if old_content: old_content.queue_free()
 	is_transitioning = false
 	
