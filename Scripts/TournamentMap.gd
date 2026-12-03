@@ -19,6 +19,11 @@ func _ready() -> void:
 
 
 func _add_run_status_bar() -> void:
+	var title_lbl: Label = get_node_or_null("Label") as Label
+	if title_lbl != null:
+		title_lbl.offset_top = 60.0
+		title_lbl.offset_bottom = 96.0
+
 	var bar: PanelContainer = PanelContainer.new()
 	bar.name = "RunStatusBar"
 	bar.anchor_left = 0.0

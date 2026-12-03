@@ -72,16 +72,79 @@ func populate_equipment(p1_data: CharacterData) -> void:
 	for item: EquipmentData in p1_data.equipment:
 		if item == null:
 			continue
+		var badge: Control = _create_equipment_badge(item)
+		var tip: String = _build_equipment_tooltip_text(item)
+		badge.mouse_entered.connect(func() -> void: show_equipment_tooltip(tip, badge))
+		badge.mouse_exited.connect(hide_all)
+		equipment_grid.add_child(badge)
+
+
+func _create_equipment_badge(item: EquipmentData) -> Control:
+	var use_custom_tex: bool = (item.icon != null and item.icon.resource_path != "res://icon.svg")
+	if use_custom_tex:
 		var icon: TextureRect = TextureRect.new()
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.custom_minimum_size = Vector2(40, 40)
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.texture = item.icon if item.icon else preload("res://icon.svg")
+		icon.texture = item.icon
+		return icon
 
-		var tip: String = _build_equipment_tooltip_text(item)
-		icon.mouse_entered.connect(func() -> void: show_equipment_tooltip(tip, icon))
-		icon.mouse_exited.connect(hide_all)
-		equipment_grid.add_child(icon)
+	var panel: PanelContainer = PanelContainer.new()
+	panel.custom_minimum_size = Vector2(40, 40)
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	panel.mouse_default_cursor_shape = Control.CURSOR_HELP
+	var st: StyleBoxFlat = StyleBoxFlat.new()
+	st.bg_color = Color(0.08, 0.08, 0.08, 0.92)
+	st.border_color = Color(0.55, 0.55, 0.55, 0.95)
+	st.set_border_width_all(1)
+	st.set_corner_radius_all(6)
+	panel.add_theme_stylebox_override("panel", st)
+
+	var lbl: Label = Label.new()
+	lbl.text = _get_equipment_emoji(item)
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl.add_theme_font_size_override("font_size", 22)
+	panel.add_child(lbl)
+	return panel
+
+
+func _get_equipment_emoji(item: EquipmentData) -> String:
+	var n: String = item.item_name.to_lower()
+	if "adrenaline" in n or "syringe" in n or "shot" in n:
+		return "💉"
+	if "snack" in n or "food" in n or "meal" in n:
+		return "🍙"
+	if "armour" in n or "armor" in n or "shield" in n or "vest" in n:
+		return "🛡️"
+	if "tape" in n or "bandage" in n or "med" in n:
+		return "🩹"
+	if "energy" in n or "drink" in n or "tonic" in n:
+		return "⚡"
+	if "bandana" in n or "belt" in n or "headband" in n or "flow" in n:
+		return "🥋"
+	if "scouter" in n or "implant" in n or "eye" in n or "visor" in n:
+		return "👁️"
+	if "cleat" in n or "boot" in n or "shoe" in n:
+		return "👟"
+	if "jacket" in n or "coat" in n or "thorn" in n:
+		return "🧥"
+	if "wrap" in n or "glove" in n:
+		return "🥊"
+	if "knuckle" in n or "weight" in n or "brass" in n:
+		return "👊"
+	if "supplement" in n or "serum" in n or "drug" in n:
+		return "🧪"
+	if item.bonus_max_hp > 0 or item.heal_on_win > 0:
+		return "❤️"
+	if item.bonus_max_sp > 0 or item.starting_sp_bonus > 0:
+		return "⚡"
+	if item.damage_modifier > 0:
+		return "⚔️"
+	if item.block_modifier > 0 or item.starting_barrier > 0:
+		return "🛡️"
+	return "⚙️"
 
 
 func show_equipment_tooltip(text: String, icon_node: Control) -> void:

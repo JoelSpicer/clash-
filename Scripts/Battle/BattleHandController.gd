@@ -204,6 +204,7 @@ func refresh_grid() -> void:
 		"opening_stat": my_opening_value,
 		"can_use_super": super_allowed,
 		"opportunity_stat": my_opportunity_val,
+		"forbid_multi": (GameManager.state.p1_from_multi if active_player_id == 1 else GameManager.state.p2_from_multi),
 	}
 
 	var entries: Array[Dictionary] = []
@@ -327,6 +328,7 @@ func _format_disabled_reason(reason_code: String) -> String:
 		"needs_opener": return "NEEDS OPENER"
 		"counter_req": return "NEEDS OPENING"
 		"cost_limit": return "COST LIMIT ≤ %d" % turn_cost_limit
+		"no_chain_multi": return "NO MULTI CHAIN"
 		"super_locked": return "SUPER LOCKED"
 		"wrong_type": return "WRONG PHASE"
 		"tutorial_locked": return "FOLLOW TUTORIAL"

@@ -15,6 +15,8 @@ var p2_opportunity_stat: int = 0
 
 var p1_must_opener: bool = false
 var p2_must_opener: bool = false
+var p1_from_multi: bool = false
+var p2_from_multi: bool = false
 var p1_pending_feint: bool = false
 var p2_pending_feint: bool = false
 
@@ -52,6 +54,8 @@ func to_dict() -> Dictionary:
 		"p2_opportunity_stat": p2_opportunity_stat,
 		"p1_must_opener": p1_must_opener,
 		"p2_must_opener": p2_must_opener,
+		"p1_from_multi": p1_from_multi,
+		"p2_from_multi": p2_from_multi,
 		"p1_pending_feint": p1_pending_feint,
 		"p2_pending_feint": p2_pending_feint,
 		"p1_rage_active": p1_rage_active,
@@ -81,6 +85,8 @@ func from_dict(data: Dictionary) -> void:
 	p2_opportunity_stat = data.get("p2_opportunity_stat", 0)
 	p1_must_opener = data.get("p1_must_opener", false)
 	p2_must_opener = data.get("p2_must_opener", false)
+	p1_from_multi = data.get("p1_from_multi", false)
+	p2_from_multi = data.get("p2_from_multi", false)
 	p1_pending_feint = data.get("p1_pending_feint", false)
 	p2_pending_feint = data.get("p2_pending_feint", false)
 	p1_rage_active = data.get("p1_rage_active", false)

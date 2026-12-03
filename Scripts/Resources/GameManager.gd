@@ -1176,6 +1176,7 @@ func _update_turn_constraints(p1_res: Dictionary, p2_res: Dictionary, p1_card: A
 	var next_p1_opening: int = 0
 	var next_p2_opening: int = 0
 	state.p1_must_opener = false; state.p2_must_opener = false
+	state.p1_from_multi = false; state.p2_from_multi = false
 	
 	var p1_open: int = int(p1_res.get("opening", 0))
 	var p2_open: int = int(p2_res.get("opening", 0))
@@ -1186,8 +1187,12 @@ func _update_turn_constraints(p1_res: Dictionary, p2_res: Dictionary, p1_card: A
 		next_p1_limit = mini(next_p1_limit, p2_open)
 		next_p2_opening = p2_open
 	
-	if p1_active and p1_card.multi_limit > 0: next_p1_limit = mini(next_p1_limit, p1_card.multi_limit)
-	if p2_active and p2_card.multi_limit > 0: next_p2_limit = mini(next_p2_limit, p2_card.multi_limit)
+	if p1_active and p1_card.multi_limit > 0:
+		next_p1_limit = mini(next_p1_limit, p1_card.multi_limit)
+		state.p1_from_multi = true
+	if p2_active and p2_card.multi_limit > 0:
+		next_p2_limit = mini(next_p2_limit, p2_card.multi_limit)
+		state.p2_from_multi = true
 		
 	if p1_parry_win:
 		state.p2_must_opener = true

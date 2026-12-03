@@ -24,6 +24,10 @@ func _ready() -> void:
 
 
 func _build_filter_bar() -> void:
+	var scroll: ScrollContainer = get_node_or_null("ScrollContainer") as ScrollContainer
+	if scroll != null:
+		scroll.offset_top = 114.0
+
 	var bar: HBoxContainer = HBoxContainer.new()
 	bar.name = "DeckFilterBar"
 	bar.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -32,8 +36,8 @@ func _build_filter_bar() -> void:
 	bar.anchor_right = 1.0
 	bar.anchor_top = 0.0
 	bar.anchor_bottom = 0.0
-	bar.offset_top = 12.0
-	bar.offset_bottom = 44.0
+	bar.offset_top = 46.0
+	bar.offset_bottom = 78.0
 	add_child(bar)
 
 	for f_key: String in ["ALL", "EQUIPPED", "OFFENCE", "DEFENCE"]:
@@ -49,11 +53,28 @@ func _build_filter_bar() -> void:
 		bar.add_child(btn)
 		_filter_buttons[f_key] = btn
 
+	var smart_btn: Button = Button.new()
+	smart_btn.name = "SmartHandBtn"
+	smart_btn.text = "CREATE SMART HAND"
+	smart_btn.custom_minimum_size = Vector2(160, 30)
+	smart_btn.pressed.connect(_on_smart_hand_pressed)
+	bar.add_child(smart_btn)
+
 	_summary_label = Label.new()
 	_summary_label.name = "DeckSummaryLabel"
 	_summary_label.add_theme_font_size_override("font_size", 14)
 	_summary_label.add_theme_color_override("font_color", Color(0.82, 0.82, 0.82))
 	bar.add_child(_summary_label)
+
+
+func _on_smart_hand_pressed() -> void:
+	var player: CharacterData = RunManager.player_run_data
+	if player == null or player.unlocked_actions.is_empty():
+		AudioManager.play_sfx("error")
+		return
+	player.deck = ClassFactory.build_smart_hand(player.unlocked_actions)
+	AudioManager.play_sfx("ui_confirm")
+	_refresh_grid()
 
 
 func _refresh_grid() -> void:
@@ -206,8 +227,8 @@ func _update_deck_warnings(deck: Array[ActionData]) -> void:
 		warn_lbl.anchor_right = 0.82
 		warn_lbl.anchor_top = 0.0
 		warn_lbl.anchor_bottom = 0.0
-		warn_lbl.offset_top = 50.0
-		warn_lbl.offset_bottom = 96.0
+		warn_lbl.offset_top = 82.0
+		warn_lbl.offset_bottom = 112.0
 		add_child(warn_lbl)
 
 	var warnings: Array[String] = []

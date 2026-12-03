@@ -38,12 +38,14 @@ static func get_player_constraints(player_id: int) -> Dictionary:
 		"opening_stat": 0,
 		"can_use_super": false,
 		"opportunity_stat": 0,
+		"forbid_multi": false,
 	}
 
 	if player_id == 1:
 		c["max_cost"] = GameManager.state.p1_cost_limit
 		c["opening_stat"] = GameManager.state.p1_opening_stat
 		c["opportunity_stat"] = GameManager.state.p1_opportunity_stat
+		c["forbid_multi"] = GameManager.state.p1_from_multi
 		if character != null and (mom == GameManager.get_wall_momentum(1) or GameManager.state.p1_super_unlocked) and not character.has_used_super and not GameManager.is_super_disabled(1):
 			c["can_use_super"] = true
 		if GameManager.state.p1_must_opener:
@@ -52,6 +54,7 @@ static func get_player_constraints(player_id: int) -> Dictionary:
 		c["max_cost"] = GameManager.state.p2_cost_limit
 		c["opening_stat"] = GameManager.state.p2_opening_stat
 		c["opportunity_stat"] = GameManager.state.p2_opportunity_stat
+		c["forbid_multi"] = GameManager.state.p2_from_multi
 		if character != null and (mom == GameManager.get_wall_momentum(2) or GameManager.state.p2_super_unlocked) and not character.has_used_super and not GameManager.is_super_disabled(2):
 			c["can_use_super"] = true
 		if GameManager.state.p2_must_opener:
@@ -115,6 +118,10 @@ static func evaluate_card_legality(
 	var action_raw_cost: int = card.cost + (1 if tech_idx > 0 else 0)
 	if action_raw_cost > max_cost:
 		return { "valid": false, "effective_cost": effective_cost, "reason": "cost_limit" }
+
+	var forbid_multi: bool = bool(constraints.get("forbid_multi", false))
+	if forbid_multi and card.multi_limit > 0:
+		return { "valid": false, "effective_cost": effective_cost, "reason": "no_chain_multi" }
 
 	var opening_stat: int = int(constraints.get("opening_stat", 0))
 	if card.counter_value > 0 and opening_stat <= 0:

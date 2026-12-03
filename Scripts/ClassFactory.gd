@@ -278,6 +278,10 @@ func _pop_first_eligible(list: Array[ActionData], chosen: Array[ActionData]) -> 
 			return picked
 	return null
 
+func build_smart_hand(pool: Array[ActionData]) -> Array[ActionData]:
+	return _select_smart_hand(pool)
+
+
 func _select_smart_hand(pool: Array[ActionData]) -> Array[ActionData]:
 	# If we have 8 or fewer, just take them all
 	if pool.size() <= HAND_LIMIT:

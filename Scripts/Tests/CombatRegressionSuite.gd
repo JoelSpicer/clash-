@@ -873,6 +873,25 @@ func _test_fight_tape_gauntlet_and_daily_challenge() -> void:
 		ev_ids.size() >= 10,
 		"count=%d" % ev_ids.size())
 
+	# 8. Multi-from-Multi is forbidden (prevents infinite Multi self-loop)
+	_setup_match(CharacterData.ClassType.NONE, 6, 5, CharacterData.ClassType.NONE, 6, 5, 3, 1)
+	var multi_a: ActionData = _action("Basic Light")
+	multi_a.display_name = "Test Multi A"
+	multi_a.cost = 0
+	multi_a.multi_limit = 2
+	var multi_b: ActionData = _action("Basic Light")
+	multi_b.display_name = "Test Multi B"
+	multi_b.cost = 0
+	multi_b.multi_limit = 2
+	_clash(multi_a, _action("Basic Block"))
+	var c_after_multi: Dictionary = CombatRules.get_player_constraints(1)
+	var eval_chain: Dictionary = CombatRules.evaluate_card_legality(GameManager.p1_data, multi_b, c_after_multi)
+	_check("Multi action cannot be chained from another Multi action",
+		bool(c_after_multi.get("forbid_multi", false))
+		and not bool(eval_chain.get("valid", true))
+		and str(eval_chain.get("reason", "")) == "no_chain_multi",
+		"forbid=%s eval=%s" % [str(c_after_multi.get("forbid_multi", false)), str(eval_chain)])
+
 #endregion
 
 

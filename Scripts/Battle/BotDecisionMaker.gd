@@ -27,6 +27,7 @@ static func choose_action(
 		"opening_stat": my_opening,
 		"can_use_super": allow_super,
 		"opportunity_stat": my_opportunity,
+		"forbid_multi": (GameManager.state.p1_from_multi if my_id == 1 else GameManager.state.p2_from_multi),
 	}
 
 	var candidates: Array[Dictionary] = []

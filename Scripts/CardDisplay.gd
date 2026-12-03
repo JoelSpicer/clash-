@@ -17,6 +17,21 @@ const COL_UTIL: Color = Color("#cfcfcf")
 
 
 func _ready() -> void:
+	clip_contents = true
+	if has_node("InnerMargin"):
+		($InnerMargin as Control).clip_contents = true
+	if type_icon:
+		type_icon.add_theme_font_size_override("font_size", 42)
+	if title_label:
+		title_label.clip_text = true
+		title_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	if stats_label:
+		stats_label.fit_content = false
+		stats_label.scroll_active = false
+		stats_label.clip_contents = true
+		stats_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		stats_label.custom_minimum_size = Vector2(0, 72)
+		stats_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if _pending_action:
 		set_card_data(_pending_action, _pending_cost)
 
@@ -29,6 +44,7 @@ func set_card_data(action: ActionData, override_cost: int = -1) -> void:
 		return
 
 	title_label.text = action.display_name
+	title_label.add_theme_font_size_override("font_size", 16 if action.display_name.length() > 14 else 18)
 
 	var final_cost: int = override_cost if override_cost != -1 else action.cost
 
@@ -92,10 +108,11 @@ func set_card_data(action: ActionData, override_cost: int = -1) -> void:
 	if action.multi_limit > 0: trait_pills.append("[MULTI %d]" % action.multi_limit)
 	if action.repeat_count > 1: trait_pills.append("[REPEAT ×%d]" % action.repeat_count)
 
-	var pill_header: String = ("[b]" + " ".join(trait_pills) + "[/b]\n") if not trait_pills.is_empty() else ""
+	var pill_header: String = ("[font_size=11][b]" + " ".join(trait_pills) + "[/b][/font_size]\n") if not trait_pills.is_empty() else ""
+	var body_text: String = ""
 
 	if action.description and action.description != "":
-		stats_label.text = "[center]%s%s[/center]" % [pill_header, action.description.c_unescape()]
+		body_text = action.description.c_unescape()
 	else:
 		var parts: Array[String] = []
 		if action.damage > 0:
@@ -115,7 +132,13 @@ func set_card_data(action: ActionData, override_cost: int = -1) -> void:
 				status_text += " (" + str(duration) + ")"
 			parts.append(status_text)
 
-		stats_label.text = "[center]%s%s[/center]" % [pill_header, "\n".join(parts)]
+		body_text = "\n".join(parts)
+
+	var total_chars: int = body_text.length() + (22 if not trait_pills.is_empty() else 0)
+	var body_font_size: int = 14 if total_chars <= 48 else (12 if total_chars <= 95 else 11)
+	stats_label.add_theme_font_size_override("normal_font_size", body_font_size)
+	stats_label.add_theme_font_size_override("bold_font_size", body_font_size)
+	stats_label.text = "[center]%s%s[/center]" % [pill_header, body_text]
 
 	card_border.add_theme_stylebox_override("panel", style)
 

@@ -667,6 +667,22 @@ func set_active_input_player(player_id: int, show_hotseat_banner: bool) -> void:
 
 #region Hotkeys & Combat Signal Handlers
 
+func _input(event: InputEvent) -> void:
+	if get_tree().paused or Pausemenu.visible:
+		return
+	if event is InputEventKey:
+		var ke: InputEventKey = event as InputEventKey
+		if ke.pressed and not ke.echo and ke.keycode == KEY_TAB:
+			var focused: Control = get_viewport().gui_get_focus_owner()
+			if focused is LineEdit or focused is TextEdit:
+				return
+			if _hand_ctrl != null and bool(_hand_ctrl.call("toggle_tab_if_allowed")):
+				get_viewport().set_input_as_handled()
+			elif not is_locked:
+				# Prevent Tab from cycling focus across UI buttons during card selection
+				get_viewport().set_input_as_handled()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if get_tree().paused or Pausemenu.visible:
 		return
