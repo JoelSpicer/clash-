@@ -56,12 +56,14 @@ func _ready() -> void:
 
 var _speed_btn: Button = null
 var _dev_toggle_btn: Button = null
+var _dev_panel: PanelContainer = null
 var _dev_expanded: bool = false
 
 
 func _setup_combat_speed_and_dev_drawer() -> void:
+	var center: CenterContainer = get_node_or_null("CenterContainer") as CenterContainer
 	var vb: VBoxContainer = get_node_or_null("CenterContainer/VBoxContainer") as VBoxContainer
-	if vb == null:
+	if center == null or vb == null:
 		return
 
 	_speed_btn = Button.new()
@@ -77,8 +79,52 @@ func _setup_combat_speed_and_dev_drawer() -> void:
 	_dev_toggle_btn.text = "DEVELOPER TOOLS ▸"
 	_dev_toggle_btn.pressed.connect(_on_toggle_dev_tools)
 	vb.add_child(_dev_toggle_btn)
-	if token_label != null:
-		vb.move_child(_dev_toggle_btn, token_label.get_index())
+	if _speed_btn != null:
+		vb.move_child(_dev_toggle_btn, _speed_btn.get_index() + 1)
+
+	# Place main settings and collapsible Developer Tools side by side so nothing overflows the bottom
+	var side_hb: HBoxContainer = HBoxContainer.new()
+	side_hb.name = "SettingsColumns"
+	side_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	side_hb.add_theme_constant_override("separation", 28)
+	center.add_child(side_hb)
+	vb.reparent(side_hb)
+
+	_dev_panel = PanelContainer.new()
+	_dev_panel.name = "DevToolsSidePanel"
+	_dev_panel.custom_minimum_size = Vector2(260, 0)
+	_dev_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var st: StyleBoxFlat = StyleBoxFlat.new()
+	st.bg_color = Color(0.067, 0.067, 0.067, 0.96)
+	st.border_color = Color(0.32, 0.32, 0.32, 1.0)
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(6)
+	st.content_margin_left = 14
+	st.content_margin_right = 14
+	st.content_margin_top = 12
+	st.content_margin_bottom = 12
+	_dev_panel.add_theme_stylebox_override("panel", st)
+	side_hb.add_child(_dev_panel)
+
+	var dev_vb: VBoxContainer = VBoxContainer.new()
+	dev_vb.add_theme_constant_override("separation", 8)
+	_dev_panel.add_child(dev_vb)
+
+	var dev_hdr: Label = Label.new()
+	dev_hdr.text = "DEVELOPER TOOLS"
+	dev_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dev_hdr.add_theme_font_size_override("font_size", 15)
+	dev_hdr.add_theme_color_override("font_color", Color(0.85, 0.85, 0.85))
+	dev_vb.add_child(dev_hdr)
+
+	var dev_nodes: Array[Control] = [
+		token_label, add_tokens_btn, minus_tokens_btn, reset_tokens_btn,
+		reset_tutorials_btn, reset_trials_btn, wipe_save_btn
+	]
+	for n: Control in dev_nodes:
+		if n != null:
+			n.reparent(dev_vb)
+			n.visible = true
 
 	_apply_dev_visibility()
 
@@ -100,14 +146,9 @@ func _on_toggle_dev_tools() -> void:
 
 func _apply_dev_visibility() -> void:
 	if _dev_toggle_btn:
-		_dev_toggle_btn.text = "DEVELOPER TOOLS ▾" if _dev_expanded else "DEVELOPER TOOLS ▸"
-	var dev_nodes: Array[Control] = [
-		token_label, reset_tokens_btn, add_tokens_btn, minus_tokens_btn,
-		wipe_save_btn, reset_tutorials_btn, reset_trials_btn
-	]
-	for n: Control in dev_nodes:
-		if n != null:
-			n.visible = _dev_expanded
+		_dev_toggle_btn.text = "DEVELOPER TOOLS ◂" if _dev_expanded else "DEVELOPER TOOLS ▸"
+	if _dev_panel:
+		_dev_panel.visible = _dev_expanded
 
 
 func _setup_audio_slider(slider: HSlider, bus_name: String) -> void:

@@ -27,7 +27,19 @@ var tut_panel: PanelContainer
 var tut_desc: RichTextLabel
 var help_btn: Button
 var _tut_tween: Tween = null
-var _mode_strip_buttons: Array[Button] = []
+var _cat_buttons: Array[Button] = []
+var _submode_box: HBoxContainer = null
+var _cat_last_slide: Array[int] = [0, 2, 5]
+
+const HUB_CATEGORIES: Array[Dictionary] = [
+	{ "name": "PLAY", "indices": [0, 1, 3, 4, 9] },
+	{ "name": "DOJO & CODEX", "indices": [2, 8] },
+	{ "name": "META & SETTINGS", "indices": [5, 6, 7] },
+]
+const SLIDE_SHORT_NAMES: Array[String] = [
+	"CIRCUIT", "QUICK MATCH", "DOJO TRIALS", "IRON GAUNTLET", "DAILY",
+	"SHOP", "PROFILE", "SETTINGS", "COMPENDIUM", "ONLINE"
+]
 
 
 func is_tutorial_popup_visible() -> bool:
@@ -135,7 +147,7 @@ func _ready() -> void:
 	_setup_tutorial_ui()
 	_build_mode_strip()
 	if content_container:
-		content_container.offset_bottom = -48.0
+		content_container.offset_bottom = -82.0
 		content_container.clip_contents = true
 	
 	var start_idx: int = 0
@@ -312,68 +324,121 @@ func _build_mode_strip() -> void:
 	strip_panel.anchor_bottom = 1.0
 	strip_panel.offset_left = -480.0
 	strip_panel.offset_right = 480.0
-	strip_panel.offset_top = -42.0
-	strip_panel.offset_bottom = -8.0
+	strip_panel.offset_top = -78.0
+	strip_panel.offset_bottom = -26.0
 	var pst: StyleBoxFlat = StyleBoxFlat.new()
-	pst.bg_color = Color(0.05, 0.05, 0.05, 0.88)
+	pst.bg_color = Color(0.05, 0.05, 0.05, 0.92)
 	pst.border_color = Color(0.28, 0.28, 0.28, 0.95)
 	pst.set_border_width_all(1)
 	pst.set_corner_radius_all(4)
-	pst.content_margin_left = 8
-	pst.content_margin_right = 8
-	pst.content_margin_top = 3
-	pst.content_margin_bottom = 3
+	pst.content_margin_left = 10
+	pst.content_margin_right = 10
+	pst.content_margin_top = 4
+	pst.content_margin_bottom = 4
 	strip_panel.add_theme_stylebox_override("panel", pst)
 	ui_layer.add_child(strip_panel)
 
-	var hb: HBoxContainer = HBoxContainer.new()
-	hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	hb.add_theme_constant_override("separation", 5)
-	strip_panel.add_child(hb)
+	var strip_vb: VBoxContainer = VBoxContainer.new()
+	strip_vb.add_theme_constant_override("separation", 4)
+	strip_panel.add_child(strip_vb)
 
-	var short_names: Array[String] = ["CIRCUIT", "QUICK", "DOJO", "GAUNTLET", "DAILY", "SHOP", "PROFILE", "SETTINGS", "CODEX", "ONLINE"]
+	var cat_hb: HBoxContainer = HBoxContainer.new()
+	cat_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	cat_hb.add_theme_constant_override("separation", 8)
+	strip_vb.add_child(cat_hb)
+
+	_cat_buttons.clear()
+	for ci: int in range(HUB_CATEGORIES.size()):
+		var cb: Button = Button.new()
+		cb.text = str(HUB_CATEGORIES[ci]["name"])
+		cb.custom_minimum_size = Vector2(146, 20)
+		cb.add_theme_font_size_override("font_size", 11)
+		var cap_ci: int = ci
+		cb.pressed.connect(func() -> void:
+			var target_slide: int = _cat_last_slide[cap_ci]
+			if target_slide != current_index:
+				var dir: int = 1 if target_slide > current_index else -1
+				_jump_to_slide(target_slide, dir)
+		)
+		cat_hb.add_child(cb)
+		_cat_buttons.append(cb)
+
+	_submode_box = HBoxContainer.new()
+	_submode_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	_submode_box.add_theme_constant_override("separation", 6)
+	strip_vb.add_child(_submode_box)
+
+
+func _get_category_for_slide(slide_idx: int) -> int:
+	for ci: int in range(HUB_CATEGORIES.size()):
+		var idxs: Array = HUB_CATEGORIES[ci]["indices"] as Array
+		if slide_idx in idxs:
+			return ci
+	return 0
+
+
+func _refresh_mode_strip() -> void:
+	var active_cat: int = _get_category_for_slide(current_index)
+	_cat_last_slide[active_cat] = current_index
+
+	for ci: int in range(_cat_buttons.size()):
+		var cb: Button = _cat_buttons[ci]
+		if not is_instance_valid(cb):
+			continue
+		var st: StyleBoxFlat = StyleBoxFlat.new()
+		st.set_corner_radius_all(3)
+		st.content_margin_left = 8
+		st.content_margin_right = 8
+		if ci == active_cat:
+			st.bg_color = Color(0.24, 0.24, 0.24, 1.0)
+			st.border_color = Color.WHITE
+			st.border_width_bottom = 2
+		else:
+			st.bg_color = Color(0.08, 0.08, 0.08, 0.85)
+			st.border_color = Color(0.22, 0.22, 0.22, 0.7)
+			st.border_width_bottom = 1
+		cb.add_theme_stylebox_override("normal", st)
+
+	if _submode_box == null:
+		return
+	for c: Node in _submode_box.get_children():
+		c.queue_free()
+
 	var g_active: bool = not (GauntletStore.load_store().get("active_run", {}) as Dictionary).is_empty()
 	var d_cfg: Dictionary = DailyChallengeStore.get_daily_config()
 	var d_open: bool = not (str(d_cfg.get("date", "")) in (DailyChallengeStore.load_store().get("completed_dates", []) as Array))
 
-	_mode_strip_buttons.clear()
-	for i: int in range(slides.size()):
+	var cat_indices: Array = HUB_CATEGORIES[active_cat]["indices"] as Array
+	for idx_var: Variant in cat_indices:
+		var idx: int = int(idx_var)
 		var b: Button = Button.new()
-		var lbl_txt: String = short_names[i] if i < short_names.size() else str(slides[i].get("title", ""))
-		if i == 3 and g_active:
+		var lbl_txt: String = SLIDE_SHORT_NAMES[idx] if idx < SLIDE_SHORT_NAMES.size() else str(slides[idx].get("title", ""))
+		if idx == 3 and g_active:
 			lbl_txt += " •"
-		elif i == 4 and d_open:
+		elif idx == 4 and d_open:
 			lbl_txt += " •"
 		b.text = lbl_txt
-		b.custom_minimum_size = Vector2(78, 24)
+		b.custom_minimum_size = Vector2(110, 22)
 		b.add_theme_font_size_override("font_size", 11)
-		var target_i: int = i
+		var st_m: StyleBoxFlat = StyleBoxFlat.new()
+		st_m.set_corner_radius_all(3)
+		st_m.content_margin_left = 6
+		st_m.content_margin_right = 6
+		if idx == current_index:
+			st_m.bg_color = Color(0.26, 0.26, 0.26, 1.0)
+			st_m.border_color = Color.WHITE
+			st_m.set_border_width_all(2)
+		else:
+			st_m.bg_color = Color(0.10, 0.10, 0.10, 0.9)
+			st_m.border_color = Color(0.28, 0.28, 0.28, 0.85)
+			st_m.set_border_width_all(1)
+		b.add_theme_stylebox_override("normal", st_m)
+		var target_i: int = idx
 		b.pressed.connect(func() -> void:
 			var dir: int = 1 if target_i >= current_index else -1
 			_jump_to_slide(target_i, dir)
 		)
-		hb.add_child(b)
-		_mode_strip_buttons.append(b)
-
-
-func _refresh_mode_strip() -> void:
-	for i: int in range(_mode_strip_buttons.size()):
-		var b: Button = _mode_strip_buttons[i]
-		if not is_instance_valid(b):
-			continue
-		var st: StyleBoxFlat = StyleBoxFlat.new()
-		st.set_corner_radius_all(3)
-		st.content_margin_left = 6
-		st.content_margin_right = 6
-		if i == current_index:
-			st.bg_color = Color(0.24, 0.24, 0.24, 1.0)
-			st.border_color = Color.WHITE
-			st.set_border_width_all(2)
-		else:
-			st.bg_color = Color(0.09, 0.09, 0.09, 0.9)
-			st.border_color = Color(0.26, 0.26, 0.26, 0.85)
-			st.set_border_width_all(1)
-		b.add_theme_stylebox_override("normal", st)
+		_submode_box.add_child(b)
 
 
 func _setup_tutorial_ui() -> void:
