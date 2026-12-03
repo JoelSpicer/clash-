@@ -134,7 +134,7 @@ func _on_connected_to_server() -> void:
 	var my_char_path: String = character_roster[idx]
 
 	# Ask our immortal NetworkManager to send the RPC to the Server
-	NetworkManager.rpc_id(1, "register_player_character", my_char_path)
+	NetworkManager.register_player_character.rpc_id(1, my_char_path)
 
 
 func _on_connection_failed() -> void:

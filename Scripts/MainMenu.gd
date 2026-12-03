@@ -291,9 +291,11 @@ func _trigger_dust_slam() -> void:
 	grad.set_color(1, Color(0.8, 0.8, 0.8, 0.0)) # Transparent
 	particles.color_ramp = grad
 	
-	# Start emitting and auto-delete
+	# Start emitting and auto-delete safely bound to particle lifecycle
 	particles.emitting = true
-	get_tree().create_timer(1.0).timeout.connect(particles.queue_free)
+	var p_tw: Tween = particles.create_tween()
+	p_tw.tween_interval(1.0)
+	p_tw.tween_callback(particles.queue_free)
 
 # --- NEW: CHROMATIC / DIGITAL GLITCH ---
 func _trigger_glitch_effect() -> void:

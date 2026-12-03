@@ -2,7 +2,7 @@ extends Node
 
 
 # Map Enum -> Resource Path
-var class_registry = {
+var class_registry: Dictionary = {
 	CharacterData.ClassType.HEAVY: preload("res://Data/Classes/HeavyClass.tres"),
 	CharacterData.ClassType.PATIENT: preload("res://Data/Classes/PatientClass.tres"),
 	CharacterData.ClassType.QUICK: preload("res://Data/Classes/QuickClass.tres"),
@@ -431,7 +431,7 @@ func class_enum_to_string(type: int) -> String:
 		return "Trainee"
 	# ---------------------------------------------------
 
-	var keys = CharacterData.ClassType.keys()
+	var keys: PackedStringArray = CharacterData.ClassType.keys()
 	
 	# Safety check to make sure the integer is within the Enum's bounds
 	if type >= 0 and type < keys.size():
@@ -446,7 +446,7 @@ func create_character(type: CharacterData.ClassType, player_name: String, bypass
 	if not class_registry.has(type): return null
 	
 	var def: ClassDefinition = class_registry[type]
-	var char_data = CharacterData.new()
+	var char_data: CharacterData = CharacterData.new()
 	
 	char_data.character_name = player_name
 	char_data.class_type = type
@@ -494,20 +494,20 @@ func get_starting_deck(type: CharacterData.ClassType) -> Array[ActionData]:
 	
 	# 2. ADD CLASS SPECIFICS (Resource handles this)
 	if class_registry.has(type):
-		var def = class_registry[type]
-		for card in def.starting_deck:
+		var def: ClassDefinition = class_registry[type] as ClassDefinition
+		for card: ActionData in def.starting_deck:
 			# Duplicate to ensure unique runtime instances
-			if card: deck.append(card.duplicate())
+			if card: deck.append(card.duplicate() as ActionData)
 			
 	return deck
 
 func create_from_preset(preset: PresetCharacter, bypass_deck_limit: bool = false) -> CharacterData:
 	# 1. Start with the Base Class, passing our limit override!
-	var char_data = create_character(preset.class_type, preset.character_name, bypass_deck_limit)
+	var char_data: CharacterData = create_character(preset.class_type, preset.character_name, bypass_deck_limit)
 	
 	# 2. Add the Extra Skills defined in the preset
-	for skill_name in preset.extra_skills:
-		var card = find_action_resource(skill_name)
+	for skill_name: String in preset.extra_skills:
+		var card: ActionData = find_action_resource(skill_name)
 		if card:
 			# Safety check: Only append it if they don't already have it
 			if not _has_card(char_data.deck, card):

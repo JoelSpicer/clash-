@@ -267,7 +267,7 @@ func _on_main_action() -> void:
 		SceneLoader.change_scene("res://Scenes/CarouselHub.tscn")
 	else:
 		if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
-			NetworkManager.rpc_id(1, "request_server_reset")
+			NetworkManager.request_server_reset.rpc_id(1)
 		else:
 			AudioManager.reset_audio_state()
 			AudioManager.play_location_music(GameManager.current_environment_name)

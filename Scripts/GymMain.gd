@@ -109,6 +109,8 @@ func _finish_gym() -> void:
 	btn_debuff.disabled = true
 
 	await get_tree().create_timer(0.75).timeout
+	if not is_inside_tree():
+		return
 	RunManager.advance_map()
 
 

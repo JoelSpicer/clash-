@@ -89,12 +89,13 @@ static func finish_and_save_tape(tape: Dictionary, winner_id: int, path: String 
 
 
 static func save_tapes(tapes: Array[Dictionary], path: String = SAVE_PATH) -> bool:
-	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	var tmp_path: String = path + ".tmp"
+	var file: FileAccess = FileAccess.open(tmp_path, FileAccess.WRITE)
 	if file == null:
 		return false
 	file.store_string(JSON.stringify(tapes, "  "))
 	file.close()
-	return true
+	return DirAccess.rename_absolute(tmp_path, path) == OK
 
 
 static func load_tapes(path: String = SAVE_PATH) -> Array[Dictionary]:

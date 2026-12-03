@@ -189,6 +189,26 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if GameManager.wall_crush_occurred.is_connected(_on_wall_crush_ui):
+		GameManager.wall_crush_occurred.disconnect(_on_wall_crush_ui)
+	if GameManager.damage_dealt.is_connected(_on_damage_dealt):
+		GameManager.damage_dealt.disconnect(_on_damage_dealt)
+	if GameManager.healing_received.is_connected(_on_healing_received):
+		GameManager.healing_received.disconnect(_on_healing_received)
+	if GameManager.status_applied.is_connected(_on_status_applied):
+		GameManager.status_applied.disconnect(_on_status_applied)
+	if GameManager.combat_callout.is_connected(_on_combat_callout):
+		GameManager.combat_callout.disconnect(_on_combat_callout)
+	if GameManager.clash_outcome_banner.is_connected(_on_clash_outcome_banner):
+		GameManager.clash_outcome_banner.disconnect(_on_clash_outcome_banner)
+	if GameManager.combat_log_updated.is_connected(_on_combat_log_updated):
+		GameManager.combat_log_updated.disconnect(_on_combat_log_updated)
+	if GameManager.clash_resolved.is_connected(_on_clash_resolved_log):
+		GameManager.clash_resolved.disconnect(_on_clash_resolved_log)
+	if GameManager.state_changed.is_connected(_on_game_state_changed):
+		GameManager.state_changed.disconnect(_on_game_state_changed)
+	if GameManager.game_over.is_connected(_show_game_over):
+		GameManager.game_over.disconnect(_show_game_over)
 	if GlobalCinematics:
 		GlobalCinematics.reset_visuals()
 

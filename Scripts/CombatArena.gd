@@ -95,7 +95,7 @@ func _ready() -> void:
 			NetworkManager.notify_server_arena_ready()
 		else:
 			print("Waiting for opponent to load the arena...")
-			NetworkManager.rpc_id(1, "client_finished_loading")
+			NetworkManager.client_finished_loading.rpc_id(1)
 	else:
 		GameManager.change_state(GameManager.State.SELECTION)
 
@@ -117,6 +117,21 @@ func _ready() -> void:
 		var p2_hud: Node = battle_ui.get("p2_hud") as Node
 		if p2_hud and p2_hud.get("name_label") != null:
 			(p2_hud.get("name_label") as Label).text += diff_suffix
+
+
+func _exit_tree() -> void:
+	if GameManager.state_changed.is_connected(_on_state_changed):
+		GameManager.state_changed.disconnect(_on_state_changed)
+	if GameManager.combat_log_updated.is_connected(_on_log_updated):
+		GameManager.combat_log_updated.disconnect(_on_log_updated)
+	if GameManager.clash_resolved.is_connected(_on_clash_resolved):
+		GameManager.clash_resolved.disconnect(_on_clash_resolved)
+	if GameManager.snapshot_applied.is_connected(_update_visuals):
+		GameManager.snapshot_applied.disconnect(_update_visuals)
+	if is_instance_valid(battle_ui):
+		var anim_cb: Callable = Callable(battle_ui, "play_clash_animation")
+		if GameManager.request_clash_animation.is_connected(anim_cb):
+			GameManager.request_clash_animation.disconnect(anim_cb)
 
 
 func _update_visuals() -> void:
@@ -297,21 +312,33 @@ func _prepare_human_turn(player_id: int) -> void:
 		)
 
 		await get_tree().process_frame
+		if not is_inside_tree():
+			return
 		await get_tree().process_frame
+		if not is_inside_tree():
+			return
 
 		if TrialManager.is_trial_active and player_id == 1:
 			battle_ui.call("refresh_trial_banner")
 			if TrialManager.current_turn == 0 and GameManager.current_state == GameManager.State.SELECTION:
 				battle_ui.set("is_locked", true)
 				await battle_ui.call("show_trial_briefing_and_wait")
+				if not is_inside_tree():
+					return
 				battle_ui.set("is_locked", false)
 
 		if TutorialManager.is_tutorial_active and player_id == 1:
 			battle_ui.set("is_locked", true)
 			if TutorialManager.current_step == 0:
 				await get_tree().create_timer(1.0).timeout
+				if not is_inside_tree():
+					return
 				await get_tree().process_frame
+				if not is_inside_tree():
+					return
 				await get_tree().process_frame
+				if not is_inside_tree():
+					return
 
 			var tut_data: Dictionary = TutorialManager.get_current_data()
 			if tut_data.has("sensei_text"):
@@ -328,6 +355,8 @@ func _prepare_human_turn(player_id: int) -> void:
 
 				tutorial_layer.call("show_message", tut_data["sensei_text"], highlight_node)
 				await tutorial_layer.tutorial_message_closed
+				if not is_inside_tree():
+					return
 
 			battle_ui.set("is_locked", false)
 	else:
@@ -365,8 +394,47 @@ func server_receive_input(player_id: int, card_name: String, extra_data: Diction
 		print("⚠️ [SERVER FUNNEL] Ignored out-of-phase input from P", auth_player_id, " during ", GameManager.State.keys()[GameManager.current_state])
 		return
 
+	var sanitized_extra: Dictionary = {}
+	var final_card_name: String = card_name
+	var actor: CharacterData = GameManager.p1_data if auth_player_id == 1 else GameManager.p2_data
+	if _is_online_match() and actor != null:
+		var is_feint: bool = (GameManager.current_state == GameManager.State.FEINT_CHECK)
+		var rage_req: bool = bool(extra_data.get("rage", false)) and actor.can_pay_with_hp
+		var tech_req: int = int(extra_data.get("technique", 0)) if actor.has_technique_dropdown else 0
+		tech_req = clampi(tech_req, 0, 3)
+		if rage_req:
+			sanitized_extra["rage"] = true
+		if tech_req > 0:
+			sanitized_extra["technique"] = tech_req
+
+		if is_feint and (card_name == "" or card_name == "SKIP FEINT"):
+			final_card_name = card_name
+		elif not is_feint and card_name == "Struggle":
+			final_card_name = "Struggle"
+		else:
+			var matched_card: ActionData = null
+			for c_item: ActionData in actor.deck:
+				if c_item != null and c_item.display_name == card_name:
+					matched_card = c_item
+					break
+			var valid_submission: bool = false
+			if matched_card != null:
+				var constraints: Dictionary = CombatRulesScript.get_player_constraints(auth_player_id)
+				var base_card: ActionData = (GameManager.state.p1_action_queue if auth_player_id == 1 else GameManager.state.p2_action_queue) if is_feint else null
+				var base_cost: int = base_card.cost if base_card != null else 0
+				var eval: Dictionary = CombatRulesScript.evaluate_card_legality(
+					actor, matched_card, constraints, rage_req, tech_req, is_feint, base_cost
+				)
+				valid_submission = bool(eval.get("valid", false))
+			if not valid_submission:
+				printerr("🚨 [SERVER FUNNEL] Rejected illegal card '", card_name, "' from P", auth_player_id)
+				final_card_name = "SKIP FEINT" if is_feint else "Struggle"
+				sanitized_extra.clear()
+	else:
+		sanitized_extra = extra_data
+
 	var str_id: String = str(auth_player_id)
-	server_received_inputs[str_id] = { "card": card_name, "extra": extra_data }
+	server_received_inputs[str_id] = { "card": final_card_name, "extra": sanitized_extra }
 	print("📥 [SERVER FUNNEL] Received P", auth_player_id)
 
 	_check_server_funnel()
@@ -385,6 +453,8 @@ func server_receive_input(player_id: int, card_name: String, extra_data: Diction
 		if needs_p2_selection or needs_p2_feint:
 			if is_player_2_human:
 				await get_tree().create_timer(0.2).timeout
+				if not is_inside_tree():
+					return
 				if GameManager.current_state != GameManager.State.SELECTION and GameManager.current_state != GameManager.State.FEINT_CHECK:
 					return
 				_prepare_human_turn(2)

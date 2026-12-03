@@ -136,12 +136,13 @@ static func load_store(path: String = SAVE_PATH) -> Dictionary:
 static func save_store(data: Dictionary, path: String = SAVE_PATH) -> bool:
 	if DisplayServer.get_name() == "headless" and path == SAVE_PATH:
 		return true
-	var f: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	var tmp_path: String = path + ".tmp"
+	var f: FileAccess = FileAccess.open(tmp_path, FileAccess.WRITE)
 	if f == null:
 		return false
 	f.store_string(JSON.stringify(data, "  "))
 	f.close()
-	return true
+	return DirAccess.rename_absolute(tmp_path, path) == OK
 
 
 static func start_attempt(store: Dictionary, date_key: String, class_type: CharacterData.ClassType, path: String = SAVE_PATH) -> Dictionary:

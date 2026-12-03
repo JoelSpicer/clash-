@@ -240,6 +240,9 @@ func client_finished_loading() -> void:
 		return
 		
 	var sender_id: int = multiplayer.get_remote_sender_id()
+	if not server_players.has(sender_id):
+		printerr("🚨 [SERVER] Ignored client_finished_loading from non-participant peer ", sender_id)
+		return
 
 	if not players_ready_for_match.has(sender_id):
 		players_ready_for_match.append(sender_id)
@@ -281,6 +284,9 @@ func report_animation_done() -> void:
 		return
 		
 	var sender_id: int = multiplayer.get_remote_sender_id()
+	if not server_players.has(sender_id):
+		printerr("🚨 [SERVER] Ignored report_animation_done from non-participant peer ", sender_id)
+		return
 
 	if not anim_ready_players.has(sender_id):
 		anim_ready_players.append(sender_id)
@@ -329,7 +335,7 @@ func request_server_reset() -> void:
 		return
 		
 	print("Server: Match ended normally. Resetting server state and returning players to lobby.")
-	rpc("return_to_lobby")
+	return_to_lobby.rpc()
 	_wipe_server_memory()
 
 ## THE SERVER calls this. The CLIENTS execute it to disconnect safely and load the menu.
@@ -393,7 +399,7 @@ func _send_heartbeat() -> void:
 	# Only clients need to pulse the server to keep the internet tunnel alive
 	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
 		if peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
-			rpc_id(1, "network_keep_alive")
+			network_keep_alive.rpc_id(1)
 
 # We use "unreliable" so it doesn't slow down actual game traffic
 @rpc("any_peer", "call_remote", "unreliable")

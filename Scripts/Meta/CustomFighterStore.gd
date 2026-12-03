@@ -80,12 +80,17 @@ static func save_fighter(data: Dictionary) -> Error:
 
 	var norm: Dictionary = _normalize_data(data)
 	var path: String = CUSTOM_DIR + str(norm["id"]) + ".json"
-	var f: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	var tmp_path: String = path + ".tmp"
+	var f: FileAccess = FileAccess.open(tmp_path, FileAccess.WRITE)
 	if f == null:
-		printerr("CustomFighterStore: Failed to open for write: ", path)
+		printerr("CustomFighterStore: Failed to open for write: ", tmp_path)
 		return ERR_CANT_OPEN
 	f.store_string(JSON.stringify(norm, "  "))
 	f.close()
+	var rename_err: Error = DirAccess.rename_absolute(tmp_path, path)
+	if rename_err != OK:
+		printerr("CustomFighterStore: Failed to finalize save: ", path)
+		return rename_err
 	return OK
 
 
