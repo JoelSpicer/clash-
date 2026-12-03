@@ -27,6 +27,7 @@ var tut_panel: PanelContainer
 var tut_desc: RichTextLabel
 var help_btn: Button
 var _tut_tween: Tween = null
+var _mode_strip_buttons: Array[Button] = []
 
 
 func is_tutorial_popup_visible() -> bool:
@@ -132,6 +133,7 @@ func _ready() -> void:
 	
 	
 	_setup_tutorial_ui()
+	_build_mode_strip()
 	
 	var start_idx: int = 0
 	if RunManager.return_to_carousel_slide >= 0:
@@ -144,6 +146,7 @@ func _ready() -> void:
 	
 	_load_slide_content(start_idx)
 	_snap_background(start_idx)
+	_refresh_mode_strip()
 	
 	# Check for tutorial on the very first screen load
 	_check_and_show_tutorial(start_idx)
@@ -219,15 +222,27 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _change_slide(direction: int) -> void:
 	if is_transitioning: return
+	var next_idx: int = current_index + direction
+	if next_idx >= slides.size(): next_idx = 0
+	elif next_idx < 0: next_idx = slides.size() - 1
+	_jump_to_slide(next_idx, direction)
+
+
+func _jump_to_slide(target_idx: int, direction: int = 1) -> void:
+	if is_transitioning or target_idx == current_index:
+		return
 	is_transitioning = true
-	AudioManager.play_sfx("ui_hover", 0.5) 
-	
-	current_index += direction
-	if current_index >= slides.size(): current_index = 0
-	elif current_index < 0: current_index = slides.size() - 1
-	
+	AudioManager.play_sfx("ui_hover", 0.08)
+
+	current_index = clampi(target_idx, 0, slides.size() - 1)
 	var slide_data: Dictionary = slides[current_index]
 	title_label.text = str(slide_data["title"])
+	if DisplayServer.get_name() != "headless":
+		title_label.pivot_offset = title_label.size / 2.0
+		title_label.scale = Vector2(1.08, 1.08)
+		var ttw: Tween = create_tween()
+		ttw.tween_property(title_label, "scale", Vector2.ONE, 0.20).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_refresh_mode_strip()
 	
 	# A. Crossfade Background
 	var new_bg: Texture2D = load(str(slide_data["bg_path"])) as Texture2D
@@ -284,6 +299,82 @@ func _on_back_pressed() -> void:
 # =========================================================
 # TUTORIAL SYSTEM
 # =========================================================
+
+func _build_mode_strip() -> void:
+	var ui_layer: Node = get_node_or_null("UI_Layer")
+	if ui_layer == null:
+		return
+	var strip_panel: PanelContainer = PanelContainer.new()
+	strip_panel.name = "ModeStripPanel"
+	strip_panel.anchor_left = 0.5
+	strip_panel.anchor_right = 0.5
+	strip_panel.anchor_top = 1.0
+	strip_panel.anchor_bottom = 1.0
+	strip_panel.offset_left = -480.0
+	strip_panel.offset_right = 480.0
+	strip_panel.offset_top = -42.0
+	strip_panel.offset_bottom = -8.0
+	var pst: StyleBoxFlat = StyleBoxFlat.new()
+	pst.bg_color = Color(0.05, 0.05, 0.05, 0.88)
+	pst.border_color = Color(0.28, 0.28, 0.28, 0.95)
+	pst.set_border_width_all(1)
+	pst.set_corner_radius_all(4)
+	pst.content_margin_left = 8
+	pst.content_margin_right = 8
+	pst.content_margin_top = 3
+	pst.content_margin_bottom = 3
+	strip_panel.add_theme_stylebox_override("panel", pst)
+	ui_layer.add_child(strip_panel)
+
+	var hb: HBoxContainer = HBoxContainer.new()
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_theme_constant_override("separation", 5)
+	strip_panel.add_child(hb)
+
+	var short_names: Array[String] = ["CIRCUIT", "QUICK", "DOJO", "GAUNTLET", "DAILY", "SHOP", "PROFILE", "SETTINGS", "CODEX", "ONLINE"]
+	var g_active: bool = not (GauntletStore.load_store().get("active_run", {}) as Dictionary).is_empty()
+	var d_cfg: Dictionary = DailyChallengeStore.get_daily_config()
+	var d_open: bool = not (str(d_cfg.get("date", "")) in (DailyChallengeStore.load_store().get("completed_dates", []) as Array))
+
+	_mode_strip_buttons.clear()
+	for i: int in range(slides.size()):
+		var b: Button = Button.new()
+		var lbl_txt: String = short_names[i] if i < short_names.size() else str(slides[i].get("title", ""))
+		if i == 3 and g_active:
+			lbl_txt += " •"
+		elif i == 4 and d_open:
+			lbl_txt += " •"
+		b.text = lbl_txt
+		b.custom_minimum_size = Vector2(78, 24)
+		b.add_theme_font_size_override("font_size", 11)
+		var target_i: int = i
+		b.pressed.connect(func() -> void:
+			var dir: int = 1 if target_i >= current_index else -1
+			_jump_to_slide(target_i, dir)
+		)
+		hb.add_child(b)
+		_mode_strip_buttons.append(b)
+
+
+func _refresh_mode_strip() -> void:
+	for i: int in range(_mode_strip_buttons.size()):
+		var b: Button = _mode_strip_buttons[i]
+		if not is_instance_valid(b):
+			continue
+		var st: StyleBoxFlat = StyleBoxFlat.new()
+		st.set_corner_radius_all(3)
+		st.content_margin_left = 6
+		st.content_margin_right = 6
+		if i == current_index:
+			st.bg_color = Color(0.24, 0.24, 0.24, 1.0)
+			st.border_color = Color.WHITE
+			st.set_border_width_all(2)
+		else:
+			st.bg_color = Color(0.09, 0.09, 0.09, 0.9)
+			st.border_color = Color(0.26, 0.26, 0.26, 0.85)
+			st.set_border_width_all(1)
+		b.add_theme_stylebox_override("normal", st)
+
 
 func _setup_tutorial_ui() -> void:
 	# 1. Add Help Button to UI Layer

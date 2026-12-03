@@ -38,6 +38,9 @@ const MODES_DEFS: Dictionary = {
 	"The Circuit": "A roguelike tournament ladder with an 8-card active hand limit. Draft new actions, stat boosts, and equipment after each win as you climb through 10 nodes per League. Lose a match and the run ends — conquer the Finals to earn Circuit Tokens and advance to the next League or retire as Champion.\n• [b]Bosses & Boss Traits:[/b] Every League features a Mid-Bracket Mini-Boss (Node 5) and a Finals Champion (Node 10) with procedural Boss Traits — such as Juggernaut, Iron Wall, Blitz Champion, Grandmaster, Berserker, or Tactician — that alter their stats, starting momentum/opportunity, and AI style. Scout them on the map or click Inspect during combat to read their active traits.\n• [b]Sponsors & Rival Matches:[/b] Sign a Corporate Sponsor in the Shop Terminal to start runs with unique perks and passive bonuses — at the cost of a corporate downside or a Rival Grudge Match waiting on the tournament bracket. Defeating your Rival awards bonus Circuit Tokens.\n• [b]Training Gyms & Event Rooms:[/b] Branch off the main combat path on the Circuit Map to visit Training Gyms (spend recovery turns for healing or temporary next-fight buffs) and Event Rooms (risk-reward encounters that can grant stats, actions, healing, or momentum edges).",
 	"Quick Match (CPU & Local 2P)": "Jump straight into a standalone one-and-done fight using premade fighters. Pick any preset matchup, choose your Arena, and battle either the CPU (at Easy, Medium, or Hard difficulty) or a second player locally on the same device in Pass-and-Play Hotseat mode.",
 	"Dojo Trials": "Curated interaction drills, class passive showcases, hybrid-card scenarios, and multi-turn tactical puzzles. Learn exactly how Block, Dodge, Parry, Reversal, Guard Break, Wall Crush, Feint, Opportunity, and every Class Passive work — and earn first-clear Circuit Tokens for each trial solved.",
+	"Iron Gauntlet": "Endless survival mode! Start at Lv.1 with an 8-card hand and climb an escalating ladder with Boss Modifiers every 3rd bout (and double Boss Modifiers from Bout 9+). Recover HP, upgrade stats, or draft/swap cards at the pitstop between bouts.",
+	"Daily Challenge": "A deterministic 5-bout ladder seeded by today's calendar date with a rotating global combat mutator (Glass Cannon, Wall Crush Frenzy, Stamina Surge, Momentum Surge, or Iron Guard). Clear all 5 bouts for +25 bonus Circuit Tokens and extend your Daily Streak.",
+	"Fight Tape Replays": "Your last 5 completed fights are automatically recorded clash-by-clash. Open Fight Tape from the Game Over screen or the Career & Tapes tab to scrub momentum/HP timelines and inspect the Turning Point clash.",
 	"Online Multiplayer": "Connect to the CLASH multiplayer server to face another player online with premade fighters. Clashes are resolved simultaneously by the authoritative server so both players lock in secretly before reveal."
 }
 
@@ -45,6 +48,10 @@ const MODES_DEFS: Dictionary = {
 const CARD_SCENE: PackedScene = preload("res://Scenes/CardDisplay.tscn")
 
 var is_overlay: bool = false # Default is False (Main Menu Mode)
+var _all_library_cards: Array[ActionData] = []
+var _lib_search_text: String = ""
+var _lib_filter_mode: int = 0 # 0=All, 1=Offence, 2=Defence, 3=Super, 4=Basic
+var _lib_count_lbl: Label = null
 
 func _ready() -> void:
 	back_button.pressed.connect(_on_back_pressed)
@@ -55,6 +62,7 @@ func _ready() -> void:
 	_populate_section(combat_container, COMBAT_DEFS)
 	_populate_section(modes_container, MODES_DEFS)
 
+	_build_library_filter_bar()
 	_populate_card_library()
 
 	if is_overlay:
@@ -64,13 +72,60 @@ func _ready() -> void:
 		back_button.visible = false
 	tab_container.current_tab = initial_tab_index
 
+
+func _build_library_filter_bar() -> void:
+	var card_tab: Node = tab_container.get_node_or_null("Card Library")
+	if card_tab == null:
+		return
+	var margin_parent: Node = card_grid.get_parent()
+	if margin_parent == null:
+		return
+	var wrapper: VBoxContainer = VBoxContainer.new()
+	wrapper.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	wrapper.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	wrapper.add_theme_constant_override("separation", 10)
+
+	var bar: HBoxContainer = HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 8)
+	wrapper.add_child(bar)
+
+	var search: LineEdit = LineEdit.new()
+	search.placeholder_text = "Search actions or traits (e.g. Parry, Opener, Guard Break)..."
+	search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	search.text_changed.connect(func(txt: String) -> void:
+		_lib_search_text = txt.strip_edges().to_lower()
+		_render_filtered_library()
+	)
+	bar.add_child(search)
+
+	for pair: Array in [["ALL", 0], ["OFFENCE", 1], ["DEFENCE", 2], ["SUPER", 3], ["BASIC", 4]]:
+		var fbtn: Button = Button.new()
+		fbtn.text = str(pair[0])
+		fbtn.custom_minimum_size = Vector2(78, 32)
+		var fval: int = int(pair[1])
+		fbtn.pressed.connect(func() -> void:
+			_lib_filter_mode = fval
+			_render_filtered_library()
+		)
+		bar.add_child(fbtn)
+
+	_lib_count_lbl = Label.new()
+	_lib_count_lbl.add_theme_font_size_override("font_size", 13)
+	_lib_count_lbl.add_theme_color_override("font_color", Color(0.75, 0.75, 0.75))
+	bar.add_child(_lib_count_lbl)
+
+	margin_parent.remove_child(card_grid)
+	wrapper.add_child(card_grid)
+	margin_parent.add_child(wrapper)
+
+
 func _populate_card_library() -> void:
-	var cards_to_display: Array[ActionData] = []
+	_all_library_cards.clear()
 	var seen_names: Dictionary = {}
 
 	# 1. All 8 Basic Actions
 	for basic_card: ActionData in ClassFactory.get_basic_actions():
-		_append_unique_card(cards_to_display, seen_names, basic_card)
+		_append_unique_card(_all_library_cards, seen_names, basic_card)
 
 	# 2. All Class Starter Actions (Heavy, Patient, Quick, Technical)
 	var class_order: Array[CharacterData.ClassType] = [
@@ -86,7 +141,7 @@ func _populate_card_library() -> void:
 		if class_def == null:
 			continue
 		for starter_card: ActionData in class_def.starting_deck:
-			_append_unique_card(cards_to_display, seen_names, starter_card)
+			_append_unique_card(_all_library_cards, seen_names, starter_card)
 
 	# 3. All Skill Tree Actions
 	var all_ids: Array = ClassFactory.ID_TO_NAME_MAP.keys()
@@ -96,14 +151,39 @@ func _populate_card_library() -> void:
 			continue
 		var card_name: String = ClassFactory.ID_TO_NAME_MAP[id]
 		var card_data: ActionData = ClassFactory.find_action_resource(card_name)
-		_append_unique_card(cards_to_display, seen_names, card_data)
+		_append_unique_card(_all_library_cards, seen_names, card_data)
 
-	for card_data: ActionData in cards_to_display:
+	_render_filtered_library()
+
+
+func _render_filtered_library() -> void:
+	for c: Node in card_grid.get_children():
+		c.queue_free()
+
+	var shown: int = 0
+	for card_data: ActionData in _all_library_cards:
+		if _lib_filter_mode == 1 and card_data.type != ActionData.Type.OFFENCE:
+			continue
+		if _lib_filter_mode == 2 and card_data.type != ActionData.Type.DEFENCE:
+			continue
+		if _lib_filter_mode == 3 and not card_data.is_super:
+			continue
+		if _lib_filter_mode == 4 and not card_data.is_basic:
+			continue
+		if _lib_search_text != "":
+			var hay: String = (card_data.display_name + " " + card_data.description).to_lower()
+			if not hay.contains(_lib_search_text):
+				continue
+
 		var display: Control = CARD_SCENE.instantiate() as Control
 		card_grid.add_child(display)
 		display.set_card_data(card_data)
 		display.custom_minimum_size = Vector2(200, 280)
 		display.scale = Vector2(0.8, 0.8)
+		shown += 1
+
+	if _lib_count_lbl:
+		_lib_count_lbl.text = "%d / %d" % [shown, _all_library_cards.size()]
 
 func _append_unique_card(target: Array[ActionData], seen: Dictionary, card: ActionData) -> void:
 	if card == null:

@@ -484,6 +484,8 @@ func initialize_hud(p1_data: CharacterData, p2_data: CharacterData) -> void:
 	update_momentum(GameManager.state.momentum)
 	if _tooltip_ctrl:
 		_tooltip_ctrl.call("populate_equipment", p1_data)
+	if _effects_ctrl and not TrialManager.is_trial_active:
+		_effects_ctrl.call("play_match_intro_banner", GameManager.current_environment_name)
 
 
 func update_all_visuals(p1: CharacterData, p2: CharacterData, momentum: int) -> void:
@@ -728,7 +730,12 @@ func _on_damage_dealt(target_id: int, amount: int, is_blocked: bool) -> void:
 		_effects_ctrl.call("show_bark", target_id, line)
 
 	if victim and victim.current_hp <= 0:
-		_effects_ctrl.call("play_finisher_sequence")
+		var ko_label: String = "K.O.!"
+		var last_p1: ActionData = GameManager.state.p1_action_queue
+		var last_p2: ActionData = GameManager.state.p2_action_queue
+		if (last_p1 != null and last_p1.is_super) or (last_p2 != null and last_p2.is_super):
+			ko_label = "SUPER FINISH!"
+		_effects_ctrl.call("play_finisher_sequence", ko_label)
 		await get_tree().create_timer(2.0).timeout
 		if is_inside_tree() and GlobalCinematics:
 			GlobalCinematics.reset_visuals()

@@ -13,8 +13,64 @@ var _scroll_tween: Tween = null
 
 
 func _ready() -> void:
+	_add_run_status_bar()
 	_add_nav_hint()
 	_generate_map_visuals()
+
+
+func _add_run_status_bar() -> void:
+	var bar: PanelContainer = PanelContainer.new()
+	bar.name = "RunStatusBar"
+	bar.anchor_left = 0.0
+	bar.anchor_right = 1.0
+	bar.anchor_top = 0.0
+	bar.anchor_bottom = 0.0
+	bar.offset_bottom = 52.0
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var st: StyleBoxFlat = StyleBoxFlat.new()
+	st.bg_color = Color(0.055, 0.055, 0.055, 0.96)
+	st.border_color = Color(0.32, 0.32, 0.32, 1.0)
+	st.border_width_bottom = 2
+	st.content_margin_left = 20
+	st.content_margin_right = 20
+	st.content_margin_top = 8
+	st.content_margin_bottom = 8
+	bar.add_theme_stylebox_override("panel", st)
+	add_child(bar)
+
+	var hb: HBoxContainer = HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 18)
+	bar.add_child(hb)
+
+	var p: CharacterData = RunManager.player_run_data
+	var left_lbl: Label = Label.new()
+	if p != null:
+		var cls_s: String = ClassFactory.class_enum_to_string(p.class_type).to_upper()
+		left_lbl.text = "%s (%s)   ·   HP %d/%d   ·   SP %d/%d" % [
+			p.character_name.to_upper(), cls_s, p.current_hp, p.max_hp, p.current_sp, p.max_sp
+		]
+	else:
+		left_lbl.text = "THE CIRCUIT"
+	left_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_lbl.add_theme_font_size_override("font_size", 16)
+	left_lbl.add_theme_color_override("font_color", Color.WHITE)
+	hb.add_child(left_lbl)
+
+	var sponsor_name: String = RunManager.active_sponsor.item_name if RunManager.active_sponsor != null else "Independent"
+	var eq_count: int = p.equipment.size() if p != null else 0
+	var tokens: int = RunManager.meta_data.circuit_tokens if RunManager.meta_data != null else 0
+	var right_lbl: Label = Label.new()
+	right_lbl.text = "LEAGUE %d  ·  NODE %d/%d  ·  %s  ·  EQ %d  ·  %dT" % [
+		RunManager.leagues_completed + 1,
+		mini(RunManager.current_map_index + 1, maxi(1, RunManager.tournament_map.size())),
+		maxi(1, RunManager.tournament_map.size()),
+		sponsor_name,
+		eq_count,
+		tokens,
+	]
+	right_lbl.add_theme_font_size_override("font_size", 14)
+	right_lbl.add_theme_color_override("font_color", Color(0.8, 0.8, 0.8))
+	hb.add_child(right_lbl)
 
 
 func _add_nav_hint() -> void:
@@ -27,7 +83,7 @@ func _add_nav_hint() -> void:
 	hint.offset_top = -30.0
 	hint.offset_bottom = -8.0
 	hint.add_theme_font_size_override("font_size", 13)
-	hint.add_theme_color_override("font_color", Color(0.88, 0.92, 1.0, 0.78))
+	hint.add_theme_color_override("font_color", Color(0.78, 0.78, 0.78, 0.85))
 	hint.add_theme_color_override("font_outline_color", Color.BLACK)
 	hint.add_theme_constant_override("outline_size", 3)
 	add_child(hint)
@@ -120,18 +176,26 @@ func _scroll_to_node(target: Control, duration: float = 0.8) -> void:
 
 
 func _draw_connections() -> void:
-	var line: Line2D = Line2D.new()
-	line.width = 6.0
-	line.default_color = Color(0.6, 0.6, 0.6)
+	var bg_line: Line2D = Line2D.new()
+	bg_line.width = 4.0
+	bg_line.default_color = Color(0.28, 0.28, 0.28, 0.9)
+	container.add_child(bg_line)
+	container.move_child(bg_line, 0)
 
-	container.add_child(line)
-	container.move_child(line, 0)
+	var prog_line: Line2D = Line2D.new()
+	prog_line.width = 6.0
+	prog_line.default_color = Color(0.92, 0.92, 0.92, 0.95)
+	container.add_child(prog_line)
+	container.move_child(prog_line, 1)
 
-	for child_node: Node in container.get_children():
-		if child_node is Control and child_node != line:
-			var ctrl: Control = child_node as Control
-			var center: Vector2 = ctrl.position + (ctrl.size / 2.0)
-			line.add_point(center)
+	for i: int in range(_map_nodes.size()):
+		var ctrl: Control = _map_nodes[i]
+		if not is_instance_valid(ctrl):
+			continue
+		var center: Vector2 = ctrl.position + (ctrl.size / 2.0)
+		bg_line.add_point(center)
+		if i <= RunManager.current_map_index:
+			prog_line.add_point(center)
 
 
 func _on_node_clicked(index: int) -> void:

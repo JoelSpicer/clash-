@@ -65,9 +65,8 @@ func setup(node_data: MapNodeData, index: int) -> void:
 			icon.texture = preload("res://Art/Icons/icon_Opportunity.png")
 
 		if node_data.type == MapNodeData.Type.BOSS:
-			modulate = Color(1.5, 1.0, 1.0)
-		else:
-			modulate = Color(1.0, 1.0, 1.0)
+			label.text = "★ " + node_data.title
+		modulate = Color.WHITE
 			
 	else:
 		# It's a Gym, Shop, or Event (No enemy)
@@ -75,51 +74,54 @@ func setup(node_data: MapNodeData, index: int) -> void:
 		
 		if node_data.type == MapNodeData.Type.GYM:
 			icon.texture = preload("res://Art/Icons/icon_Bide.png")
-			modulate = Color(1.0, 1.0, 1.5) # Blue tint
 		elif node_data.type == MapNodeData.Type.EVENT:
 			icon.texture = preload("res://Art/Icons/icon_Opportunity.png")
-			modulate = Color(1.4, 1.25, 0.7) # Warm gold tint
+		modulate = Color.WHITE
 	
 	# 3. Handle Status (Locked/Completed/Ready)
 	if node_data.is_completed:
-		status.text = "VICTORY"
-		status.modulate = Color.GREEN
-		modulate.a = 0.5 # Dim it
+		status.text = "CLEARED ✓"
+		status.modulate = Color(0.82, 0.82, 0.82)
+		modulate.a = 0.52 # Dim it
 		button.disabled = true
 	elif node_data.is_locked:
 		status.text = "LOCKED"
-		status.modulate = Color.GRAY
+		status.modulate = Color(0.55, 0.55, 0.55)
 		button.disabled = true
 		
 		# Optional juice: Hide the enemy portrait if locked to keep it a "mystery"
 		icon.modulate = Color(0, 0, 0) # Silhouette
 		enemy_name_label.text = "???"
 	else:
-		status.text = "READY"
-		status.modulate = Color.YELLOW
+		status.text = "NEXT BOUT"
+		status.modulate = Color.WHITE
 		button.disabled = false
 		
-		# --- NEW: RIVALRY DETECTOR ---
+		# --- RIVALRY DETECTOR ---
 		if RunManager.active_sponsor and data.enemy_data:
 			if data.enemy_data.character_name == RunManager.active_sponsor.rival_character_name:
-				label.text = "GRUDGE MATCH"
-				label.modulate = Color(1.0, 0.2, 0.2) # Bright Red Text
-				status.text = "! WARNING !"
-				status.modulate = Color.RED
-				modulate = Color(1.5, 0.8, 0.8) # Tint the whole panel red
-		# ------------------------------
+				label.text = "! GRUDGE MATCH !"
+				status.text = "RIVAL BOUT"
 		
-		# Juice: Make the current node pulse!
+		var active_style: StyleBoxFlat = StyleBoxFlat.new()
+		active_style.bg_color = Color(0.12, 0.12, 0.12, 0.98)
+		active_style.border_color = Color.WHITE
+		active_style.set_border_width_all(3)
+		active_style.set_corner_radius_all(4)
+		add_theme_stylebox_override("panel", active_style)
+		
+		# Juice: Make the current node pulse cleanly from its center
+		pivot_offset = size / 2.0
 		var tween: Tween = create_tween().set_loops()
-		tween.tween_property(self, "scale", Vector2(1.05, 1.05), 0.5)
-		tween.tween_property(self, "scale", Vector2(1.0, 1.0), 0.5)
+		tween.tween_property(self, "scale", Vector2(1.04, 1.04), 0.55).set_trans(Tween.TRANS_SINE)
+		tween.tween_property(self, "scale", Vector2.ONE, 0.55).set_trans(Tween.TRANS_SINE)
 
 	# Clear focus outline so keyboard/gamepad users can browse the bracket cleanly
 	var focus_style: StyleBoxFlat = StyleBoxFlat.new()
-	focus_style.bg_color = Color(1.0, 0.88, 0.25, 0.14)
-	focus_style.border_color = Color(1.0, 0.9, 0.3)
+	focus_style.bg_color = Color(1.0, 1.0, 1.0, 0.10)
+	focus_style.border_color = Color.WHITE
 	focus_style.set_border_width_all(3)
-	focus_style.set_corner_radius_all(8)
+	focus_style.set_corner_radius_all(4)
 	button.add_theme_stylebox_override("focus", focus_style)
 
 

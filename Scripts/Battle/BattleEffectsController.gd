@@ -231,7 +231,143 @@ func apply_camera_impact(zoom_amount: float, shake_amount: float) -> void:
 	shake_strength = maxf(shake_strength, shake_amount)
 
 
-func play_finisher_sequence() -> void:
+func play_match_intro_banner(env_name: String) -> void:
+	if DisplayServer.get_name() == "headless" or host_layer == null:
+		return
+	var band: PanelContainer = PanelContainer.new()
+	band.anchor_left = 0.0
+	band.anchor_right = 1.0
+	band.anchor_top = 0.5
+	band.anchor_bottom = 0.5
+	band.offset_top = -54.0
+	band.offset_bottom = 54.0
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	band.z_index = 90
+	var st: StyleBoxFlat = StyleBoxFlat.new()
+	st.bg_color = Color(0.04, 0.04, 0.04, 0.94)
+	st.border_color = Color.WHITE
+	st.border_width_top = 3
+	st.border_width_bottom = 3
+	band.add_theme_stylebox_override("panel", st)
+	host_layer.add_child(band)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	band.add_child(vb)
+
+	var sub: Label = Label.new()
+	sub.text = "— %s —" % env_name.to_upper()
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.add_theme_font_size_override("font_size", 15)
+	sub.add_theme_color_override("font_color", Color(0.75, 0.75, 0.75))
+	vb.add_child(sub)
+
+	var main_lbl: Label = Label.new()
+	main_lbl.text = "CLASH!"
+	main_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	main_lbl.add_theme_font_size_override("font_size", 58)
+	main_lbl.add_theme_color_override("font_color", Color.WHITE)
+	main_lbl.add_theme_color_override("font_outline_color", Color.BLACK)
+	main_lbl.add_theme_constant_override("outline_size", 8)
+	vb.add_child(main_lbl)
+
+	band.modulate.a = 0.0
+	band.scale = Vector2(1.0, 0.2)
+	band.pivot_offset = Vector2(get_viewport().get_visible_rect().size.x * 0.5, 54.0)
+	AudioManager.play_sfx("clash", 0.05)
+
+	var tw: Tween = create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(band, "modulate:a", 1.0, 0.14)
+	tw.tween_property(band, "scale:y", 1.0, 0.18).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	tw.set_parallel(false)
+	tw.tween_interval(0.55)
+	tw.set_parallel(true)
+	tw.tween_property(band, "modulate:a", 0.0, 0.22)
+	tw.tween_property(band, "scale:y", 0.1, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.set_parallel(false)
+	tw.tween_callback(band.queue_free)
+
+
+func play_super_cutin(player_id: int, super_name: String, fighter: CharacterData) -> void:
+	if DisplayServer.get_name() == "headless" or host_layer == null:
+		return
+	var is_right: bool = (player_id == 2)
+	var strip: PanelContainer = PanelContainer.new()
+	strip.anchor_left = 0.0
+	strip.anchor_right = 1.0
+	strip.anchor_top = 0.5
+	strip.anchor_bottom = 0.5
+	strip.offset_top = -76.0
+	strip.offset_bottom = 76.0
+	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	strip.z_index = 95
+	var st: StyleBoxFlat = StyleBoxFlat.new()
+	st.bg_color = Color(0.05, 0.05, 0.05, 0.96)
+	st.border_color = Color.WHITE
+	st.border_width_top = 4
+	st.border_width_bottom = 4
+	st.content_margin_left = 36
+	st.content_margin_right = 36
+	strip.add_theme_stylebox_override("panel", st)
+	host_layer.add_child(strip)
+
+	var hb: HBoxContainer = HBoxContainer.new()
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_theme_constant_override("separation", 24)
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	strip.add_child(hb)
+
+	var port: TextureRect = TextureRect.new()
+	port.custom_minimum_size = Vector2(128, 128)
+	port.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	port.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	port.flip_h = is_right
+	if fighter and fighter.portrait:
+		port.texture = fighter.portrait
+
+	var text_vb: VBoxContainer = VBoxContainer.new()
+	text_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	text_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	var tag: Label = Label.new()
+	tag.text = "ULTIMATE ART  ·  %s" % ((fighter.character_name if fighter else "FIGHTER").to_upper())
+	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if is_right else HORIZONTAL_ALIGNMENT_LEFT
+	tag.add_theme_font_size_override("font_size", 15)
+	tag.add_theme_color_override("font_color", Color(0.8, 0.8, 0.8))
+	text_vb.add_child(tag)
+
+	var title: Label = Label.new()
+	title.text = super_name.to_upper() + "!!"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if is_right else HORIZONTAL_ALIGNMENT_LEFT
+	title.add_theme_font_size_override("font_size", 46)
+	title.add_theme_color_override("font_color", Color.WHITE)
+	title.add_theme_color_override("font_outline_color", Color.BLACK)
+	title.add_theme_constant_override("outline_size", 8)
+	text_vb.add_child(title)
+
+	if is_right:
+		hb.add_child(text_vb)
+		hb.add_child(port)
+	else:
+		hb.add_child(port)
+		hb.add_child(text_vb)
+
+	var vw: float = get_viewport().get_visible_rect().size.x
+	strip.position.x = vw if is_right else -vw
+	AudioManager.play_sfx("hit_heavy", 0.04)
+	apply_camera_impact(0.12, 18.0)
+
+	var tw: Tween = create_tween()
+	tw.tween_property(strip, "position:x", 0.0, 0.16).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.55)
+	tw.tween_property(strip, "position:x", -vw if is_right else vw, 0.16).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+	tw.tween_callback(strip.queue_free)
+	await tw.finished
+
+
+func play_finisher_sequence(ko_text: String = "K.O.!") -> void:
 	if finisher_triggered:
 		return
 	finisher_triggered = true
@@ -243,6 +379,42 @@ func play_finisher_sequence() -> void:
 	if GlobalCinematics:
 		GlobalCinematics.apply_finisher_effect()
 
+	if DisplayServer.get_name() != "headless" and host_layer != null:
+		var ko_band: PanelContainer = PanelContainer.new()
+		ko_band.anchor_left = 0.0
+		ko_band.anchor_right = 1.0
+		ko_band.anchor_top = 0.5
+		ko_band.anchor_bottom = 0.5
+		ko_band.offset_top = -56.0
+		ko_band.offset_bottom = 56.0
+		ko_band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ko_band.z_index = 100
+		var st: StyleBoxFlat = StyleBoxFlat.new()
+		st.bg_color = Color(0.04, 0.04, 0.04, 0.94)
+		st.border_color = Color.WHITE
+		st.border_width_top = 4
+		st.border_width_bottom = 4
+		ko_band.add_theme_stylebox_override("panel", st)
+		host_layer.add_child(ko_band)
+
+		var lbl: Label = Label.new()
+		lbl.text = ko_text
+		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		lbl.add_theme_font_size_override("font_size", 74)
+		lbl.add_theme_color_override("font_color", Color.WHITE)
+		lbl.add_theme_color_override("font_outline_color", Color.BLACK)
+		lbl.add_theme_constant_override("outline_size", 10)
+		ko_band.add_child(lbl)
+
+		ko_band.pivot_offset = Vector2(get_viewport().get_visible_rect().size.x * 0.5, 56.0)
+		ko_band.scale = Vector2(2.2, 2.2)
+		var tw: Tween = create_tween()
+		tw.tween_property(ko_band, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+		tw.tween_interval(1.3)
+		tw.tween_property(ko_band, "modulate:a", 0.0, 0.35)
+		tw.tween_callback(ko_band.queue_free)
+
 
 func reset_finisher_state() -> void:
 	finisher_triggered = false
@@ -251,6 +423,15 @@ func reset_finisher_state() -> void:
 
 
 func play_clash_animation(p1_card: ActionData, p2_card: ActionData) -> void:
+	if p1_card != null and p1_card.is_super:
+		await play_super_cutin(1, p1_card.display_name, GameManager.p1_data)
+		if not is_inside_tree():
+			return
+	if p2_card != null and p2_card.is_super:
+		await play_super_cutin(2, p2_card.display_name, GameManager.p2_data)
+		if not is_inside_tree():
+			return
+
 	clash_layer.visible = true
 
 	if p1_card != null:

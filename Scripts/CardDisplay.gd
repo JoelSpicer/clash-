@@ -10,9 +10,10 @@ extends Control
 var _pending_action: ActionData = null
 var _pending_cost: int = -1
 
-const COL_OFFENCE: Color = Color("#ff6666")
-const COL_DEFENCE: Color = Color("#66a3ff")
-const COL_UTIL: Color = Color("#cfcfcf")
+const COL_OFFENCE: Color = Color(0.94, 0.94, 0.94, 1.0)
+const COL_DEFENCE: Color = Color(0.62, 0.62, 0.62, 1.0)
+const COL_SUPER: Color = Color.WHITE
+const COL_UTIL: Color = Color(0.78, 0.78, 0.78, 1.0)
 
 
 func _ready() -> void:
@@ -34,58 +35,71 @@ func set_card_data(action: ActionData, override_cost: int = -1) -> void:
 	if cost_label:
 		cost_label.text = str(final_cost) + " SP"
 		if override_cost != -1 and override_cost < action.cost:
-			cost_label.modulate = Color(0.5, 1.0, 0.5)
+			cost_label.modulate = Color(0.85, 1.0, 0.85)
 		else:
-			cost_label.modulate = Color(1, 1, 1)
+			cost_label.modulate = Color.WHITE
 
 		var cost_bg: StyleBoxFlat = StyleBoxFlat.new()
-		cost_bg.bg_color = Color(0, 0, 0, 0.6)
-		cost_bg.set_corner_radius_all(6)
+		cost_bg.bg_color = Color(0.05, 0.05, 0.05, 0.85)
+		cost_bg.border_color = Color(0.45, 0.45, 0.45, 0.9)
+		cost_bg.set_border_width_all(1)
+		cost_bg.set_corner_radius_all(4)
 		if has_node("InnerMargin/VBox/CostPanel"):
 			$InnerMargin/VBox/CostPanel.add_theme_stylebox_override("panel", cost_bg)
 
 	var style: StyleBoxFlat = StyleBoxFlat.new()
 	style.bg_color = Color(0, 0, 0, 0)
-	style.set_border_width_all(6)
-	style.set_corner_radius_all(12)
+	style.set_corner_radius_all(6)
 
 	type_icon.text = ""
 	stats_label.text = ""
+	stats_label.modulate = Color.WHITE
 
-	if action.type == ActionData.Type.OFFENCE:
+	if action.is_super:
+		style.set_border_width_all(5)
+		style.border_color = COL_SUPER
+		type_icon.text = "★"
+	elif action.type == ActionData.Type.OFFENCE:
+		style.border_width_left = 3
+		style.border_width_right = 3
+		style.border_width_top = 6
+		style.border_width_bottom = 2
 		style.border_color = COL_OFFENCE
-		type_icon.text = "⚔️"
-		if action.damage > 4:
-			type_icon.text = "💥"
-		stats_label.modulate = COL_OFFENCE
+		type_icon.text = "⚔"
 	elif action.type == ActionData.Type.DEFENCE:
+		style.border_width_left = 3
+		style.border_width_right = 3
+		style.border_width_top = 2
+		style.border_width_bottom = 6
 		style.border_color = COL_DEFENCE
-		type_icon.text = "🛡️"
-		if action.dodge_value > 0:
-			type_icon.text = "💨"
-		stats_label.modulate = COL_DEFENCE
+		type_icon.text = "🛡"
 
-	if action.heal_value > 0:
-		type_icon.text = "❤️"
-		stats_label.modulate = Color.GREEN_YELLOW
+	var trait_pills: Array[String] = []
+	if action.is_super: trait_pills.append("[SUPER]")
+	if action.is_opener: trait_pills.append("[OPENER]")
+	if action.guard_break: trait_pills.append("[GUARD BREAK]")
+	if action.is_parry: trait_pills.append("[PARRY]")
+	if action.reversal: trait_pills.append("[REVERSAL]")
+	if action.feint: trait_pills.append("[FEINT]")
+	if action.retaliate: trait_pills.append("[RETALIATE]")
+	if action.counter_value > 0: trait_pills.append("[COUNTER]")
+	if action.multi_limit > 0: trait_pills.append("[MULTI %d]" % action.multi_limit)
+	if action.repeat_count > 1: trait_pills.append("[REPEAT ×%d]" % action.repeat_count)
 
-	if action.statuses_to_apply.size() > 0:
-		if action.damage == 0 and action.block_value == 0:
-			type_icon.text = "☠️"
-			stats_label.modulate = Color.PURPLE
+	var pill_header: String = ("[b][color=#ffffff]" + " ".join(trait_pills) + "[/color][/b]\n") if not trait_pills.is_empty() else ""
 
 	if action.description and action.description != "":
-		stats_label.text = "[center]" + action.description.c_unescape() + "[/center]"
+		stats_label.text = "[center]%s[color=#cccccc]%s[/color][/center]" % [pill_header, action.description.c_unescape()]
 	else:
 		var parts: Array[String] = []
 		if action.damage > 0:
-			parts.append("[color=#ff9999]" + str(action.damage) + " DMG[/color]")
+			parts.append(str(action.damage) + " DMG")
 		if action.block_value > 0:
-			parts.append("[color=#99ccff]" + str(action.block_value) + " BLOCK[/color]")
+			parts.append(str(action.block_value) + " BLOCK")
 		if action.dodge_value > 0:
-			parts.append("[color=#99ccff]" + str(action.dodge_value) + " DODGE[/color]")
+			parts.append(str(action.dodge_value) + " DODGE")
 		if action.heal_value > 0:
-			parts.append("[color=#aaffaa]+" + str(action.heal_value) + " HP[/color]")
+			parts.append("+" + str(action.heal_value) + " HP")
 
 		for s: Dictionary in action.statuses_to_apply:
 			var status_name: String = str(s.get("name", "Effect"))
@@ -95,7 +109,7 @@ func set_card_data(action: ActionData, override_cost: int = -1) -> void:
 				status_text += " (" + str(duration) + ")"
 			parts.append(status_text)
 
-		stats_label.text = "[center]" + "\n".join(parts) + "[/center]"
+		stats_label.text = "[center]%s[color=#cccccc]%s[/color][/center]" % [pill_header, "\n".join(parts)]
 
 	card_border.add_theme_stylebox_override("panel", style)
 
