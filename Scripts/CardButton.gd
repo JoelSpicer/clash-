@@ -293,8 +293,9 @@ func _create_ghost() -> void:
 	var tween: Tween = create_tween()
 	tween.set_parallel(true)
 	tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_property(current_ghost, "scale", Vector2(1.15, 1.15), 0.15)
-	tween.tween_property(current_ghost, "rotation_degrees", randf_range(-3.0, 3.0), 0.15)
+	tween.tween_property(current_ghost, "scale", Vector2(1.16, 1.16), 0.14)
+	tween.tween_property(current_ghost, "global_position:y", self.global_position.y - 16.0, 0.14)
+	tween.tween_property(current_ghost, "rotation_degrees", randf_range(-2.5, 2.5), 0.14)
 
 	var ghost_border: CanvasItem = current_ghost.get_node_or_null("CardBorder") as CanvasItem
 	if ghost_border:

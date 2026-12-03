@@ -450,6 +450,7 @@ func generate_new_league() -> void:
 		GameManager.Difficulty.EASY: diff_offset = -1
 		GameManager.Difficulty.MEDIUM: diff_offset = 0
 		GameManager.Difficulty.HARD: diff_offset = 1
+		GameManager.Difficulty.VERY_HARD: diff_offset = 2
 
 	var fight_counter: int = 0
 	var used_league_boss_mods: Array[EquipmentData] = []

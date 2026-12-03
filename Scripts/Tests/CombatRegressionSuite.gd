@@ -846,6 +846,33 @@ func _test_fight_tape_gauntlet_and_daily_challenge() -> void:
 		GameManager.p1_data.max_hp == 5 and GameManager.p2_data.current_hp == 4,
 		"p1_max=%d p2_hp=%d" % [GameManager.p1_data.max_hp, GameManager.p2_data.current_hp])
 
+	# 6. VERY_HARD AI avoids Fall Back wall-crush when pinned on own wall
+	_setup_match(CharacterData.ClassType.NONE, 6, 5, CharacterData.ClassType.NONE, 6, 5, 1, 1)
+	var fb_card: ActionData = _action("Basic Block")
+	fb_card.display_name = "Test Fall Back"
+	fb_card.block_value = 0
+	fb_card.fall_back_value = 2
+	var blk_card: ActionData = _action("Basic Block")
+	GameManager.p2_data.deck = [fb_card, blk_card]
+	GameManager.ai_difficulty = GameManager.Difficulty.VERY_HARD
+	GameManager.state.momentum = 1
+	GameManager.state.current_combo_attacker = 1
+	var vh_pick: Dictionary = BotDecisionMaker.choose_action(
+		GameManager.p2_data, GameManager.p1_data, 2, ActionData.Type.DEFENCE, false, 99, 0, false, 0
+	)
+	var picked_card: ActionData = vh_pick.get("card") as ActionData
+	_check("VERY_HARD AI avoids Fall Back self-crush when pinned on own wall",
+		picked_card != null and picked_card.fall_back_value == 0,
+		"picked=%s" % (picked_card.display_name if picked_card != null else "null"))
+	GameManager.ai_difficulty = GameManager.Difficulty.MEDIUM
+
+	# 7. EventRoom expanded Circuit encounter pool
+	var ev_script: Script = load("res://Scripts/EventRoom.gd") as Script
+	var ev_ids: Array = ev_script.get("EVENT_IDS") if ev_script != null else []
+	_check("EventRoom registers 10+ Circuit encounter events",
+		ev_ids.size() >= 10,
+		"count=%d" % ev_ids.size())
+
 #endregion
 
 

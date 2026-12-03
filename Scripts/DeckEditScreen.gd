@@ -7,6 +7,10 @@ extends Control
 const CARD_DISPLAY_SCENE: PackedScene = preload("res://Scenes/CardDisplay.tscn")
 const OVERLAY_SCENE: PackedScene = preload("res://Scenes/RunStatusOverlay.tscn")
 
+var _active_filter: String = "ALL"
+var _filter_buttons: Dictionary = {}
+var _summary_label: Label = null
+
 
 func _ready() -> void:
 	AudioManager.play_music("menu_theme")
@@ -15,12 +19,51 @@ func _ready() -> void:
 
 	fight_btn.pressed.connect(_on_fight_pressed)
 	fight_btn.text = "CONTINUE"
+	_build_filter_bar()
 	_refresh_grid()
+
+
+func _build_filter_bar() -> void:
+	var bar: HBoxContainer = HBoxContainer.new()
+	bar.name = "DeckFilterBar"
+	bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	bar.add_theme_constant_override("separation", 8)
+	bar.anchor_left = 0.0
+	bar.anchor_right = 1.0
+	bar.anchor_top = 0.0
+	bar.anchor_bottom = 0.0
+	bar.offset_top = 12.0
+	bar.offset_bottom = 44.0
+	add_child(bar)
+
+	for f_key: String in ["ALL", "EQUIPPED", "OFFENCE", "DEFENCE"]:
+		var btn: Button = Button.new()
+		btn.text = f_key
+		btn.custom_minimum_size = Vector2(96, 30)
+		var cap: String = f_key
+		btn.pressed.connect(func() -> void:
+			AudioManager.play_sfx("ui_click")
+			_active_filter = cap
+			_refresh_grid()
+		)
+		bar.add_child(btn)
+		_filter_buttons[f_key] = btn
+
+	_summary_label = Label.new()
+	_summary_label.name = "DeckSummaryLabel"
+	_summary_label.add_theme_font_size_override("font_size", 14)
+	_summary_label.add_theme_color_override("font_color", Color(0.82, 0.82, 0.82))
+	bar.add_child(_summary_label)
 
 
 func _refresh_grid() -> void:
 	for c: Node in card_grid.get_children():
 		c.queue_free()
+
+	for k: String in _filter_buttons.keys():
+		var fb: Button = _filter_buttons[k] as Button
+		if fb != null:
+			fb.text = ("[%s]" % k) if k == _active_filter else k
 
 	if RunManager.player_run_data == null:
 		return
@@ -28,10 +71,21 @@ func _refresh_grid() -> void:
 	var unlocked: Array[ActionData] = RunManager.player_run_data.unlocked_actions
 
 	count_label.text = "HAND: " + str(deck.size()) + " / " + str(ClassFactory.HAND_LIMIT)
-	count_label.modulate = Color.GREEN if deck.size() == ClassFactory.HAND_LIMIT else Color.WHITE
+	count_label.modulate = Color(0.7, 1.0, 0.7) if deck.size() == ClassFactory.HAND_LIMIT else Color.WHITE
+	_update_deck_summary(deck)
 	_update_deck_warnings(deck)
 
 	for action: ActionData in unlocked:
+		if action == null:
+			continue
+		var is_equipped: bool = RunManager.player_run_data.has_card_in_deck(action.display_name)
+		if _active_filter == "EQUIPPED" and not is_equipped:
+			continue
+		if _active_filter == "OFFENCE" and action.type != ActionData.Type.OFFENCE:
+			continue
+		if _active_filter == "DEFENCE" and action.type != ActionData.Type.DEFENCE:
+			continue
+
 		var wrapper: Control = Control.new()
 		wrapper.custom_minimum_size = Vector2(180, 240)
 		wrapper.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -43,12 +97,21 @@ func _refresh_grid() -> void:
 		disp.position = Vector2(10, 10)
 		disp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-		if RunManager.player_run_data.has_card_in_deck(action.display_name):
+		if is_equipped:
 			disp.modulate = Color(1, 1, 1, 1)
 			_add_equipped_badge(wrapper)
 		else:
-			disp.modulate = Color(0.5, 0.5, 0.5, 0.8)
+			disp.modulate = Color(0.55, 0.55, 0.55, 0.85)
 
+		var cap_disp: Control = disp
+		wrapper.mouse_entered.connect(func() -> void:
+			if is_instance_valid(cap_disp):
+				cap_disp.scale = Vector2(0.79, 0.79)
+		)
+		wrapper.mouse_exited.connect(func() -> void:
+			if is_instance_valid(cap_disp):
+				cap_disp.scale = Vector2(0.75, 0.75)
+		)
 		wrapper.gui_input.connect(func(ev: InputEvent) -> void:
 			if ev is InputEventMouseButton:
 				var mb: InputEventMouseButton = ev as InputEventMouseButton
@@ -57,6 +120,24 @@ func _refresh_grid() -> void:
 		)
 
 		card_grid.add_child(wrapper)
+
+
+func _update_deck_summary(deck: Array[ActionData]) -> void:
+	if _summary_label == null:
+		return
+	var off_cnt: int = 0
+	var def_cnt: int = 0
+	var opener_cnt: int = 0
+	for card: ActionData in deck:
+		if card == null:
+			continue
+		if card.type == ActionData.Type.OFFENCE:
+			off_cnt += 1
+			if card.is_opener:
+				opener_cnt += 1
+		else:
+			def_cnt += 1
+	_summary_label.text = "   OFF: %d  ·  DEF: %d  ·  OPENERS: %d" % [off_cnt, def_cnt, opener_cnt]
 
 
 func _toggle_card(action: ActionData) -> void:
@@ -78,12 +159,28 @@ func _toggle_card(action: ActionData) -> void:
 
 
 func _add_equipped_badge(parent: Control) -> void:
+	var pill: PanelContainer = PanelContainer.new()
+	var st: StyleBoxFlat = StyleBoxFlat.new()
+	st.bg_color = Color(0.06, 0.06, 0.06, 0.94)
+	st.border_color = Color.WHITE
+	st.set_border_width_all(1)
+	st.set_corner_radius_all(4)
+	st.content_margin_left = 6
+	st.content_margin_right = 6
+	st.content_margin_top = 2
+	st.content_margin_bottom = 2
+	pill.add_theme_stylebox_override("panel", st)
+	pill.position = Vector2(46, 0)
+	pill.z_index = 5
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
 	var lbl: Label = Label.new()
-	lbl.text = "EQUIPPED"
-	lbl.add_theme_color_override("font_color", Color.GREEN)
-	lbl.position = Vector2(30, -5)
-	lbl.z_index = 5
-	parent.add_child(lbl)
+	lbl.text = "IN HAND"
+	lbl.add_theme_font_size_override("font_size", 11)
+	lbl.add_theme_color_override("font_color", Color.WHITE)
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.add_child(lbl)
+	parent.add_child(pill)
 
 
 func _on_fight_pressed() -> void:
@@ -101,16 +198,16 @@ func _update_deck_warnings(deck: Array[ActionData]) -> void:
 		warn_lbl.name = "DeckWarningLabel"
 		warn_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		warn_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		warn_lbl.add_theme_font_size_override("font_size", 16)
+		warn_lbl.add_theme_font_size_override("font_size", 15)
 		warn_lbl.add_theme_color_override("font_color", Color(1.0, 0.78, 0.3))
 		warn_lbl.add_theme_color_override("font_outline_color", Color.BLACK)
 		warn_lbl.add_theme_constant_override("outline_size", 2)
-		warn_lbl.anchor_left = 0.2
-		warn_lbl.anchor_right = 0.8
+		warn_lbl.anchor_left = 0.18
+		warn_lbl.anchor_right = 0.82
 		warn_lbl.anchor_top = 0.0
 		warn_lbl.anchor_bottom = 0.0
-		warn_lbl.offset_top = 64.0
-		warn_lbl.offset_bottom = 112.0
+		warn_lbl.offset_top = 50.0
+		warn_lbl.offset_bottom = 96.0
 		add_child(warn_lbl)
 
 	var warnings: Array[String] = []

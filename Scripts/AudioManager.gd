@@ -23,9 +23,15 @@ var _vignette_tween: Tween = null
 
 @onready var music_player: OvaniPlayer = $MusicPlayer
 
-var pool_size: int = 10
+var pool_size: int = 12
 var sfx_players: Array[AudioStreamPlayer] = []
 var current_music_key: String = ""
+
+var _ambience_player: AudioStreamPlayer = null
+var _ambience_streams: Dictionary = {}
+var _muffle_filter: AudioEffectLowPassFilter = null
+var _muffle_tween: Tween = null
+var _was_paused: bool = false
 
 
 func _ready() -> void:
@@ -44,11 +50,99 @@ func _ready() -> void:
 	heartbeat_player.volume_db = 5.0
 	add_child(heartbeat_player)
 
+	_ambience_player = AudioStreamPlayer.new()
+	_ambience_player.bus = "SFX"
+	_ambience_player.volume_db = -24.0
+	add_child(_ambience_player)
+
+	if DisplayServer.get_name() != "headless":
+		_setup_pause_lowpass_filter()
+		_connect_combat_audio_hooks()
+
+
+func _process(_delta: float) -> void:
+	if _muffle_filter == null:
+		return
+	var now_paused: bool = get_tree().paused
+	if now_paused != _was_paused:
+		_was_paused = now_paused
+		set_pause_muffle(now_paused)
+
+
+func _setup_pause_lowpass_filter() -> void:
+	var bus_idx: int = AudioServer.get_bus_index("Music")
+	if bus_idx == -1:
+		bus_idx = 0
+	var lpf: AudioEffectLowPassFilter = AudioEffectLowPassFilter.new()
+	lpf.cutoff_hz = 20000.0
+	lpf.resonance = 0.5
+	AudioServer.add_bus_effect(bus_idx, lpf)
+	_muffle_filter = lpf
+
+
+func set_pause_muffle(paused: bool) -> void:
+	if _muffle_filter == null:
+		return
+	if _muffle_tween != null and _muffle_tween.is_valid():
+		_muffle_tween.kill()
+	var target_hz: float = 950.0 if paused else 20000.0
+	_muffle_tween = create_tween()
+	_muffle_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_muffle_tween.tween_property(_muffle_filter, "cutoff_hz", target_hz, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+func _connect_combat_audio_hooks() -> void:
+	if not GameManager.combat_callout.is_connected(_on_combat_callout_sfx):
+		GameManager.combat_callout.connect(_on_combat_callout_sfx)
+	if not GameManager.wall_crush_occurred.is_connected(_on_wall_crush_sfx):
+		GameManager.wall_crush_occurred.connect(_on_wall_crush_sfx)
+	if not GameManager.damage_dealt.is_connected(_on_damage_intensity_check):
+		GameManager.damage_dealt.connect(_on_damage_intensity_check)
+	if not GameManager.game_over.is_connected(_on_game_over_sfx):
+		GameManager.game_over.connect(_on_game_over_sfx)
+
+
+func _on_combat_callout_sfx(_target_id: int, text: String, _color: Color) -> void:
+	var upper: String = text.to_upper()
+	if "PARR" in upper:
+		play_sfx("clash", 0.0, 1.48)
+		play_sfx("block", 0.0, 1.32)
+	elif "GUARD BREAK" in upper:
+		play_sfx("hit_heavy", 0.0, 1.18)
+		play_sfx("clash", 0.0, 0.78)
+
+
+func _on_wall_crush_sfx(_player_id: int, _damage_amount: int) -> void:
+	play_sfx("hit_heavy", 0.0, 0.68)
+	set_music_intensity(0.85, 1.0)
+
+
+func _on_damage_intensity_check(_target_id: int, amount: int, is_blocked: bool) -> void:
+	if is_blocked or amount <= 0:
+		return
+	if GameManager.p1_data == null or GameManager.p2_data == null:
+		return
+	var p1_ratio: float = float(GameManager.p1_data.current_hp) / float(maxi(1, GameManager.p1_data.max_hp))
+	var p2_ratio: float = float(GameManager.p2_data.current_hp) / float(maxi(1, GameManager.p2_data.max_hp))
+	var lowest: float = minf(p1_ratio, p2_ratio)
+	if lowest <= 0.35:
+		set_music_intensity(0.92, 1.0)
+	elif lowest <= 0.65:
+		set_music_intensity(0.55, 1.5)
+
+
+func _on_game_over_sfx(_winner_id: int) -> void:
+	play_sfx("hit_heavy", 0.0, 0.58)
+	stop_ambience()
+
 
 func play_music(key: String, fade_duration: float = 2.0) -> void:
 	if not sounds.has(key):
 		print("Music track not found: " + key)
 		return
+
+	if key == "menu_theme":
+		stop_ambience()
 
 	if current_music_key == key:
 		return
@@ -67,16 +161,91 @@ func set_music_intensity(target_val: float, fade_time: float = 2.0) -> void:
 func stop_music(fade_duration: float = 2.0) -> void:
 	if music_player:
 		music_player.StopSongsNow(fade_duration)
+	stop_ambience()
 	current_music_key = ""
 
 
 func play_location_music(env_name: String) -> void:
+	var env_key: String = env_name.to_lower()
 	var target_key: String = "battle_theme"
-	match env_name.to_lower():
+	match env_key:
 		"ring": target_key = "music_ring"
 		"dojo": target_key = "music_dojo"
 		"street": target_key = "music_street"
 	play_music(target_key, 2.0)
+	play_arena_ambience(env_key)
+
+
+func play_arena_ambience(env_key: String) -> void:
+	if DisplayServer.get_name() == "headless" or _ambience_player == null:
+		return
+	var norm_key: String = env_key if env_key in ["ring", "dojo", "street"] else "ring"
+	if not _ambience_streams.has(norm_key):
+		_ambience_streams[norm_key] = _build_ambience_wav(norm_key)
+	var stream: AudioStreamWAV = _ambience_streams[norm_key] as AudioStreamWAV
+	if stream == null:
+		return
+	if _ambience_player.stream != stream:
+		_ambience_player.stream = stream
+	if not _ambience_player.playing:
+		_ambience_player.play()
+
+
+func stop_ambience() -> void:
+	if _ambience_player != null and _ambience_player.playing:
+		_ambience_player.stop()
+
+
+func _build_ambience_wav(env_key: String) -> AudioStreamWAV:
+	var sample_rate: int = 11025
+	var seconds: int = 3
+	var total_samples: int = sample_rate * seconds
+	var data: PackedByteArray = PackedByteArray()
+	data.resize(total_samples * 2)
+
+	var lp_state: float = 0.0
+	var lp_alpha: float = 0.06 if env_key == "ring" else (0.035 if env_key == "dojo" else 0.09)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = hash(env_key)
+
+	for i: int in range(total_samples):
+		var t: float = float(i) / float(sample_rate)
+		var white: float = rng.randf_range(-1.0, 1.0)
+		lp_state += lp_alpha * (white - lp_state)
+		var sample: float = lp_state * 0.45
+
+		if env_key == "ring":
+			# Subtle rhythmic crowd swell
+			var swell: float = 0.8 + 0.2 * sin(TAU * t / float(seconds))
+			sample *= swell
+		elif env_key == "dojo":
+			# Soft wind breath + delicate pentatonic harmonic
+			var breath: float = 0.55 + 0.45 * sin(TAU * t / float(seconds))
+			var chime: float = sin(TAU * 440.0 * t) * 0.03 * maxf(0.0, sin(TAU * t / float(seconds)))
+			sample = sample * breath + chime
+		else:
+			# Street low-end urban hum
+			var hum: float = sin(TAU * 60.0 * t) * 0.08
+			sample = sample * 0.8 + hum
+
+		# Smooth loop crossfade at ends
+		var edge: int = mini(i, total_samples - 1 - i)
+		if edge < 400:
+			sample *= float(edge) / 400.0
+
+		var s16: int = clampi(int(sample * 32767.0), -32768, 32767)
+		data[i * 2] = s16 & 0xFF
+		data[i * 2 + 1] = (s16 >> 8) & 0xFF
+
+	var wav: AudioStreamWAV = AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = sample_rate
+	wav.stereo = false
+	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	wav.loop_begin = 0
+	wav.loop_end = total_samples
+	wav.data = data
+	return wav
 
 
 const AUTO_VARIANCE_KEYS: Array[String] = [
@@ -146,6 +315,7 @@ func set_danger_mode(active: bool) -> void:
 func reset_audio_state() -> void:
 	set_danger_mode(false)
 	set_music_intensity(0.0, 0.5)
+	stop_ambience()
 
 	if GlobalCinematics.has_method("set_danger_vignette"):
 		GlobalCinematics.set_danger_vignette(false)

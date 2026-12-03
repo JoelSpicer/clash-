@@ -2,7 +2,7 @@ extends Control
 
 const PRESETS_DIR: String = "res://Data/Presets/"
 const ARENA_OPTIONS: Array[String] = ["Random", "Ring", "Dojo", "Street"]
-const DIFFICULTY_LABELS: Array[String] = ["Very Easy", "Easy", "Medium", "Hard"]
+const DIFFICULTY_LABELS: Array[String] = ["Very Easy", "Easy", "Medium", "Hard", "Very Hard"]
 const CustomFighterStoreScript = preload("res://Scripts/Meta/CustomFighterStore.gd")
 
 @onready var p1_option: OptionButton = $MarginContainer/HBoxContainer/P1_Column/ClassOption

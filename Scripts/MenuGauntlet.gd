@@ -136,7 +136,12 @@ func _build_new_run_view() -> void:
 	diff_row.add_theme_constant_override("separation", 10)
 	_body_container.add_child(diff_row)
 
-	for pair: Array in [["EASY", GameManager.Difficulty.EASY], ["MEDIUM", GameManager.Difficulty.MEDIUM], ["HARD", GameManager.Difficulty.HARD]]:
+	for pair: Array in [
+		["EASY", GameManager.Difficulty.EASY],
+		["MEDIUM", GameManager.Difficulty.MEDIUM],
+		["HARD", GameManager.Difficulty.HARD],
+		["VERY HARD", GameManager.Difficulty.VERY_HARD],
+	]:
 		var db: Button = Button.new()
 		var dval: int = int(pair[1])
 		db.text = ("[%s]" % str(pair[0])) if _difficulty == dval else str(pair[0])

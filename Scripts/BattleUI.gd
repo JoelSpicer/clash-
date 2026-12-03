@@ -94,6 +94,7 @@ var _wall_pulse_tween: Tween = null
 var _trial_overlay: Control = null
 var _trial_result_shown: bool = false
 var _trial_briefing_shown: bool = false
+var _boss_phase2_triggered: bool = false
 
 #endregion
 
@@ -178,6 +179,7 @@ func _ready() -> void:
 
 	await get_tree().process_frame
 	setup_toggles()
+	_build_hotkey_legend()
 	_effects_ctrl.call("update_background")
 
 	await get_tree().process_frame
@@ -395,6 +397,24 @@ func _build_and_apply_hover_preview(card: ActionData, effective_cost: int, ctx: 
 		parts.append(mom_str)
 
 	var badges: Array[String] = []
+	var opp_char: CharacterData = GameManager.p2_data if pid == 1 else GameManager.p1_data
+	var my_opening: int = GameManager.state.p1_opening_stat if pid == 1 else GameManager.state.p2_opening_stat
+	if sim_card.damage > 0 and opp_char != null and opp_char.current_hp > 0:
+		var dmg_mod_check: int = 0
+		for mod_c: BaseModifierData in CombatRulesScript.get_all_modifiers_for(pid):
+			dmg_mod_check += mod_c.damage_modifier
+		var bide_c: int = actor.patient_bide_stacks if actor.patient_bide_stacks > 0 else (1 if actor.patient_buff_active else 0)
+		var est_total: int = maxi(0, sim_card.damage + dmg_mod_check + bide_c) * hits
+		if est_total >= opp_char.current_hp:
+			badges.append("[color=#ff4444][b]☠ LETHAL[/b][/color]")
+	if sim_card.guard_break:
+		badges.append("[color=#ffaa33]⚔ GUARD BREAK[/color]")
+	if sim_card.counter_value > 0 and my_opening > 0:
+		badges.append("[color=#66ffcc]⚡ COUNTER READY[/color]")
+	if sim_card.is_parry:
+		badges.append("[color=#66ccff]🛡 PARRY[/color]")
+	if sim_card.type == ActionData.Type.OFFENCE and opp_char != null and opp_char.current_sp == 0:
+		badges.append("[color=#ffd966]OPP 0 SP[/color]")
 	if opp_val > 0 and not is_special:
 		badges.append("[color=#ffe066]OPPORTUNITY -%d SP / +%d MOM[/color]" % [opp_val, opp_val])
 	if tech_idx == 1:
@@ -410,6 +430,28 @@ func _build_and_apply_hover_preview(card: ActionData, effective_cost: int, ctx: 
 	if not badges.is_empty():
 		header += "\n" + "  ·  ".join(badges)
 	return header
+
+
+func _build_hotkey_legend() -> void:
+	if DisplayServer.get_name() == "headless" or get_node_or_null("HotkeyLegend") != null:
+		return
+	var lbl: Label = Label.new()
+	lbl.name = "HotkeyLegend"
+	lbl.text = "[1-9] Play   ·   [Tab] Off/Def   ·   [I] Inspect   ·   [L] Log"
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl.anchor_left = 0.0
+	lbl.anchor_right = 0.0
+	lbl.anchor_top = 1.0
+	lbl.anchor_bottom = 1.0
+	lbl.offset_left = 14.0
+	lbl.offset_top = -24.0
+	lbl.offset_right = 520.0
+	lbl.offset_bottom = -4.0
+	lbl.add_theme_font_size_override("font_size", 11)
+	lbl.add_theme_color_override("font_color", Color(0.72, 0.72, 0.72, 0.78))
+	lbl.add_theme_color_override("font_outline_color", Color.BLACK)
+	lbl.add_theme_constant_override("outline_size", 2)
+	add_child(lbl)
 
 
 func _show_momentum_preview(target_slot: int, is_warning: bool) -> void:
@@ -477,6 +519,7 @@ func _check_opener_scout(player_id: int) -> void:
 #region HUD & Momentum Track
 
 func initialize_hud(p1_data: CharacterData, p2_data: CharacterData) -> void:
+	_boss_phase2_triggered = false
 	p1_hud.call("setup", p1_data)
 	p2_hud.call("setup", p2_data)
 	p1_hud.call("configure_visuals", false)
@@ -715,9 +758,26 @@ func _on_damage_dealt(target_id: int, amount: int, is_blocked: bool) -> void:
 		if amount >= 5:
 			AudioManager.play_combo_hit_sfx("hit_heavy", hit_idx)
 			apply_camera_impact(0.15, 20.0)
+			if _effects_ctrl:
+				_effects_ctrl.call("play_speed_lines", 0.36, 0.42)
 		else:
 			AudioManager.play_combo_hit_sfx("hit_light", hit_idx)
 			apply_camera_impact(0.05, 5.0)
+
+		if target_id == 2 and not _boss_phase2_triggered and GameManager.p2_data != null:
+			var boss: CharacterData = GameManager.p2_data
+			var has_boss_mod: bool = false
+			for eq: EquipmentData in boss.equipment:
+				if eq is BossModifierData:
+					has_boss_mod = true
+					break
+			if has_boss_mod and boss.current_hp > 0 and boss.current_hp * 2 <= boss.max_hp:
+				_boss_phase2_triggered = true
+				if _effects_ctrl:
+					_effects_ctrl.call("show_bark", 2, "Enough warm-up... PHASE II!")
+					_effects_ctrl.call("show_clash_outcome_banner", "BOSS PHASE II", boss.character_name.to_upper() + " SHIFTS STANCE!", Color.WHITE)
+					_effects_ctrl.call("play_speed_lines", 0.45, 0.42)
+				AudioManager.play_sfx("clash", 0.05)
 
 		if target_id == 1:
 			p1_hud.call("play_hit_animation")

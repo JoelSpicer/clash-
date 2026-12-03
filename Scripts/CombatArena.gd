@@ -106,6 +106,7 @@ func _ready() -> void:
 		GameManager.Difficulty.EASY: diff_suffix = " (E)"
 		GameManager.Difficulty.MEDIUM: diff_suffix = " (M)"
 		GameManager.Difficulty.HARD: diff_suffix = " (H)"
+		GameManager.Difficulty.VERY_HARD: diff_suffix = " (VH)"
 
 	if not is_player_1_human:
 		var p1_hud: Node = battle_ui.get("p1_hud") as Node

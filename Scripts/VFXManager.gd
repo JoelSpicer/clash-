@@ -8,6 +8,8 @@ func _ready() -> void:
 	GameManager.healing_received.connect(_on_healing_received)
 	GameManager.wall_crush_occurred.connect(_on_wall_crush)
 	GameManager.status_applied.connect(_on_status_applied)
+	if not GameManager.combat_callout.is_connected(_on_combat_callout_vfx):
+		GameManager.combat_callout.connect(_on_combat_callout_vfx)
 
 	print("VFX Manager Initialized")
 	if DisplayServer.get_name() != "headless":
@@ -233,6 +235,102 @@ func _on_damage_dealt(target_id: int, amount: int, is_blocked: bool) -> void:
 		_spawn_vfx(_create_block_particles(), pos)
 	elif amount > 0:
 		_spawn_vfx(_create_hit_particles(), pos)
+		if amount >= 3:
+			_spawn_vfx(_create_spark_burst(), pos)
+
+
+func _on_combat_callout_vfx(target_id: int, text: String, _color: Color) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var upper: String = text.to_upper()
+	var pos: Vector2 = _get_target_pos(target_id)
+	if "PARR" in upper:
+		_spawn_vfx(_create_parry_ring(), pos)
+	elif "GUARD BREAK" in upper:
+		_spawn_vfx(_create_guard_break_shards(), pos)
+	elif "COUNTER" in upper:
+		_spawn_vfx(_create_spark_burst(), pos)
+
+
+func _create_spark_burst() -> GPUParticles2D:
+	var p: GPUParticles2D = GPUParticles2D.new()
+	p.amount = 24
+	p.lifetime = 0.38
+	p.one_shot = true
+	p.explosiveness = 1.0
+	var img: Image = Image.create(12, 3, false, Image.FORMAT_RGBA8)
+	img.fill(Color.WHITE)
+	p.texture = ImageTexture.create_from_image(img)
+	var mat: ParticleProcessMaterial = ParticleProcessMaterial.new()
+	mat.spread = 180.0
+	mat.initial_velocity_min = 420.0
+	mat.initial_velocity_max = 760.0
+	mat.gravity = Vector3(0, 220, 0)
+	mat.scale_min = 0.8
+	mat.scale_max = 1.6
+	mat.particle_flag_align_y = true
+	var grad: Gradient = Gradient.new()
+	grad.set_color(0, Color(1.0, 0.96, 0.72, 1.0))
+	grad.set_color(1, Color(1.0, 0.45, 0.1, 0.0))
+	var grad_tex: GradientTexture1D = GradientTexture1D.new()
+	grad_tex.gradient = grad
+	mat.color_ramp = grad_tex
+	p.process_material = mat
+	return p
+
+
+func _create_parry_ring() -> GPUParticles2D:
+	var p: GPUParticles2D = GPUParticles2D.new()
+	p.amount = 1
+	p.lifetime = 0.35
+	p.one_shot = true
+	var tex: GradientTexture2D = GradientTexture2D.new()
+	tex.width = 160
+	tex.height = 160
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	var grad: Gradient = Gradient.new()
+	grad.remove_point(0)
+	grad.add_point(0.58, Color(1, 1, 1, 0))
+	grad.add_point(0.70, Color(0.85, 0.98, 1.0, 1.0))
+	grad.add_point(0.78, Color(1, 1, 1, 0))
+	tex.gradient = grad
+	p.texture = tex
+	var mat: ParticleProcessMaterial = ParticleProcessMaterial.new()
+	mat.gravity = Vector3.ZERO
+	var curve: Curve = Curve.new()
+	curve.add_point(Vector2(0, 0.4))
+	curve.add_point(Vector2(1, 1.7))
+	var curve_tex: CurveTexture = CurveTexture.new()
+	curve_tex.curve = curve
+	mat.scale_curve = curve_tex
+	p.process_material = mat
+	return p
+
+
+func _create_guard_break_shards() -> GPUParticles2D:
+	var p: GPUParticles2D = GPUParticles2D.new()
+	p.amount = 22
+	p.lifetime = 0.55
+	p.one_shot = true
+	p.explosiveness = 1.0
+	var img: Image = Image.create(8, 8, false, Image.FORMAT_RGBA8)
+	img.fill(Color.WHITE)
+	p.texture = ImageTexture.create_from_image(img)
+	var mat: ParticleProcessMaterial = ParticleProcessMaterial.new()
+	mat.spread = 180.0
+	mat.initial_velocity_min = 260.0
+	mat.initial_velocity_max = 560.0
+	mat.gravity = Vector3(0, 1100, 0)
+	mat.angular_velocity_min = -420.0
+	mat.angular_velocity_max = 420.0
+	var grad: Gradient = Gradient.new()
+	grad.set_color(0, Color(0.45, 0.85, 1.0, 1.0))
+	grad.set_color(1, Color(1.0, 0.85, 0.3, 0.0))
+	var grad_tex: GradientTexture1D = GradientTexture1D.new()
+	grad_tex.gradient = grad
+	mat.color_ramp = grad_tex
+	p.process_material = mat
+	return p
 
 
 func _on_healing_received(target_id: int, _amount: int) -> void:

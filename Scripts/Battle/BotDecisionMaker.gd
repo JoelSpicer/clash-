@@ -97,14 +97,23 @@ static func choose_action(
 
 	var is_very_easy: bool = (GameManager.ai_difficulty == GameManager.Difficulty.VERY_EASY)
 	var is_hard: bool = (GameManager.ai_difficulty == GameManager.Difficulty.HARD)
+	var is_very_hard: bool = (GameManager.ai_difficulty == GameManager.Difficulty.VERY_HARD)
 	var noise_range: float = 2.0
 	match GameManager.ai_difficulty:
 		GameManager.Difficulty.VERY_EASY: noise_range = 8.0
 		GameManager.Difficulty.EASY: noise_range = 80.0
 		GameManager.Difficulty.MEDIUM: noise_range = 45.0
 		GameManager.Difficulty.HARD: noise_range = 2.0
+		GameManager.Difficulty.VERY_HARD: noise_range = 0.0
 
 	var attacker_id: int = GameManager.get_attacker()
+	var is_boss_phase2: bool = (_is_boss_character(character) and character.current_hp > 0 and character.current_hp * 2 <= character.max_hp)
+	var cur_mom: int = GameManager.state.momentum
+	var own_wall: int = GameManager.TOTAL_MOMENTUM_SLOTS if my_id == 1 else 1
+	var opp_wall: int = 1 if my_id == 1 else GameManager.TOTAL_MOMENTUM_SLOTS
+	var self_pinned: bool = (cur_mom > 0 and ((my_id == 1 and cur_mom >= own_wall) or (my_id == 2 and cur_mom <= own_wall)))
+	var opp_near_wall: bool = (cur_mom > 0 and abs(cur_mom - opp_wall) <= 2)
+	var opp_super_ready: bool = _is_opponent_super_ready(my_id, opponent, cur_mom, opp_wall)
 	var scored: Array[Dictionary] = []
 
 	for cand: Dictionary in candidates:
@@ -115,7 +124,7 @@ static func choose_action(
 			score -= 35.0
 		if GameManager.ai_difficulty == GameManager.Difficulty.EASY and score >= brain.kill_shot_bonus * 0.5:
 			score -= brain.kill_shot_bonus
-		if is_hard:
+		if is_hard or is_very_hard:
 			if sim_card.type == ActionData.Type.OFFENCE:
 				if opponent.current_sp == 0 and sim_card.damage >= 2:
 					score += 20.0
@@ -131,7 +140,23 @@ static func choose_action(
 						score += 12.0
 					if sim_card.block_value >= 1 and sim_card.cost == 0:
 						score += 10.0
-		score += randf_range(-noise_range, noise_range)
+
+		if is_very_hard:
+			score += _score_very_hard_tactics(
+				sim_card, character, opponent, my_id, attacker_id,
+				self_pinned, opp_near_wall, opp_super_ready, my_opening
+			)
+
+		if is_boss_phase2:
+			if sim_card.is_super:
+				score += 28.0
+			elif sim_card.type == ActionData.Type.OFFENCE and (sim_card.guard_break or sim_card.damage >= 3):
+				score += 14.0
+			elif sim_card.is_parry or sim_card.counter_value > 0:
+				score += 12.0
+
+		if noise_range > 0.0:
+			score += randf_range(-noise_range, noise_range)
 		scored.append({ "card": cand["card"], "extra": cand["extra"], "score": score })
 
 	if is_very_easy:
@@ -144,6 +169,119 @@ static func choose_action(
 		return { "card": scored[sub_idx]["card"], "extra": scored[sub_idx]["extra"] }
 
 	return { "card": scored[0]["card"], "extra": scored[0]["extra"] }
+
+
+static func _is_boss_character(c: CharacterData) -> bool:
+	if c == null:
+		return false
+	for eq: EquipmentData in c.equipment:
+		if eq is BossModifierData:
+			return true
+	return false
+
+
+static func _is_opponent_super_ready(my_id: int, opponent: CharacterData, cur_mom: int, opp_wall: int) -> bool:
+	if opponent == null:
+		return false
+	var opp_id: int = 2 if my_id == 1 else 1
+	if GameManager.is_super_disabled(opp_id):
+		return false
+	var opp_has_super: bool = false
+	var min_super_cost: int = 99
+	for c: ActionData in opponent.deck:
+		if c != null and c.is_super:
+			opp_has_super = true
+			min_super_cost = mini(min_super_cost, c.cost)
+	if not opp_has_super or opponent.current_sp < min_super_cost:
+		return false
+	var opp_super_wall: int = GameManager.TOTAL_MOMENTUM_SLOTS if opp_id == 1 else 1
+	if cur_mom == opp_super_wall:
+		return true
+	if cur_mom > 0 and abs(cur_mom - opp_wall) == 0:
+		return true
+	return false
+
+
+static func _score_very_hard_tactics(
+	card: ActionData,
+	me: CharacterData,
+	opp: CharacterData,
+	my_id: int,
+	attacker_id: int,
+	self_pinned: bool,
+	opp_near_wall: bool,
+	opp_super_ready: bool,
+	my_opening: int
+) -> float:
+	var bonus: float = 0.0
+	var bide_stacks: int = opp.patient_bide_stacks if opp != null else 0
+
+	if card.type == ActionData.Type.OFFENCE:
+		# Punish 0-SP opponent with heavy damage or Guard Break
+		if opp.current_sp == 0:
+			if card.damage >= 3:
+				bonus += 26.0
+			elif card.is_opener and card.damage >= 2:
+				bonus += 18.0
+			if card.tiring > 0:
+				bonus -= 10.0
+			if card.feint:
+				bonus -= 14.0
+
+		# Exploit Wall Danger when opponent is near their wall
+		if opp_near_wall and card.momentum_gain > 0:
+			bonus += float(card.momentum_gain) * 12.0
+
+		# Respect Patient Bide: avoid feeding clean 0-dmg defences; value Guard Break / high damage
+		if bide_stacks > 0:
+			if card.guard_break:
+				bonus += 20.0 * float(bide_stacks)
+			elif card.damage == 0:
+				bonus -= 18.0
+
+		# Capitalize on Opening with Counter cards
+		if my_opening > 0 and card.counter_value > 0:
+			bonus += 22.0
+
+		# Respect Opponent Super threat: prefer high-damage interrupt / lethal / low-cost pressure
+		if opp_super_ready and card.damage >= opp.current_hp:
+			bonus += 45.0
+	else:
+		# Defending against an active attacker
+		if attacker_id != my_id and attacker_id != 0:
+			# Never self-crush on own wall!
+			if self_pinned and card.fall_back_value > 0:
+				bonus -= 65.0
+
+			# Respect Super-ready opponent: Dodge / Parry / high Block are huge
+			if opp_super_ready:
+				if card.dodge_value > 0:
+					bonus += 38.0
+				if card.is_parry:
+					bonus += 26.0
+				if card.block_value >= 3:
+					bonus += 20.0
+
+			# Respect Patient Bide stacks when defending
+			if bide_stacks > 0:
+				if card.dodge_value > 0 or card.is_parry:
+					bonus += 16.0 * float(bide_stacks)
+				elif card.block_value >= 2 + bide_stacks:
+					bonus += 14.0
+
+			# High SP opponent threat: hold Parry or strong Block
+			if opp.current_sp >= 3:
+				if card.is_parry:
+					bonus += 14.0
+				if card.block_value >= 3:
+					bonus += 10.0
+
+			# Own Patient Bide awareness: prioritize clean defence to stack Bide!
+			if me.has_bide_mechanic and me.patient_bide_stacks < 3:
+				if card.block_value >= 2 or card.dodge_value > 0 or card.is_parry:
+					bonus += 14.0
+
+	return bonus
 
 
 static func _is_noop_offence(card: ActionData) -> bool:

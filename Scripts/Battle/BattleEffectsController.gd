@@ -31,6 +31,28 @@ var _outcome_banner: PanelContainer = null
 var _outcome_headline: Label = null
 var _outcome_detail: Label = null
 var _outcome_tween: Tween = null
+var _speed_lines_node: Control = null
+var _speed_lines_tween: Tween = null
+
+
+class _SpeedLinesOverlay extends Control:
+	var line_alpha: float = 0.0
+
+	func _draw() -> void:
+		if line_alpha <= 0.01:
+			return
+		var sz: Vector2 = size
+		var center: Vector2 = sz * 0.5
+		var outer_r: float = sz.length() * 0.62
+		var inner_r: float = minf(sz.x, sz.y) * 0.34
+		var count: int = 36
+		var col: Color = Color(1.0, 1.0, 1.0, line_alpha)
+		for i: int in range(count):
+			var angle: float = (TAU * float(i) / float(count)) + (0.04 if i % 2 == 0 else -0.02)
+			var dir: Vector2 = Vector2(cos(angle), sin(angle))
+			var p_in: Vector2 = center + dir * (inner_r + float((i * 19) % 48))
+			var p_out: Vector2 = center + dir * outer_r
+			draw_line(p_in, p_out, col, 2.2 if i % 3 == 0 else 1.2)
 
 
 func setup(
@@ -72,6 +94,43 @@ func setup(
 		clash_layer.visible = false
 
 	_create_outcome_banner()
+	_create_speed_lines()
+
+
+func _create_speed_lines() -> void:
+	if host_layer == null or DisplayServer.get_name() == "headless":
+		return
+	var overlay: _SpeedLinesOverlay = _SpeedLinesOverlay.new()
+	overlay.name = "SpeedLinesOverlay"
+	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.z_index = 45
+	overlay.visible = false
+	host_layer.add_child(overlay)
+	_speed_lines_node = overlay
+
+
+func play_speed_lines(duration: float = 0.36, peak_alpha: float = 0.42) -> void:
+	if _speed_lines_node == null or DisplayServer.get_name() == "headless":
+		return
+	var ov: _SpeedLinesOverlay = _speed_lines_node as _SpeedLinesOverlay
+	if ov == null:
+		return
+	if _speed_lines_tween != null and _speed_lines_tween.is_valid():
+		_speed_lines_tween.kill()
+	ov.visible = true
+	ov.line_alpha = clampf(peak_alpha, 0.05, 0.85)
+	ov.queue_redraw()
+	_speed_lines_tween = create_tween()
+	_speed_lines_tween.tween_method(func(a: float) -> void:
+		if is_instance_valid(ov):
+			ov.line_alpha = a
+			ov.queue_redraw()
+	, ov.line_alpha, 0.0, maxf(0.12, duration)).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	_speed_lines_tween.tween_callback(func() -> void:
+		if is_instance_valid(ov):
+			ov.visible = false
+	)
 
 
 func _create_outcome_banner() -> void:
@@ -358,6 +417,7 @@ func play_super_cutin(player_id: int, super_name: String, fighter: CharacterData
 	strip.position.x = vw if is_right else -vw
 	AudioManager.play_sfx("hit_heavy", 0.04)
 	apply_camera_impact(0.12, 18.0)
+	play_speed_lines(0.55, 0.55)
 
 	var tw: Tween = create_tween()
 	tw.tween_property(strip, "position:x", 0.0, 0.16).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
@@ -484,6 +544,8 @@ func play_clash_animation(p1_card: ActionData, p2_card: ActionData) -> void:
 		or (p2_card != null and (p2_card.is_super or p2_card.guard_break or p2_card.is_parry or p2_card.damage >= 3))
 	)
 	apply_camera_impact(0.14 if is_big_clash else 0.10, 36.0 if is_big_clash else 28.0)
+	if is_big_clash:
+		play_speed_lines(0.42, 0.46)
 	AudioManager.play_sfx("hit_heavy", 0.08)
 
 	# 3. White impact flash
@@ -513,6 +575,7 @@ func play_clash_animation(p1_card: ActionData, p2_card: ActionData) -> void:
 
 func play_wall_crush_shake(target_id: int) -> void:
 	apply_camera_impact(0.05, 15.0)
+	play_speed_lines(0.32, 0.38)
 	if not momentum_tracker:
 		return
 	if not _momentum_base_captured:

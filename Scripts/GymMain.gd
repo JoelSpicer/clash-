@@ -11,10 +11,15 @@ var player: CharacterData
 
 func _ready() -> void:
 	player = RunManager.player_run_data
+	_apply_dark_theme_polish()
 	_update_stats_display()
 
 	var heal_amt: int = _get_heal_amount()
-	btn_heal.text = "FIRST AID\n\nHeal %d HP\n(Immediate)" % heal_amt
+	var sponsor_note: String = ""
+	if RunManager.active_sponsor != null and RunManager.active_sponsor.gym_bonus_multiplier > 1.01:
+		sponsor_note = " (Sponsor Boosted!)"
+
+	btn_heal.text = "FIRST AID\n\nHeal +%d HP\n(Immediate)%s" % [heal_amt, "\n★ Sponsor" if sponsor_note != "" else ""]
 	btn_block.text = "IRON STANCE\n\nStart Next Fight\nwith +1 Block"
 	btn_debuff.text = "EXPLOIT WEAKNESS\n\nNext Enemy Starts\nwith -20% HP"
 
@@ -22,11 +27,51 @@ func _ready() -> void:
 	btn_block.pressed.connect(_on_block_pressed)
 	btn_debuff.pressed.connect(_on_debuff_pressed)
 
+	btn_heal.mouse_entered.connect(_preview_heal)
+	btn_heal.focus_entered.connect(_preview_heal)
+	btn_block.mouse_entered.connect(_preview_block)
+	btn_block.focus_entered.connect(_preview_block)
+	btn_debuff.mouse_entered.connect(_preview_debuff)
+	btn_debuff.focus_entered.connect(_preview_debuff)
+
+
+func _apply_dark_theme_polish() -> void:
+	var bg: ColorRect = get_node_or_null("Background") as ColorRect
+	if bg != null:
+		bg.color = Color(0.045, 0.045, 0.045, 1.0)
+	for b: Button in [btn_heal, btn_block, btn_debuff]:
+		if b != null:
+			b.custom_minimum_size = Vector2(230, 160)
+			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if flavor_text != null:
+		flavor_text.add_theme_color_override("font_color", Color(0.85, 0.85, 0.85))
+		flavor_text.add_theme_font_size_override("font_size", 16)
+
+
+func _preview_heal() -> void:
+	if player == null:
+		return
+	var heal_amt: int = _get_heal_amount()
+	var after_hp: int = mini(player.current_hp + heal_amt, player.max_hp)
+	flavor_text.text = "PREVIEW: HP %d/%d -> %d/%d (+%d HP)" % [
+		player.current_hp, player.max_hp, after_hp, player.max_hp, after_hp - player.current_hp
+	]
+
+
+func _preview_block() -> void:
+	flavor_text.text = "PREVIEW: Gain +1 Block at the start of your next bout to absorb early pressure."
+
+
+func _preview_debuff() -> void:
+	flavor_text.text = "PREVIEW: Your next opponent begins the match at 80% HP."
+
 
 func _update_stats_display() -> void:
 	if player == null:
 		return
-	stats_label.text = "CURRENT CONDITION\nHP: %d / %d   |   SP: %d / %d" % [
+	var sponsor_str: String = RunManager.active_sponsor.item_name if RunManager.active_sponsor != null else "Independent"
+	stats_label.text = "CURRENT CONDITION  ·  Sponsor: %s\nHP: %d / %d   ·   SP: %d / %d" % [
+		sponsor_str,
 		player.current_hp, player.max_hp,
 		player.current_sp, player.max_sp
 	]
@@ -63,7 +108,7 @@ func _finish_gym() -> void:
 	btn_block.disabled = true
 	btn_debuff.disabled = true
 
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(0.75).timeout
 	RunManager.advance_map()
 
 

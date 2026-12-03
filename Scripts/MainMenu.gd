@@ -24,7 +24,8 @@ func _ready() -> void:
 	quit_button.pressed.connect(_on_quit_pressed)
 	var btn_compendium: BaseButton = find_child("CompendiumButton") as BaseButton
 	if btn_compendium: btn_compendium.pressed.connect(_on_compendium_pressed)
-	
+	_setup_quick_resume_controls()
+
 	AudioManager.play_music("menu_theme")
 	
 	# 2. RUN TITLE ANIMATION
@@ -167,6 +168,78 @@ func _play_crash_intro() -> void:
 	
 	# C. REVEAL BUTTONS
 	tween.tween_property(buttons_container, "modulate:a", 1.0, 0.5)
+	tween.tween_callback(func() -> void:
+		if is_instance_valid(start_button):
+			start_button.grab_focus()
+	)
+
+
+func _setup_quick_resume_controls() -> void:
+	var vb: VBoxContainer = $VBoxContainer as VBoxContainer
+	if vb == null:
+		return
+
+	# 1. Check for saved Circuit run or active Iron Gauntlet run
+	var saves: Array[String] = RunSaveManager.get_save_files()
+	if not saves.is_empty():
+		var latest_file: String = saves[0]
+		var latest_ts: String = ""
+		var latest_label: String = latest_file.get_basename()
+		for sf: String in saves:
+			var sd: RunSaveData = RunSaveManager.load_run_data(sf)
+			if sd != null and sd.timestamp >= latest_ts:
+				latest_ts = sd.timestamp
+				latest_file = sf
+				latest_label = sd.run_name if sd.run_name != "" else sf.get_basename()
+
+		var resume_btn: Button = Button.new()
+		resume_btn.name = "QuickResumeBtn"
+		resume_btn.text = "RESUME CIRCUIT: " + latest_label.to_upper()
+		var cap_file: String = latest_file
+		resume_btn.pressed.connect(func() -> void:
+			AudioManager.play_sfx("ui_confirm")
+			RunManager.load_run(cap_file)
+		)
+		vb.add_child(resume_btn)
+		vb.move_child(resume_btn, start_button.get_index() + 1)
+	else:
+		var gstore: Dictionary = GauntletStore.load_store()
+		var grun: Dictionary = gstore.get("active_run", {})
+		if not grun.is_empty():
+			var bout_num: int = int(grun.get("streak", 0)) + 1
+			var resume_g: Button = Button.new()
+			resume_g.name = "QuickResumeBtn"
+			resume_g.text = "RESUME IRON GAUNTLET (BOUT %d)" % bout_num
+			resume_g.pressed.connect(func() -> void:
+				AudioManager.play_sfx("ui_confirm")
+				RunManager.return_to_carousel_slide = 3
+				SceneLoader.change_scene("res://Scenes/CarouselHub.tscn")
+			)
+			vb.add_child(resume_g)
+			vb.move_child(resume_g, start_button.get_index() + 1)
+
+	# 2. Compact Daily Challenge pill at bottom-right
+	var dstore: Dictionary = DailyChallengeStore.load_store()
+	var dcfg: Dictionary = DailyChallengeStore.get_daily_config()
+	var date_key: String = str(dcfg.get("date", ""))
+	var cleared_today: bool = date_key in (dstore.get("completed_dates", []) as Array)
+	var daily_btn: Button = Button.new()
+	daily_btn.name = "DailyQuickBtn"
+	daily_btn.text = "DAILY CHALLENGE: %s" % ("CLEARED ✓" if cleared_today else "OPEN (+%dT)" % DailyChallengeStore.FIRST_CLEAR_TOKENS)
+	daily_btn.anchor_left = 1.0
+	daily_btn.anchor_right = 1.0
+	daily_btn.anchor_top = 1.0
+	daily_btn.anchor_bottom = 1.0
+	daily_btn.offset_left = -280.0
+	daily_btn.offset_top = -52.0
+	daily_btn.offset_right = -18.0
+	daily_btn.offset_bottom = -16.0
+	daily_btn.pressed.connect(func() -> void:
+		AudioManager.play_sfx("ui_click")
+		RunManager.return_to_carousel_slide = 4
+		SceneLoader.change_scene("res://Scenes/CarouselHub.tscn")
+	)
+	add_child(daily_btn)
 
 # --- NEW: EXPLOSIVE FLASH EFFECT ---
 func _trigger_camera_flash() -> void:

@@ -231,6 +231,7 @@ func _run_difficulty_ladder_suite(games_per_pair: int) -> Dictionary:
 		{ "label": "VERY_EASY_vs_MEDIUM", "a": GameManager.Difficulty.VERY_EASY, "b": GameManager.Difficulty.MEDIUM },
 		{ "label": "EASY_vs_HARD", "a": GameManager.Difficulty.EASY, "b": GameManager.Difficulty.HARD },
 		{ "label": "MEDIUM_vs_HARD", "a": GameManager.Difficulty.MEDIUM, "b": GameManager.Difficulty.HARD },
+		{ "label": "HARD_vs_VERY_HARD", "a": GameManager.Difficulty.HARD, "b": GameManager.Difficulty.VERY_HARD },
 	]
 	var out: Dictionary = {}
 	for pair: Dictionary in pairs:
