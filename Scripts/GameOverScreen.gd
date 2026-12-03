@@ -1,5 +1,7 @@
 extends Control
 
+@onready var main_panel: Panel = $Panel
+@onready var main_margin: MarginContainer = $Panel/MarginContainer
 @onready var title_label: Label = $Panel/MarginContainer/VBoxContainer/TitleLabel
 @onready var winner_label: Label = $Panel/MarginContainer/VBoxContainer/WinnerLabel
 @onready var main_btn: Button = $Panel/MarginContainer/VBoxContainer/RematchButton
@@ -19,6 +21,16 @@ var summary_label: RichTextLabel = null
 
 
 func _ready() -> void:
+	if main_panel:
+		main_panel.clip_contents = true
+	if main_margin:
+		main_margin.add_theme_constant_override("margin_left", 18)
+		main_margin.add_theme_constant_override("margin_right", 18)
+		main_margin.add_theme_constant_override("margin_top", 16)
+		main_margin.add_theme_constant_override("margin_bottom", 16)
+		if not main_margin.minimum_size_changed.is_connected(_fit_panel_to_content):
+			main_margin.minimum_size_changed.connect(_fit_panel_to_content)
+
 	if not main_btn.pressed.is_connected(_on_main_action):
 		main_btn.pressed.connect(_on_main_action)
 
@@ -30,17 +42,28 @@ func _ready() -> void:
 		if not view_btn.pressed.is_connected(_on_view_pressed):
 			view_btn.pressed.connect(_on_view_pressed)
 		var btn_parent: Node = view_btn.get_parent()
-		if btn_parent and btn_parent.get_node_or_null("FightTapeBtn") == null:
+		if btn_parent and btn_parent.get_node_or_null("UtilityRow") == null:
+			var util_row: HBoxContainer = HBoxContainer.new()
+			util_row.name = "UtilityRow"
+			util_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			util_row.add_theme_constant_override("separation", 8)
+			var view_idx: int = view_btn.get_index()
+			btn_parent.add_child(util_row)
+			btn_parent.move_child(util_row, view_idx)
+			view_btn.reparent(util_row)
+			view_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
 			var tape_btn: Button = Button.new()
 			tape_btn.name = "FightTapeBtn"
 			tape_btn.text = "FIGHT TAPE"
 			tape_btn.custom_minimum_size = view_btn.custom_minimum_size
+			tape_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			tape_btn.pressed.connect(_on_fight_tape_pressed)
-			btn_parent.add_child(tape_btn)
-			btn_parent.move_child(tape_btn, view_btn.get_index() + 1)
+			util_row.add_child(tape_btn)
 
 	_build_summary_panel()
 	_build_log_window()
+	call_deferred("_fit_panel_to_content")
 
 
 func _on_fight_tape_pressed() -> void:
@@ -90,6 +113,19 @@ func setup(data: CharacterData, log_text: String = "") -> void:
 		_setup_quick_match_mode()
 
 	_populate_summary_panel()
+	call_deferred("_fit_panel_to_content")
+
+
+func _fit_panel_to_content() -> void:
+	if main_panel == null or main_margin == null:
+		return
+	var min_sz: Vector2 = main_margin.get_combined_minimum_size()
+	var target_w: float = clampf(maxf(540.0, min_sz.x + 16.0), 540.0, 760.0)
+	var target_h: float = clampf(maxf(320.0, min_sz.y + 16.0), 320.0, 590.0)
+	main_panel.offset_left = -target_w * 0.5
+	main_panel.offset_right = target_w * 0.5
+	main_panel.offset_top = -target_h * 0.5
+	main_panel.offset_bottom = target_h * 0.5
 
 
 func _build_summary_panel() -> void:
