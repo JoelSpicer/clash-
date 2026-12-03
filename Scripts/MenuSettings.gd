@@ -51,6 +51,64 @@ func _ready() -> void:
 	if reset_trials_btn:
 		reset_trials_btn.pressed.connect(_on_reset_trials_pressed)
 
+	_setup_combat_speed_and_dev_drawer()
+
+
+var _speed_btn: Button = null
+var _dev_toggle_btn: Button = null
+var _dev_expanded: bool = false
+
+
+func _setup_combat_speed_and_dev_drawer() -> void:
+	var vb: VBoxContainer = get_node_or_null("CenterContainer/VBoxContainer") as VBoxContainer
+	if vb == null:
+		return
+
+	_speed_btn = Button.new()
+	_speed_btn.name = "CombatSpeedBtn"
+	_speed_btn.text = "COMBAT SPEED: %.1f×" % SettingsManager.get_combat_speed()
+	_speed_btn.pressed.connect(_on_cycle_combat_speed)
+	vb.add_child(_speed_btn)
+	if fullscreen_toggle != null:
+		vb.move_child(_speed_btn, fullscreen_toggle.get_index() + 1)
+
+	_dev_toggle_btn = Button.new()
+	_dev_toggle_btn.name = "DevToolsToggleBtn"
+	_dev_toggle_btn.text = "DEVELOPER TOOLS ▸"
+	_dev_toggle_btn.pressed.connect(_on_toggle_dev_tools)
+	vb.add_child(_dev_toggle_btn)
+	if token_label != null:
+		vb.move_child(_dev_toggle_btn, token_label.get_index())
+
+	_apply_dev_visibility()
+
+
+func _on_cycle_combat_speed() -> void:
+	var cur: float = SettingsManager.get_combat_speed()
+	var next_spd: float = 1.5 if cur < 1.25 else (2.0 if cur < 1.75 else 1.0)
+	SettingsManager.update_combat_speed(next_spd)
+	AudioManager.play_sfx("ui_click")
+	if _speed_btn:
+		_speed_btn.text = "COMBAT SPEED: %.1f×" % next_spd
+
+
+func _on_toggle_dev_tools() -> void:
+	_dev_expanded = not _dev_expanded
+	AudioManager.play_sfx("ui_click")
+	_apply_dev_visibility()
+
+
+func _apply_dev_visibility() -> void:
+	if _dev_toggle_btn:
+		_dev_toggle_btn.text = "DEVELOPER TOOLS ▾" if _dev_expanded else "DEVELOPER TOOLS ▸"
+	var dev_nodes: Array[Control] = [
+		token_label, reset_tokens_btn, add_tokens_btn, minus_tokens_btn,
+		wipe_save_btn, reset_tutorials_btn, reset_trials_btn
+	]
+	for n: Control in dev_nodes:
+		if n != null:
+			n.visible = _dev_expanded
+
 
 func _setup_audio_slider(slider: HSlider, bus_name: String) -> void:
 	slider.min_value = 0.0

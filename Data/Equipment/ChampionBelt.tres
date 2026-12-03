@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="EquipmentData" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/EquipmentData.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+item_name = "Champion's Belt"
+description = "+1 Max HP, +1 Starting Momentum, and +1 Heal on Win."
+bonus_max_hp = 1
+momentum_start_bonus = 1
+heal_on_win = 1

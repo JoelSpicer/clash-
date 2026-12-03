@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="EquipmentData" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/EquipmentData.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+item_name = "Tactical Visor"
+description = "Scouts Enemy Opener at Clash 1 and grants +1 Starting Opportunity."
+starting_opportunity = 1
+reveal_enemy_opener = true

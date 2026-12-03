@@ -334,7 +334,7 @@ func play_match_intro_banner(env_name: String) -> void:
 	band.modulate.a = 0.0
 	band.scale = Vector2(1.0, 0.2)
 	band.pivot_offset = Vector2(get_viewport().get_visible_rect().size.x * 0.5, 54.0)
-	AudioManager.play_sfx("clash", 0.05)
+	AudioManager.play_sfx("game_start")
 
 	var tw: Tween = create_tween()
 	tw.set_parallel(true)
@@ -518,22 +518,25 @@ func play_clash_animation(p1_card: ActionData, p2_card: ActionData) -> void:
 	left_card_display.scale = Vector2.ONE
 	right_card_display.scale = Vector2.ONE
 
+	var spd: float = SettingsManager.get_combat_speed() if SettingsManager != null else 1.0
+	var dt_scale: float = 1.0 / maxf(1.0, spd)
+
 	# 0. Anticipation wind-up peek & pull-back tension
 	var windup_tween: Tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	windup_tween.tween_property(left_card_display, "position:x", center.x - card_size.x - 110.0, 0.11)
-	windup_tween.tween_property(right_card_display, "position:x", center.x + 110.0, 0.11)
-	windup_tween.tween_property(left_card_display, "scale", Vector2(1.04, 1.04), 0.11)
-	windup_tween.tween_property(right_card_display, "scale", Vector2(1.04, 1.04), 0.11)
+	windup_tween.tween_property(left_card_display, "position:x", center.x - card_size.x - 110.0, 0.11 * dt_scale)
+	windup_tween.tween_property(right_card_display, "position:x", center.x + 110.0, 0.11 * dt_scale)
+	windup_tween.tween_property(left_card_display, "scale", Vector2(1.04, 1.04), 0.11 * dt_scale)
+	windup_tween.tween_property(right_card_display, "scale", Vector2(1.04, 1.04), 0.11 * dt_scale)
 	await windup_tween.finished
 	if not is_inside_tree():
 		return
 
 	# 1. Smash inward
 	var tween: Tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
-	tween.tween_property(left_card_display, "position:x", center.x - (card_size.x / 2.0), 0.18)
-	tween.tween_property(right_card_display, "position:x", center.x - (card_size.x / 2.0), 0.18)
-	tween.tween_property(left_card_display, "scale", Vector2.ONE, 0.18)
-	tween.tween_property(right_card_display, "scale", Vector2.ONE, 0.18)
+	tween.tween_property(left_card_display, "position:x", center.x - (card_size.x / 2.0), 0.18 * dt_scale)
+	tween.tween_property(right_card_display, "position:x", center.x - (card_size.x / 2.0), 0.18 * dt_scale)
+	tween.tween_property(left_card_display, "scale", Vector2.ONE, 0.18 * dt_scale)
+	tween.tween_property(right_card_display, "scale", Vector2.ONE, 0.18 * dt_scale)
 	await tween.finished
 	if not is_inside_tree():
 		return
@@ -545,7 +548,7 @@ func play_clash_animation(p1_card: ActionData, p2_card: ActionData) -> void:
 	)
 	apply_camera_impact(0.14 if is_big_clash else 0.10, 36.0 if is_big_clash else 28.0)
 	if is_big_clash:
-		play_speed_lines(0.42, 0.46)
+		play_speed_lines(0.42 * dt_scale, 0.46)
 	AudioManager.play_sfx("hit_heavy", 0.08)
 
 	# 3. White impact flash
@@ -556,16 +559,16 @@ func play_clash_animation(p1_card: ActionData, p2_card: ActionData) -> void:
 	clash_layer.add_child(flash)
 
 	var f_tween: Tween = create_tween()
-	f_tween.tween_property(flash, "modulate:a", 0.0, 0.35)
+	f_tween.tween_property(flash, "modulate:a", 0.0, 0.35 * dt_scale)
 	f_tween.tween_callback(flash.queue_free)
 
 	# 4. Recoil bounce
 	var bounce_tween: Tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	bounce_tween.tween_property(left_card_display, "position:x", center.x - card_size.x - 20.0, 0.28)
-	bounce_tween.tween_property(right_card_display, "position:x", center.x + 20.0, 0.28)
+	bounce_tween.tween_property(left_card_display, "position:x", center.x - card_size.x - 20.0, 0.28 * dt_scale)
+	bounce_tween.tween_property(right_card_display, "position:x", center.x + 20.0, 0.28 * dt_scale)
 
-	HitStopManager.stop_frame(0.24 if is_big_clash else 0.18)
-	await get_tree().create_timer(1.2).timeout
+	HitStopManager.stop_frame((0.24 if is_big_clash else 0.18) * dt_scale)
+	await get_tree().create_timer(1.2 * dt_scale).timeout
 	if not is_inside_tree():
 		return
 

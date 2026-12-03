@@ -49,7 +49,18 @@ func _ready() -> void:
 func setup(character: CharacterData) -> void:
 	_cached_character = character
 	var class_string: String = ClassFactory.class_enum_to_string(character.class_type)
-	name_label.text = character.character_name + " (" + class_string + ")"
+	var is_boss: bool = false
+	for eq: EquipmentData in character.equipment:
+		if eq is BossModifierData:
+			is_boss = true
+			break
+
+	if is_boss:
+		name_label.text = "☠ BOSS: " + character.character_name + " (" + class_string + ")"
+		name_label.add_theme_color_override("font_color", Color(1.0, 0.84, 0.35))
+	else:
+		name_label.text = character.character_name + " (" + class_string + ")"
+		name_label.remove_theme_color_override("font_color")
 
 	hp_bar.max_value = character.max_hp
 	hp_bar.value = character.current_hp
@@ -67,6 +78,7 @@ func setup(character: CharacterData) -> void:
 
 	if portrait and character.portrait:
 		portrait.texture = character.portrait
+		portrait.self_modulate = Color(1.18, 0.72, 0.72, 1.0) if is_boss else Color.WHITE
 
 
 func configure_visuals(is_player_2: bool) -> void:
@@ -355,24 +367,36 @@ func _update_status_icons(character: CharacterData, opportunity: int, opening: i
 
 
 func _add_icon(icon_name: String, tooltip: String, tint: Color) -> void:
-	var icon: TextureRect = TextureRect.new()
 	var path: String = "res://Art/Icons/icon_" + icon_name + ".png"
 	if ResourceLoader.exists(path):
+		var icon: TextureRect = TextureRect.new()
 		icon.texture = load(path) as Texture2D
-	else:
-		var placeholder: GradientTexture2D = GradientTexture2D.new()
-		placeholder.width = 24
-		placeholder.height = 24
-		placeholder.fill_from = Vector2(0, 0)
-		placeholder.fill_to = Vector2(1, 1)
-		icon.texture = placeholder
-		icon.modulate = tint
+		icon.custom_minimum_size = Vector2(24, 24)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.tooltip_text = tooltip
+		status_container.add_child(icon)
+		return
 
-	icon.custom_minimum_size = Vector2(24, 24)
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.tooltip_text = tooltip
-	status_container.add_child(icon)
+	var pill: PanelContainer = PanelContainer.new()
+	pill.custom_minimum_size = Vector2(26, 24)
+	pill.tooltip_text = tooltip
+	var st: StyleBoxFlat = StyleBoxFlat.new()
+	st.bg_color = Color(0.08, 0.08, 0.08, 0.92)
+	st.border_color = tint
+	st.set_border_width_all(1)
+	st.set_corner_radius_all(4)
+	pill.add_theme_stylebox_override("panel", st)
+
+	var lbl: Label = Label.new()
+	var lower: String = icon_name.to_lower()
+	lbl.text = "🩸" if "injur" in lower else ("🔥" if "bide" in lower else ("⚡" if "opport" in lower else ("🎯" if "open" in lower else "✦")))
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_size_override("font_size", 14)
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.add_child(lbl)
+	status_container.add_child(pill)
 
 
 func _reset_portrait_tweens() -> void:

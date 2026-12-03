@@ -14,6 +14,9 @@ var settings_data: Dictionary = {
 		"fullscreen": false,
 		"brightness": 0.0,
 		"contrast": 1.0
+	},
+	"gameplay": {
+		"combat_speed": 1.0
 	}
 }
 
@@ -38,6 +41,7 @@ func load_settings() -> void:
 	settings_data.video.fullscreen = config.get_value("video", "fullscreen", false)
 	settings_data.video.brightness = config.get_value("video", "brightness", 0.0)
 	settings_data.video.contrast = config.get_value("video", "contrast", 1.0)
+	settings_data.gameplay.combat_speed = clampf(float(config.get_value("gameplay", "combat_speed", 1.0)), 1.0, 2.0)
 	
 	apply_all_settings()
 
@@ -50,6 +54,7 @@ func save_settings() -> void:
 	config.set_value("video", "fullscreen", settings_data.video.fullscreen)
 	config.set_value("video", "brightness", settings_data.video.brightness)
 	config.set_value("video", "contrast", settings_data.video.contrast)
+	config.set_value("gameplay", "combat_speed", settings_data.gameplay.combat_speed)
 	
 	config.save(SAVE_PATH)
 
@@ -98,6 +103,15 @@ func get_saved_volume(bus_name: String) -> float:
 
 func get_saved_visual(key: String, default_val: float) -> float:
 	return float(settings_data.video.get(key, default_val))
+
+
+func update_combat_speed(mult: float) -> void:
+	settings_data.gameplay.combat_speed = clampf(mult, 1.0, 2.0)
+	save_settings()
+
+
+func get_combat_speed() -> float:
+	return clampf(float(settings_data.gameplay.get("combat_speed", 1.0)), 1.0, 2.0)
 
 # --- INTERNAL HELPERS ---
 

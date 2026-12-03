@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BossModifierData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/BossModifierData.gd" id="1_script"]
+[ext_resource type="Resource" path="res://Data/AI/AIAggressive.tres" id="2_ai"]
+
+[resource]
+script = ExtResource("1_script")
+item_name = "Relentless Rush"
+description = "+1 Starting SP and +1 Combo SP Regen."
+starting_sp_bonus = 1
+combo_sp_regen_bonus = 1
+boss_epithet = "THE RELENTLESS"
+boss_intro_line = "Blink once and the bout is already over!"
+preferred_ai_profile = ExtResource("2_ai")
+grant_super = false

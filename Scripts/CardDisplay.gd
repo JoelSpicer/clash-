@@ -83,7 +83,20 @@ func set_card_data(action: ActionData, override_cost: int = -1) -> void:
 		style.border_width_top = 6
 		style.border_width_bottom = 2
 		style.border_color = COL_OFFENCE
-		type_icon.text = "⚔"
+		if action.guard_break:
+			type_icon.text = "🔨"
+		elif action.feint:
+			type_icon.text = "🎭"
+		elif action.counter_value > 0:
+			type_icon.text = "⚡"
+		elif action.multi_limit > 0:
+			type_icon.text = "🔁"
+		elif action.damage >= 4:
+			type_icon.text = "💥"
+		elif action.damage == 0 and not action.statuses_to_apply.is_empty():
+			type_icon.text = "🩸"
+		else:
+			type_icon.text = "⚔"
 		type_icon.modulate = COL_OFFENCE
 		stats_label.modulate = COL_OFFENCE
 	elif action.type == ActionData.Type.DEFENCE:
@@ -92,7 +105,16 @@ func set_card_data(action: ActionData, override_cost: int = -1) -> void:
 		style.border_width_top = 2
 		style.border_width_bottom = 6
 		style.border_color = COL_DEFENCE
-		type_icon.text = "🛡"
+		if action.is_parry:
+			type_icon.text = "✴"
+		elif action.dodge_value > 0:
+			type_icon.text = "💨"
+		elif action.reversal:
+			type_icon.text = "🔄"
+		elif action.heal_value > 0:
+			type_icon.text = "❤"
+		else:
+			type_icon.text = "🛡"
 		type_icon.modulate = COL_DEFENCE
 		stats_label.modulate = COL_DEFENCE
 

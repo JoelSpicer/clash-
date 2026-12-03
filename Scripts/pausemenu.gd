@@ -9,8 +9,94 @@ const BLOCKED_SCENES: Array[String] = [
 ]
 
 
+var _master_slider: HSlider = null
+var _music_slider: HSlider = null
+var _sfx_slider: HSlider = null
+var _speed_btn: Button = null
+
+
 func _ready() -> void:
 	visible = false
+	_build_quick_settings()
+
+
+func _build_quick_settings() -> void:
+	var vb: VBoxContainer = get_node_or_null("CenterContainer/VBoxContainer") as VBoxContainer
+	if vb == null:
+		return
+	vb.add_theme_constant_override("separation", 10)
+	vb.custom_minimum_size = Vector2(320, 0)
+
+	var panel: PanelContainer = PanelContainer.new()
+	panel.name = "QuickSettingsPanel"
+	var st: StyleBoxFlat = StyleBoxFlat.new()
+	st.bg_color = Color(0.067, 0.067, 0.067, 0.96)
+	st.border_color = Color(0.35, 0.35, 0.35, 1.0)
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(6)
+	st.content_margin_left = 14
+	st.content_margin_right = 14
+	st.content_margin_top = 10
+	st.content_margin_bottom = 10
+	panel.add_theme_stylebox_override("panel", st)
+
+	var inner: VBoxContainer = VBoxContainer.new()
+	inner.add_theme_constant_override("separation", 8)
+	panel.add_child(inner)
+
+	_master_slider = _add_volume_row(inner, "Master", "Master")
+	_music_slider = _add_volume_row(inner, "Music", "Music")
+	_sfx_slider = _add_volume_row(inner, "SFX", "SFX")
+
+	_speed_btn = Button.new()
+	_speed_btn.pressed.connect(_on_cycle_combat_speed)
+	inner.add_child(_speed_btn)
+
+	vb.add_child(panel)
+	vb.move_child(panel, 1)
+	_sync_quick_settings()
+
+
+func _add_volume_row(parent: VBoxContainer, label_text: String, bus_name: String) -> HSlider:
+	var hb: HBoxContainer = HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 10)
+	var lbl: Label = Label.new()
+	lbl.text = label_text
+	lbl.custom_minimum_size = Vector2(64, 0)
+	lbl.add_theme_font_size_override("font_size", 14)
+	hb.add_child(lbl)
+
+	var sl: HSlider = HSlider.new()
+	sl.min_value = 0.0
+	sl.max_value = 1.0
+	sl.step = 0.05
+	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var cap_bus: String = bus_name
+	sl.value_changed.connect(func(v: float) -> void:
+		SettingsManager.update_volume(cap_bus, v)
+	)
+	hb.add_child(sl)
+	parent.add_child(hb)
+	return sl
+
+
+func _sync_quick_settings() -> void:
+	if _master_slider:
+		_master_slider.set_value_no_signal(SettingsManager.get_saved_volume("Master"))
+	if _music_slider:
+		_music_slider.set_value_no_signal(SettingsManager.get_saved_volume("Music"))
+	if _sfx_slider:
+		_sfx_slider.set_value_no_signal(SettingsManager.get_saved_volume("SFX"))
+	if _speed_btn:
+		_speed_btn.text = "COMBAT SPEED: %.1f×" % SettingsManager.get_combat_speed()
+
+
+func _on_cycle_combat_speed() -> void:
+	var cur: float = SettingsManager.get_combat_speed()
+	var next_spd: float = 1.5 if cur < 1.25 else (2.0 if cur < 1.75 else 1.0)
+	SettingsManager.update_combat_speed(next_spd)
+	AudioManager.play_sfx("ui_click")
+	_sync_quick_settings()
 
 
 func _input(event: InputEvent) -> void:
@@ -56,6 +142,8 @@ func _is_online_match() -> bool:
 func _toggle_pause() -> void:
 	var new_state: bool = not visible
 	visible = new_state
+	if new_state:
+		_sync_quick_settings()
 
 	# Never freeze the SceneTree during an active online match
 	if _is_online_match():

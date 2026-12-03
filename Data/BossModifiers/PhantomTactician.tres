@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BossModifierData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/BossModifierData.gd" id="1_script"]
+[ext_resource type="Resource" path="res://Data/AI/AITrickster.tres" id="2_ai"]
+
+[resource]
+script = ExtResource("1_script")
+item_name = "Phantom Tempo"
+description = "+1 Starting Opportunity and +1 Starting Momentum."
+starting_opportunity = 1
+momentum_start_bonus = 1
+boss_epithet = "THE PHANTOM"
+boss_intro_line = "I already read your opening three exchanges ago."
+preferred_ai_profile = ExtResource("2_ai")
+grant_super = false

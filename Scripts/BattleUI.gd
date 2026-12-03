@@ -95,6 +95,8 @@ var _trial_overlay: Control = null
 var _trial_result_shown: bool = false
 var _trial_briefing_shown: bool = false
 var _boss_phase2_triggered: bool = false
+var _constraint_panel: PanelContainer = null
+var _constraint_label: Label = null
 
 #endregion
 
@@ -251,6 +253,7 @@ func unlock_for_input(
 
 	is_locked = false
 	_check_opener_scout(active_input_player)
+	_update_constraint_strip(active_input_player, must_be_opener, max_cost, can_use_super, opportunity_val, is_feint_mode)
 	if _hand_ctrl:
 		_hand_ctrl.call(
 			"unlock_for_input",
@@ -273,7 +276,72 @@ func lock_ui() -> void:
 		_hand_ctrl.call("lock_ui")
 	if _hotseat_banner:
 		_hotseat_banner.visible = false
+	if _constraint_panel:
+		_constraint_panel.visible = false
 	_on_hand_card_exited()
+
+
+func _update_constraint_strip(
+	player_id: int,
+	must_be_opener: bool,
+	max_cost: int,
+	can_use_super: bool,
+	opportunity_val: int,
+	is_feint_mode: bool
+) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	if _constraint_panel == null:
+		_constraint_panel = PanelContainer.new()
+		_constraint_panel.name = "ActiveConstraintStrip"
+		_constraint_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_constraint_panel.anchor_left = 0.5
+		_constraint_panel.anchor_right = 0.5
+		_constraint_panel.anchor_top = 1.0
+		_constraint_panel.anchor_bottom = 1.0
+		_constraint_panel.offset_left = -360.0
+		_constraint_panel.offset_right = 360.0
+		_constraint_panel.offset_top = -238.0
+		_constraint_panel.offset_bottom = -208.0
+		var st: StyleBoxFlat = StyleBoxFlat.new()
+		st.bg_color = Color(0.05, 0.05, 0.05, 0.92)
+		st.border_color = Color(0.85, 0.85, 0.85, 0.85)
+		st.set_border_width_all(1)
+		st.set_corner_radius_all(4)
+		st.content_margin_left = 12
+		st.content_margin_right = 12
+		st.content_margin_top = 3
+		st.content_margin_bottom = 3
+		_constraint_panel.add_theme_stylebox_override("panel", st)
+		_constraint_label = Label.new()
+		_constraint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_constraint_label.add_theme_font_size_override("font_size", 13)
+		_constraint_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.45))
+		_constraint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_constraint_panel.add_child(_constraint_label)
+		add_child(_constraint_panel)
+
+	var tags: Array[String] = []
+	if is_feint_mode:
+		tags.append("🎭 FEINT: PICK 2ND ACTION")
+	if must_be_opener:
+		tags.append("⚔ MUST USE OPENER")
+	if max_cost < 99:
+		tags.append("⛔ COST CAP ≤ %d SP" % max_cost)
+	var from_multi: bool = GameManager.state.p1_from_multi if player_id == 1 else GameManager.state.p2_from_multi
+	if from_multi:
+		tags.append("⛔ NO MULTI CHAIN")
+	var opp_locked: bool = (GameManager.state.p2_locked_card != null) if player_id == 1 else (GameManager.state.p1_locked_card != null)
+	if opp_locked:
+		tags.append("🔒 OPPONENT LOCKED")
+	if can_use_super and not GameManager.is_super_disabled(player_id):
+		tags.append("★ SUPER UNLOCKED")
+	if opportunity_val > 0:
+		tags.append("⚡ OPPORTUNITY -%d SP" % opportunity_val)
+
+	_constraint_panel.visible = not tags.is_empty()
+	if _constraint_label != null:
+		_constraint_label.text = "   ·   ".join(tags)
 
 
 func _on_hand_card_selected(card: ActionData, extra_data: Dictionary) -> void:

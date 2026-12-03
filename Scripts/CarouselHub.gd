@@ -90,7 +90,7 @@ func _ready() -> void:
 			"scene_path": "res://Scenes/MenuSettings.tscn",
 			"bg_path": "res://Art/Background/Dojo.png",
 			"tut_title": "GAME SETTINGS",
-			"tut_text": "Adjust your Audio and Visual preferences here. You can also access Debug tools if you need to reset your save data or grant yourself tokens.",
+			"tut_text": "Adjust your Audio, Visual, and Combat Speed preferences here.",
 		},
 		{
 			"title": "COMPENDIUM",

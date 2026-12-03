@@ -85,13 +85,9 @@ func _refresh_display() -> void:
 	for item: EquipmentData in p1.equipment:
 		if item == null:
 			continue
-		var icon: TextureRect = TextureRect.new()
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.custom_minimum_size = Vector2(40, 40)
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.texture = item.icon if item.icon else preload("res://icon.svg")
-		icon.tooltip_text = _build_item_tooltip(item)
-		eq_grid.add_child(icon)
+		var badge: Control = BattleTooltipController.create_equipment_badge(item)
+		badge.tooltip_text = _build_item_tooltip(item)
+		eq_grid.add_child(badge)
 
 
 func _build_item_tooltip(item: EquipmentData) -> String:

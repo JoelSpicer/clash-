@@ -72,14 +72,14 @@ func populate_equipment(p1_data: CharacterData) -> void:
 	for item: EquipmentData in p1_data.equipment:
 		if item == null:
 			continue
-		var badge: Control = _create_equipment_badge(item)
+		var badge: Control = create_equipment_badge(item)
 		var tip: String = _build_equipment_tooltip_text(item)
 		badge.mouse_entered.connect(func() -> void: show_equipment_tooltip(tip, badge))
 		badge.mouse_exited.connect(hide_all)
 		equipment_grid.add_child(badge)
 
 
-func _create_equipment_badge(item: EquipmentData) -> Control:
+static func create_equipment_badge(item: EquipmentData) -> Control:
 	var use_custom_tex: bool = (item.icon != null and item.icon.resource_path != "res://icon.svg")
 	if use_custom_tex:
 		var icon: TextureRect = TextureRect.new()
@@ -101,7 +101,7 @@ func _create_equipment_badge(item: EquipmentData) -> Control:
 	panel.add_theme_stylebox_override("panel", st)
 
 	var lbl: Label = Label.new()
-	lbl.text = _get_equipment_emoji(item)
+	lbl.text = get_equipment_emoji(item)
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -110,7 +110,7 @@ func _create_equipment_badge(item: EquipmentData) -> Control:
 	return panel
 
 
-func _get_equipment_emoji(item: EquipmentData) -> String:
+static func get_equipment_emoji(item: EquipmentData) -> String:
 	var n: String = item.item_name.to_lower()
 	if "adrenaline" in n or "syringe" in n or "shot" in n:
 		return "💉"

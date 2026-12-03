@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="EquipmentData" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/EquipmentData.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+item_name = "Titanium Shin Guards"
+description = "+2 Starting Barrier and +1 Wall Crush Damage."
+starting_barrier = 2
+wall_crush_damage_bonus = 1

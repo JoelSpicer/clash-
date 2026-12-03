@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BossModifierData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/BossModifierData.gd" id="1_script"]
+[ext_resource type="Resource" path="res://Data/AI/AIBalanced.tres" id="2_ai"]
+
+[resource]
+script = ExtResource("1_script")
+item_name = "Endless Engine"
+description = "+2 Max SP, +1 Starting SP, and +1 Starting Barrier."
+bonus_max_sp = 2
+starting_sp_bonus = 1
+starting_barrier = 1
+boss_epithet = "THE ENDLESS"
+boss_intro_line = "You'll gas out long before I even break a sweat."
+preferred_ai_profile = ExtResource("2_ai")
+grant_super = false

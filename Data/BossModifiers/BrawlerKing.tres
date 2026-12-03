@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BossModifierData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/BossModifierData.gd" id="1_script"]
+[ext_resource type="Resource" path="res://Data/AI/AIAggressive.tres" id="2_ai"]
+
+[resource]
+script = ExtResource("1_script")
+item_name = "Brawler's Crown"
+description = "+2 Max HP, +1 Wall Crush Damage, and unlocks Class Super."
+bonus_max_hp = 2
+wall_crush_damage_bonus = 1
+boss_epithet = "THE BRAWLER KING"
+boss_intro_line = "Cornered or standing tall — either way, you're hitting the mat!"
+preferred_ai_profile = ExtResource("2_ai")
+grant_super = true

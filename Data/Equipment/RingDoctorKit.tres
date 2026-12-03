@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="EquipmentData" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/EquipmentData.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+item_name = "Ring Doctor Kit"
+description = "+1 Max HP and +2 Heal after winning a bout."
+bonus_max_hp = 1
+heal_on_win = 2

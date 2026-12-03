@@ -5,11 +5,14 @@ var sounds: Dictionary = {
 	"ui_click": preload("res://Audio/UI/click.wav"),
 	"ui_confirm": preload("res://Audio/UI/click.wav"),
 	"ui_back": preload("res://Audio/UI/click.wav"),
+	"game_start": preload("res://Audio/UI/game_start.ogg"),
 	"error": preload("res://Audio/Combat/block.wav"),
 	"hit_light": preload("res://Audio/Combat/hit_light.wav"),
 	"hit_heavy": preload("res://Audio/Combat/hit_heavy.wav"),
 	"block": preload("res://Audio/Combat/block.wav"),
+	"buff": preload("res://Audio/Combat/buff.wav"),
 	"clash": preload("res://Audio/Combat/clash.wav"),
+	"clash_win": preload("res://Audio/Combat/clash_win.wav"),
 	"menu_theme": preload("res://Audio/Music/SongMenus.tres"),
 	"music_ring": preload("res://Audio/Music/SongRing.tres"),
 	"music_dojo": preload("res://Audio/Music/SongDojo.tres"),
@@ -98,8 +101,22 @@ func _connect_combat_audio_hooks() -> void:
 		GameManager.wall_crush_occurred.connect(_on_wall_crush_sfx)
 	if not GameManager.damage_dealt.is_connected(_on_damage_intensity_check):
 		GameManager.damage_dealt.connect(_on_damage_intensity_check)
+	if not GameManager.healing_received.is_connected(_on_healing_sfx):
+		GameManager.healing_received.connect(_on_healing_sfx)
+	if not GameManager.clash_resolved.is_connected(_on_clash_resolved_sfx):
+		GameManager.clash_resolved.connect(_on_clash_resolved_sfx)
 	if not GameManager.game_over.is_connected(_on_game_over_sfx):
 		GameManager.game_over.connect(_on_game_over_sfx)
+
+
+func _on_healing_sfx(_target_id: int, amount: int) -> void:
+	if amount > 0:
+		play_sfx("buff", 0.04)
+
+
+func _on_clash_resolved_sfx(winner_id: int, _p1: ActionData, _p2: ActionData, _res: Dictionary) -> void:
+	if winner_id > 0:
+		play_sfx("clash_win", 0.04)
 
 
 func _on_combat_callout_sfx(_target_id: int, text: String, _color: Color) -> void:
@@ -253,6 +270,13 @@ const AUTO_VARIANCE_KEYS: Array[String] = [
 ]
 
 
+const DEFAULT_PITCH_BY_KEY: Dictionary = {
+	"ui_confirm": 1.18,
+	"ui_back": 0.84,
+	"error": 0.68,
+}
+
+
 func play_sfx(key: String, pitch_variance: float = 0.0, pitch_override: float = -1.0) -> void:
 	if not sounds.has(key):
 		return
@@ -266,10 +290,11 @@ func play_sfx(key: String, pitch_variance: float = 0.0, pitch_override: float = 
 		if pitch_override > 0.0:
 			player.pitch_scale = clampf(pitch_override, 0.5, 2.0)
 		else:
+			var base_p: float = float(DEFAULT_PITCH_BY_KEY.get(key, 1.0))
 			var variance: float = pitch_variance
 			if variance <= 0.0 and key in AUTO_VARIANCE_KEYS:
 				variance = 0.05
-			player.pitch_scale = randf_range(1.0 - variance, 1.0 + variance) if variance > 0.0 else 1.0
+			player.pitch_scale = clampf(base_p + (randf_range(-variance, variance) if variance > 0.0 else 0.0), 0.5, 2.0)
 		player.play()
 
 
