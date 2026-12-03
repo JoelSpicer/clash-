@@ -29,9 +29,27 @@ func _ready() -> void:
 		view_btn.text = "VIEW LOG"
 		if not view_btn.pressed.is_connected(_on_view_pressed):
 			view_btn.pressed.connect(_on_view_pressed)
+		var btn_parent: Node = view_btn.get_parent()
+		if btn_parent and btn_parent.get_node_or_null("FightTapeBtn") == null:
+			var tape_btn: Button = Button.new()
+			tape_btn.name = "FightTapeBtn"
+			tape_btn.text = "FIGHT TAPE"
+			tape_btn.custom_minimum_size = view_btn.custom_minimum_size
+			tape_btn.pressed.connect(_on_fight_tape_pressed)
+			btn_parent.add_child(tape_btn)
+			btn_parent.move_child(tape_btn, view_btn.get_index() + 1)
 
 	_build_summary_panel()
 	_build_log_window()
+
+
+func _on_fight_tape_pressed() -> void:
+	var tape: Dictionary = GameManager.last_completed_fight_tape
+	if tape.is_empty():
+		tape = FightTapeStore.get_latest_tape()
+	if not tape.is_empty():
+		AudioManager.play_sfx("ui_click")
+		FightTapeViewer.open_in(self, tape)
 
 
 func setup(data: CharacterData, log_text: String = "") -> void:

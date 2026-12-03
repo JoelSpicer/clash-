@@ -4,6 +4,10 @@ extends Node
 
 const KEYWORD_DEFS: Dictionary = CombatGlossary.KEYWORD_DEFS
 const CombatRulesScript = preload("res://Scripts/Battle/CombatRules.gd")
+const FightTapeStoreScript = preload("res://Scripts/Meta/FightTapeStore.gd")
+
+var current_fight_tape: Dictionary = {}
+var last_completed_fight_tape: Dictionary = {}
 
 # ==========================================
 # --- ACTIVE MATCH STATE ---
@@ -189,6 +193,19 @@ func reset_combat() -> void:
 	else: 
 		state.priority_player = randi_range(1, 2)
 		
+	if p1_data != null and p2_data != null:
+		current_fight_tape = FightTapeStoreScript.begin_tape(
+			p1_data.character_name,
+			ClassFactory.class_enum_to_string(p1_data.class_type),
+			p1_data.max_hp, p1_data.max_sp,
+			p2_data.character_name,
+			ClassFactory.class_enum_to_string(p2_data.class_type),
+			p2_data.max_hp, p2_data.max_sp,
+			current_environment_name, TOTAL_MOMENTUM_SLOTS
+		)
+	else:
+		current_fight_tape = {}
+
 	print("\n>>> COMBAT RESET! Starting from Initial Clash (Neutral) <<<")
 	if AudioManager:
 		AudioManager.set_music_intensity(1.0, 2.0)
@@ -719,6 +736,30 @@ func _emit_clash_outcome_banner(
 
 	clash_outcome_banner.emit(headline, detail, accent)
 
+	if not current_fight_tape.is_empty() and p1_data != null and p2_data != null:
+		var tape_tags: Array[String] = []
+		if p1_parry or p2_parry: tape_tags.append("PARRY")
+		if p1_dodged or p2_dodged: tape_tags.append("DODGE")
+		if p1_rev or p2_rev: tape_tags.append("REVERSAL")
+		if bool(p1_res.get("guard_broken", false)) or bool(p2_res.get("guard_broken", false)): tape_tags.append("GUARD BREAK")
+		if wall_crush_target != 0: tape_tags.append("WALL CRUSH")
+		if (p1_card != null and p1_card.is_super) or (p2_card != null and p2_card.is_super): tape_tags.append("SUPER")
+		if is_fatal: tape_tags.append("KO")
+		FightTapeStoreScript.record_clash(current_fight_tape, {
+			"p1_card": p1_card.display_name if p1_card != null else "-",
+			"p2_card": p2_card.display_name if p2_card != null else "-",
+			"p1_hp": maxi(0, p1_data.current_hp),
+			"p1_sp": maxi(0, p1_data.current_sp),
+			"p2_hp": maxi(0, p2_data.current_hp),
+			"p2_sp": maxi(0, p2_data.current_sp),
+			"pre_mom": pre_mom,
+			"post_mom": post_mom,
+			"p1_dmg": int(p1_res.get("dmg_dealt", 0)),
+			"p2_dmg": int(p2_res.get("dmg_dealt", 0)),
+			"headline": headline,
+			"tags": tape_tags,
+		})
+
 
 func _apply_wall_crush(player_id: int, amount: int) -> void:
 	var character: CharacterData = p1_data if player_id == 1 else p2_data
@@ -1050,6 +1091,10 @@ func _handle_death(winner_id: int) -> void:
 			p1_data.current_hp = mini(p1_data.current_hp + heal_amt, p1_data.max_hp)
 			emit_signal("combat_log_updated", ">> Victory Sustain! Recovered " + str(heal_amt) + " HP.")
 			print("Victory Heal: +%d HP" % heal_amt)
+
+	if not current_fight_tape.is_empty():
+		last_completed_fight_tape = FightTapeStoreScript.finish_and_save_tape(current_fight_tape, game_winner)
+		current_fight_tape = {}
 
 	if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
 		broadcast_state_snapshot()

@@ -6,9 +6,9 @@
 script = ExtResource("1_yr1f8")
 synergy_keywords = Array[String](["Tactics", "Utility", "Drafting"])
 item_name = "Scouter Implant"
-description = "Reveal the enemy's opening move and gain +1 extra draft option, but start with -1 Speed."
-shop_cost = 65
-bonus_speed = -1
+description = "Reveal the enemy's opening move, +1 Starting Opportunity, and +1 extra draft option."
+shop_cost = 55
+starting_opportunity = 1
 extra_draft_options = 1
 reveal_enemy_opener = true
 metadata/_custom_type_script = "uid://b3y0gojixwh16"

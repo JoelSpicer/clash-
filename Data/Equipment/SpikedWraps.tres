@@ -6,9 +6,10 @@
 script = ExtResource("1_yr1f8")
 synergy_keywords = Array[String](["Damage", "Thorns", "Aggressive"])
 item_name = "Spiked Wraps"
-description = "+1 Damage and +1 Thorns, but -2 Block effectiveness and -2 Max HP."
+description = "+1 Damage and +1 Thorns, but -2 Block, -2 Max HP, and -1 Max SP."
 shop_cost = 40
 bonus_max_hp = -2
+bonus_max_sp = -1
 damage_modifier = 1
 block_modifier = -2
 thorns = 1

@@ -137,6 +137,69 @@ func _build_ui() -> void:
 	_ach_vbox.add_theme_constant_override("separation", 8)
 	ach_pad.add_child(_ach_vbox)
 
+	# --- TAB 4: FIGHT TAPES ---
+	var tape_tab: ScrollContainer = ScrollContainer.new()
+	tape_tab.name = "Fight Tapes"
+	tape_tab.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_tabs.add_child(tape_tab)
+
+	var tape_pad: MarginContainer = MarginContainer.new()
+	tape_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tape_pad.add_theme_constant_override("margin_left", 16)
+	tape_pad.add_theme_constant_override("margin_right", 16)
+	tape_pad.add_theme_constant_override("margin_top", 14)
+	tape_pad.add_theme_constant_override("margin_bottom", 14)
+	tape_tab.add_child(tape_pad)
+
+	var tape_vbox: VBoxContainer = VBoxContainer.new()
+	tape_vbox.name = "FightTapesVBox"
+	tape_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tape_vbox.add_theme_constant_override("separation", 8)
+	tape_pad.add_child(tape_vbox)
+	_populate_fight_tapes(tape_vbox)
+
+
+func _populate_fight_tapes(vbox: VBoxContainer) -> void:
+	for c: Node in vbox.get_children():
+		c.queue_free()
+	var tapes: Array[Dictionary] = FightTapeStore.load_tapes()
+	if tapes.is_empty():
+		var empty: Label = Label.new()
+		empty.text = "No Fight Tapes recorded yet. Finish a match to save its replay!"
+		empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		empty.add_theme_color_override("font_color", Color(0.7, 0.7, 0.7))
+		vbox.add_child(empty)
+		return
+	for tape: Dictionary in tapes:
+		var row: PanelContainer = _make_panel(Color(0.09, 0.09, 0.09, 0.95), Color(0.32, 0.32, 0.32, 1.0))
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vbox.add_child(row)
+		var hb: HBoxContainer = HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 12)
+		row.add_child(hb)
+
+		var p1n: String = str(tape.get("p1_name", "P1"))
+		var p2n: String = str(tape.get("p2_name", "P2"))
+		var wid: int = int(tape.get("winner_id", 0))
+		var win_str: String = p1n if wid == 1 else (p2n if wid == 2 else "Draw")
+		var c_count: int = (tape.get("clashes", []) as Array).size()
+
+		var info: Label = Label.new()
+		info.text = "%s vs %s  ·  %s  ·  %d Clashes  ·  Winner: %s" % [p1n, p2n, str(tape.get("env", "Dojo")), c_count, win_str]
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.add_theme_font_size_override("font_size", 15)
+		hb.add_child(info)
+
+		var watch_btn: Button = Button.new()
+		watch_btn.text = "WATCH TAPE"
+		watch_btn.custom_minimum_size = Vector2(130, 34)
+		var tape_copy: Dictionary = tape.duplicate(true)
+		watch_btn.pressed.connect(func() -> void:
+			AudioManager.play_sfx("ui_click")
+			FightTapeViewer.open_in(self, tape_copy)
+		)
+		hb.add_child(watch_btn)
+
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_visible_in_tree() or Pausemenu.visible or _tabs == null:
