@@ -16,6 +16,7 @@ extends Control
 @onready var portrait: TextureRect = get_node_or_null("Portrait") as TextureRect
 
 var original_pos: Vector2 = Vector2.ZERO
+var _is_player_2: bool = false
 var _cached_character: CharacterData = null
 var _hp_ghost_default_tint: Color = Color(1.0, 0.0, 0.0, 1.0)
 var _sp_ghost_default_tint: Color = Color(1.0, 0.5, 0.0, 1.0)
@@ -23,6 +24,11 @@ var _stats_tween: Tween = null
 var _hp_ghost_tween: Tween = null
 var _sp_ghost_tween: Tween = null
 var _preview_pulse_tween: Tween = null
+var _portrait_tween: Tween = null
+var _portrait_flash_tween: Tween = null
+var _combo_label: Label = null
+var _combo_tween: Tween = null
+var _last_combo_count: int = 0
 var _is_previewing: bool = false
 
 
@@ -64,6 +70,7 @@ func setup(character: CharacterData) -> void:
 
 
 func configure_visuals(is_player_2: bool) -> void:
+	_is_player_2 = is_player_2
 	scale = Vector2(1.0, 1.0)
 	var hud_width: float = 300.0
 	var screen_margin: float = 20.0
@@ -147,11 +154,14 @@ func update_stats(character: CharacterData, opportunity: int, opening: int, bide
 
 	if hp_ghost:
 		if character.current_hp < hp_ghost.value:
+			hp_ghost.tint_progress = Color(0.95, 0.95, 0.95, 1.0)
 			_hp_ghost_tween = create_tween()
-			_hp_ghost_tween.tween_interval(0.4)
-			_hp_ghost_tween.tween_property(hp_ghost, "value", character.current_hp, 0.6).set_trans(Tween.TRANS_SINE)
+			_hp_ghost_tween.tween_interval(0.28)
+			_hp_ghost_tween.tween_property(hp_ghost, "value", character.current_hp, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			_hp_ghost_tween.tween_property(hp_ghost, "tint_progress", _hp_ghost_default_tint, 0.12)
 		else:
 			hp_ghost.value = character.current_hp
+			hp_ghost.tint_progress = _hp_ghost_default_tint
 
 	_stats_tween.tween_property(sp_bar, "value", character.current_sp, 0.2).set_trans(Tween.TRANS_CIRC).set_ease(Tween.EASE_OUT)
 
@@ -164,6 +174,43 @@ func update_stats(character: CharacterData, opportunity: int, opening: int, bide
 			sp_ghost.value = character.current_sp
 
 	_update_status_icons(character, opportunity, opening, bide_active)
+	_update_combo_badge(character.combo_action_count)
+
+
+func _update_combo_badge(combo_count: int) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	if _combo_label == null:
+		_combo_label = Label.new()
+		_combo_label.name = "ComboBadge"
+		_combo_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_combo_label.add_theme_font_size_override("font_size", 22)
+		_combo_label.add_theme_color_override("font_color", Color.WHITE)
+		_combo_label.add_theme_color_override("font_outline_color", Color.BLACK)
+		_combo_label.add_theme_constant_override("outline_size", 5)
+		_combo_label.visible = false
+		add_child(_combo_label)
+
+	if combo_count < 2:
+		_last_combo_count = combo_count
+		_combo_label.visible = false
+		return
+
+	_combo_label.text = "%d HIT!" % combo_count
+	_combo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if _is_player_2 else HORIZONTAL_ALIGNMENT_LEFT
+	_combo_label.position = Vector2(
+		background.position.x + (background.size.x - 110.0 if _is_player_2 else 8.0),
+		background.position.y + background.size.y + 6.0
+	)
+	_combo_label.visible = true
+	if combo_count != _last_combo_count:
+		_last_combo_count = combo_count
+		if _combo_tween != null and _combo_tween.is_valid():
+			_combo_tween.kill()
+		_combo_label.pivot_offset = Vector2(55.0, 14.0)
+		_combo_label.scale = Vector2(1.32, 1.32)
+		_combo_tween = create_tween()
+		_combo_tween.tween_property(_combo_label, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 
 
 func show_cost_preview(sp_after: int, hp_after: int, sp_delta: int, hp_delta: int, is_rage: bool = false) -> void:
@@ -328,24 +375,66 @@ func _add_icon(icon_name: String, tooltip: String, tint: Color) -> void:
 	status_container.add_child(icon)
 
 
+func _reset_portrait_tweens() -> void:
+	if _portrait_tween != null and _portrait_tween.is_valid():
+		_portrait_tween.kill()
+	if _portrait_flash_tween != null and _portrait_flash_tween.is_valid():
+		_portrait_flash_tween.kill()
+	if portrait:
+		portrait.position = original_pos
+		portrait.scale = Vector2(-1.0 if _is_player_2 else 1.0, 1.0)
+		portrait.modulate = Color.WHITE
+
+
 func play_attack_animation(direction: Vector2) -> void:
-	if not portrait:
+	if not portrait or DisplayServer.get_name() == "headless":
 		return
-	var tween: Tween = create_tween()
-	tween.tween_property(portrait, "position", original_pos - (direction * 0.2), 0.1)
-	tween.tween_property(portrait, "position", original_pos + direction, 0.1).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_property(portrait, "position", original_pos, 0.2).set_delay(0.1)
+	_reset_portrait_tweens()
+	_portrait_tween = create_tween()
+	_portrait_tween.tween_property(portrait, "position", original_pos - (direction * 0.25), 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_portrait_tween.tween_property(portrait, "position", original_pos + direction, 0.09).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	_portrait_tween.tween_property(portrait, "position", original_pos, 0.22).set_delay(0.06).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func play_hit_animation() -> void:
-	if not portrait:
+	if not portrait or DisplayServer.get_name() == "headless":
 		return
-	var tween: Tween = create_tween()
-	tween.tween_property(portrait, "modulate", Color(3, 0.5, 0.5), 0.05)
-	tween.tween_property(portrait, "modulate", Color.WHITE, 0.3)
+	_reset_portrait_tweens()
+	var knock_x: float = 24.0 if _is_player_2 else -24.0
+	_portrait_flash_tween = create_tween()
+	_portrait_flash_tween.tween_property(portrait, "modulate", Color(2.4, 2.4, 2.4, 1.0), 0.04)
+	_portrait_flash_tween.tween_property(portrait, "modulate", Color.WHITE, 0.22)
 
-	var shake_offset: Vector2 = Vector2(randf_range(-10.0, 10.0), randf_range(-10.0, 10.0))
-	var t_shake: Tween = create_tween()
-	t_shake.tween_property(portrait, "position", original_pos + shake_offset, 0.05)
-	t_shake.tween_property(portrait, "position", original_pos - shake_offset, 0.05)
-	t_shake.tween_property(portrait, "position", original_pos, 0.05)
+	_portrait_tween = create_tween()
+	_portrait_tween.tween_property(portrait, "position", original_pos + Vector2(knock_x, -4.0), 0.05).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	_portrait_tween.tween_property(portrait, "position", original_pos + Vector2(-knock_x * 0.25, 2.0), 0.06)
+	_portrait_tween.tween_property(portrait, "position", original_pos, 0.16).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+
+func play_dodge_animation() -> void:
+	if not portrait or DisplayServer.get_name() == "headless":
+		return
+	_reset_portrait_tweens()
+	var back_x: float = 34.0 if _is_player_2 else -34.0
+	_portrait_tween = create_tween().set_parallel(true)
+	_portrait_tween.tween_property(portrait, "position", original_pos + Vector2(back_x, 6.0), 0.08).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_portrait_tween.tween_property(portrait, "modulate:a", 0.45, 0.08)
+	_portrait_tween.chain().tween_property(portrait, "position", original_pos, 0.24).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_portrait_tween.parallel().tween_property(portrait, "modulate:a", 1.0, 0.22)
+
+
+func play_parry_animation() -> void:
+	if not portrait or DisplayServer.get_name() == "headless":
+		return
+	_reset_portrait_tweens()
+	var fwd_x: float = -18.0 if _is_player_2 else 18.0
+	var base_sx: float = -1.0 if _is_player_2 else 1.0
+	_portrait_flash_tween = create_tween()
+	_portrait_flash_tween.tween_property(portrait, "modulate", Color(1.9, 1.9, 1.9, 1.0), 0.05)
+	_portrait_flash_tween.tween_property(portrait, "modulate", Color.WHITE, 0.18)
+
+	_portrait_tween = create_tween().set_parallel(true)
+	_portrait_tween.tween_property(portrait, "position", original_pos + Vector2(fwd_x, 0.0), 0.06).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	_portrait_tween.tween_property(portrait, "scale", Vector2(base_sx * 1.12, 1.12), 0.06)
+	_portrait_tween.chain().tween_property(portrait, "position", original_pos, 0.20).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_portrait_tween.parallel().tween_property(portrait, "scale", Vector2(base_sx, 1.0), 0.20)

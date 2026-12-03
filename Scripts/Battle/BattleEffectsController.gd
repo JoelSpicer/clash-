@@ -274,35 +274,54 @@ func play_clash_animation(p1_card: ActionData, p2_card: ActionData) -> void:
 	var center: Vector2 = get_viewport().get_visible_rect().size / 2.0
 	left_card_display.position = Vector2(-400.0, center.y - (card_size.y / 2.0))
 	right_card_display.position = Vector2(center.x * 2.0 + 400.0, center.y - (card_size.y / 2.0))
+	left_card_display.scale = Vector2.ONE
+	right_card_display.scale = Vector2.ONE
+
+	# 0. Anticipation wind-up peek & pull-back tension
+	var windup_tween: Tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	windup_tween.tween_property(left_card_display, "position:x", center.x - card_size.x - 110.0, 0.11)
+	windup_tween.tween_property(right_card_display, "position:x", center.x + 110.0, 0.11)
+	windup_tween.tween_property(left_card_display, "scale", Vector2(1.04, 1.04), 0.11)
+	windup_tween.tween_property(right_card_display, "scale", Vector2(1.04, 1.04), 0.11)
+	await windup_tween.finished
+	if not is_inside_tree():
+		return
 
 	# 1. Smash inward
 	var tween: Tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
-	tween.tween_property(left_card_display, "position:x", center.x - (card_size.x / 2.0), 0.25)
-	tween.tween_property(right_card_display, "position:x", center.x - (card_size.x / 2.0), 0.25)
+	tween.tween_property(left_card_display, "position:x", center.x - (card_size.x / 2.0), 0.18)
+	tween.tween_property(right_card_display, "position:x", center.x - (card_size.x / 2.0), 0.18)
+	tween.tween_property(left_card_display, "scale", Vector2.ONE, 0.18)
+	tween.tween_property(right_card_display, "scale", Vector2.ONE, 0.18)
 	await tween.finished
 	if not is_inside_tree():
 		return
 
-	# 2. Impact shake + SFX
-	apply_camera_impact(0.1, 30.0)
-	AudioManager.play_sfx("hit_heavy", 0.1)
+	# 2. Impact shake + SFX (scaled up on Super, Guard Break, Parry, or heavy hits)
+	var is_big_clash: bool = (
+		(p1_card != null and (p1_card.is_super or p1_card.guard_break or p1_card.is_parry or p1_card.damage >= 3))
+		or (p2_card != null and (p2_card.is_super or p2_card.guard_break or p2_card.is_parry or p2_card.damage >= 3))
+	)
+	apply_camera_impact(0.14 if is_big_clash else 0.10, 36.0 if is_big_clash else 28.0)
+	AudioManager.play_sfx("hit_heavy", 0.08)
 
 	# 3. White impact flash
 	var flash: ColorRect = ColorRect.new()
 	flash.color = Color.WHITE
+	flash.modulate.a = 0.85 if is_big_clash else 0.65
 	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
 	clash_layer.add_child(flash)
 
 	var f_tween: Tween = create_tween()
-	f_tween.tween_property(flash, "modulate:a", 0.0, 0.4)
+	f_tween.tween_property(flash, "modulate:a", 0.0, 0.35)
 	f_tween.tween_callback(flash.queue_free)
 
 	# 4. Recoil bounce
 	var bounce_tween: Tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	bounce_tween.tween_property(left_card_display, "position:x", center.x - card_size.x - 20.0, 0.3)
-	bounce_tween.tween_property(right_card_display, "position:x", center.x + 20.0, 0.3)
+	bounce_tween.tween_property(left_card_display, "position:x", center.x - card_size.x - 20.0, 0.28)
+	bounce_tween.tween_property(right_card_display, "position:x", center.x + 20.0, 0.28)
 
-	HitStopManager.stop_frame(0.2)
+	HitStopManager.stop_frame(0.24 if is_big_clash else 0.18)
 	await get_tree().create_timer(1.2).timeout
 	if not is_inside_tree():
 		return

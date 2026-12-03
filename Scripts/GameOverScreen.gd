@@ -69,10 +69,10 @@ func _build_summary_panel() -> void:
 	summary_panel = PanelContainer.new()
 	summary_panel.name = "SummaryPanel"
 	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = Color(0.06, 0.08, 0.13, 0.9)
-	style.border_color = Color(0.35, 0.55, 0.8, 0.7)
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(6)
+	style.bg_color = Color(0.067, 0.067, 0.067, 0.96)
+	style.border_color = Color(0.267, 0.267, 0.267, 1.0)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(4)
 	style.content_margin_left = 12
 	style.content_margin_right = 12
 	style.content_margin_top = 8
@@ -116,6 +116,10 @@ func _populate_summary_panel() -> void:
 
 	summary_label.text = "[center]" + txt + "[/center]"
 	summary_panel.visible = true
+	if DisplayServer.get_name() != "headless":
+		summary_panel.modulate.a = 0.0
+		var tw: Tween = create_tween()
+		tw.tween_property(summary_panel, "modulate:a", 1.0, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
 func _setup_quick_match_mode() -> void:

@@ -30,6 +30,15 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if _reason_tween != null and _reason_tween.is_valid():
+		_reason_tween.kill()
+		_reason_tween = null
+	if _reject_tween != null and _reject_tween.is_valid():
+		_reject_tween.kill()
+		_reject_tween = null
+	if _passive_pulse_tween != null and _passive_pulse_tween.is_valid():
+		_passive_pulse_tween.kill()
+		_passive_pulse_tween = null
 	if is_instance_valid(current_ghost):
 		current_ghost.queue_free()
 		current_ghost = null
@@ -146,13 +155,121 @@ func _clear_hover_state() -> void:
 	self.modulate.a = 1.0
 
 
+var _passive_pulse_tween: Tween = null
+var _reject_tween: Tween = null
+var _reason_tween: Tween = null
+var _disabled_reason: String = ""
+var _reason_label: Label = null
+
+
+func set_disabled_reason(reason: String) -> void:
+	_disabled_reason = reason
+
+
+func _gui_input(event: InputEvent) -> void:
+	if disabled and event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			play_reject_shake()
+
+
+func play_entry_stagger(delay: float) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var target_alpha: float = modulate.a
+	modulate.a = 0.0
+	var tw: Tween = create_tween()
+	if delay > 0.0:
+		tw.tween_interval(delay)
+	tw.tween_property(self, "modulate:a", target_alpha, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+func play_reject_shake() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	AudioManager.play_sfx("error", 0.06)
+	if _reject_tween != null and _reject_tween.is_valid():
+		_reject_tween.kill()
+	pivot_offset = size / 2.0
+	var base_rot: float = 0.0
+	rotation = base_rot
+	_reject_tween = create_tween()
+	_reject_tween.tween_property(self, "rotation", deg_to_rad(-4.0), 0.04)
+	_reject_tween.tween_property(self, "rotation", deg_to_rad(4.0), 0.05)
+	_reject_tween.tween_property(self, "rotation", deg_to_rad(-2.5), 0.04)
+	_reject_tween.tween_property(self, "rotation", base_rot, 0.05)
+
+	if _disabled_reason != "":
+		_show_reason_callout(_disabled_reason)
+
+
+func _show_reason_callout(msg: String) -> void:
+	if _reason_tween != null and _reason_tween.is_valid():
+		_reason_tween.kill()
+		_reason_tween = null
+	if is_instance_valid(_reason_label):
+		_reason_label.queue_free()
+		_reason_label = null
+
+	var lbl: Label = Label.new()
+	lbl.text = msg
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl.z_index = 20
+	lbl.add_theme_font_size_override("font_size", 13)
+	lbl.add_theme_color_override("font_color", Color.WHITE)
+	lbl.add_theme_color_override("font_outline_color", Color.BLACK)
+	lbl.add_theme_constant_override("outline_size", 5)
+
+	var pill_style: StyleBoxFlat = StyleBoxFlat.new()
+	pill_style.bg_color = Color(0.06, 0.06, 0.06, 0.92)
+	pill_style.border_color = Color(0.75, 0.75, 0.75, 0.95)
+	pill_style.set_border_width_all(1)
+	pill_style.set_corner_radius_all(4)
+	pill_style.content_margin_left = 6
+	pill_style.content_margin_right = 6
+	pill_style.content_margin_top = 3
+	pill_style.content_margin_bottom = 3
+	lbl.add_theme_stylebox_override("normal", pill_style)
+
+	var card_w: float = maxf(size.x, 120.0)
+	var card_h: float = maxf(size.y, 140.0)
+	lbl.custom_minimum_size = Vector2(card_w - 12.0, 26.0)
+	lbl.size = Vector2(card_w - 12.0, 26.0)
+	var start_y: float = (card_h - 26.0) * 0.5
+	lbl.position = Vector2(6.0, start_y)
+	add_child(lbl)
+	_reason_label = lbl
+
+	_reason_tween = create_tween().set_parallel(true)
+	_reason_tween.tween_property(lbl, "position:y", start_y - 12.0, 0.75).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_reason_tween.tween_property(lbl, "modulate:a", 0.0, 0.45).set_delay(0.35)
+	_reason_tween.chain().tween_callback(lbl.queue_free)
+
+
+func set_passive_highlight(active: bool) -> void:
+	if _passive_pulse_tween != null and _passive_pulse_tween.is_valid():
+		_passive_pulse_tween.kill()
+		_passive_pulse_tween = null
+	if not active or disabled or DisplayServer.get_name() == "headless":
+		if card_background:
+			card_background.self_modulate = Color(1, 1, 1) if not disabled else Color(0.3, 0.3, 0.3)
+		return
+	if card_background:
+		_passive_pulse_tween = create_tween().set_loops()
+		_passive_pulse_tween.tween_property(card_background, "self_modulate", Color(1.38, 1.38, 1.38, 1.0), 0.55).set_trans(Tween.TRANS_SINE)
+		_passive_pulse_tween.tween_property(card_background, "self_modulate", Color(0.92, 0.92, 0.92, 1.0), 0.55).set_trans(Tween.TRANS_SINE)
+
+
 func _pressed() -> void:
 	if not disabled:
 		AudioManager.play_sfx("ui_click")
 		if current_ghost:
 			var tween: Tween = create_tween()
-			tween.tween_property(current_ghost, "scale", Vector2(0.95, 0.95), 0.05)
-			tween.tween_property(current_ghost, "scale", Vector2(1.1, 1.1), 0.05)
+			tween.tween_property(current_ghost, "scale", Vector2(0.92, 0.92), 0.04)
+			tween.tween_property(current_ghost, "scale", Vector2(1.12, 1.12), 0.06).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 		card_selected.emit(my_action)
 

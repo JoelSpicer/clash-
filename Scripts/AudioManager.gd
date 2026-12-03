@@ -79,7 +79,12 @@ func play_location_music(env_name: String) -> void:
 	play_music(target_key, 2.0)
 
 
-func play_sfx(key: String, pitch_variance: float = 0.0) -> void:
+const AUTO_VARIANCE_KEYS: Array[String] = [
+	"ui_hover", "ui_click", "ui_confirm", "hit_light", "hit_heavy", "block", "clash"
+]
+
+
+func play_sfx(key: String, pitch_variance: float = 0.0, pitch_override: float = -1.0) -> void:
 	if not sounds.has(key):
 		return
 	var stream: AudioStream = sounds[key] as AudioStream
@@ -89,8 +94,20 @@ func play_sfx(key: String, pitch_variance: float = 0.0) -> void:
 	if player:
 		if player.stream != stream:
 			player.stream = stream
-		player.pitch_scale = randf_range(1.0 - pitch_variance, 1.0 + pitch_variance) if pitch_variance > 0.0 else 1.0
+		if pitch_override > 0.0:
+			player.pitch_scale = clampf(pitch_override, 0.5, 2.0)
+		else:
+			var variance: float = pitch_variance
+			if variance <= 0.0 and key in AUTO_VARIANCE_KEYS:
+				variance = 0.05
+			player.pitch_scale = randf_range(1.0 - variance, 1.0 + variance) if variance > 0.0 else 1.0
 		player.play()
+
+
+func play_combo_hit_sfx(key: String, hit_index: int) -> void:
+	var base_pitch: float = minf(1.45, 1.0 + float(maxi(0, hit_index)) * 0.07)
+	var jitter: float = randf_range(-0.02, 0.02)
+	play_sfx(key, 0.0, base_pitch + jitter)
 
 
 func _get_available_player(preferred_stream: AudioStream = null) -> AudioStreamPlayer:

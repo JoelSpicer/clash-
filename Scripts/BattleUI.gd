@@ -88,6 +88,9 @@ var p2_toggle: CheckButton
 
 var _callout_stagger_p1: int = 0
 var _callout_stagger_p2: int = 0
+var _hit_combo_p1: int = 0
+var _hit_combo_p2: int = 0
+var _wall_pulse_tween: Tween = null
 var _trial_overlay: Control = null
 var _trial_result_shown: bool = false
 var _trial_briefing_shown: bool = false
@@ -502,6 +505,10 @@ func update_momentum(val: int) -> void:
 	if status_label:
 		status_label.text = text
 
+	if _wall_pulse_tween != null and _wall_pulse_tween.is_valid():
+		_wall_pulse_tween.kill()
+		_wall_pulse_tween = null
+
 	for i: int in range(momentum_slots.size()):
 		var slot: Panel = momentum_slots[i]
 		var style: StyleBoxFlat = slot.get_theme_stylebox("panel") as StyleBoxFlat
@@ -513,6 +520,7 @@ func update_momentum(val: int) -> void:
 		if prev_tw != null and prev_tw.is_valid():
 			prev_tw.kill()
 
+		slot.modulate = Color.WHITE
 		if val == 0:
 			style.bg_color = Color(0.1, 0.4, 0.5, 0.3) if slot_num <= GameManager.MOMENTUM_P1_MAX else Color(0.5, 0.1, 0.1, 0.3)
 			slot.scale = Vector2.ONE
@@ -520,15 +528,28 @@ func update_momentum(val: int) -> void:
 			style.bg_color = Color.CYAN if slot_num <= GameManager.MOMENTUM_P1_MAX else Color.RED
 			style.bg_color.a = 1.0
 			slot.pivot_offset = slot.size / 2.0
-			slot.scale = Vector2(1.3, 1.3)
+			slot.scale = Vector2(1.35, 1.35)
 			var tween: Tween = create_tween()
-			tween.tween_property(slot, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BOUNCE)
+			tween.tween_property(slot, "scale", Vector2.ONE, 0.32).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 			_momentum_tweens[i] = tween
 		else:
 			style.bg_color = Color(0.1, 0.4, 0.5, 0.4) if slot_num <= GameManager.MOMENTUM_P1_MAX else Color(0.5, 0.1, 0.1, 0.4)
 			slot.scale = Vector2.ONE
 
 		slot.queue_redraw()
+
+	# Wall Danger / Super Unlock pulse when 1 step from (or at) either Wall
+	if DisplayServer.get_name() != "headless" and val > 0 and momentum_slots.size() >= 2:
+		var wall_slot: Panel = null
+		if val <= 2:
+			wall_slot = momentum_slots[0]
+		elif val >= GameManager.TOTAL_MOMENTUM_SLOTS - 1:
+			wall_slot = momentum_slots[momentum_slots.size() - 1]
+		if wall_slot != null:
+			wall_slot.pivot_offset = wall_slot.size / 2.0
+			_wall_pulse_tween = create_tween().set_loops()
+			_wall_pulse_tween.tween_property(wall_slot, "modulate", Color(1.5, 1.5, 1.5, 1.0), 0.38).set_trans(Tween.TRANS_SINE)
+			_wall_pulse_tween.tween_property(wall_slot, "modulate", Color(0.72, 0.72, 0.72, 1.0), 0.38).set_trans(Tween.TRANS_SINE)
 
 
 func _build_momentum_track() -> void:
@@ -677,16 +698,23 @@ func _on_game_state_changed(new_state: GameManager.State) -> void:
 
 
 func _on_damage_dealt(target_id: int, amount: int, is_blocked: bool) -> void:
-	if is_blocked:
-		_effects_ctrl.call("spawn_floating_text", target_id, "BLOCKED", Color.GRAY, 0.0)
-		AudioManager.play_sfx("block", 0.1)
+	var hit_idx: int = _hit_combo_p1 if target_id == 1 else _hit_combo_p2
+	if target_id == 1:
+		_hit_combo_p1 += 1
 	else:
-		_effects_ctrl.call("spawn_floating_text", target_id, str(amount), Color.RED, 0.0)
+		_hit_combo_p2 += 1
+	var dmg_y_off: float = -float(hit_idx) * 24.0
+
+	if is_blocked:
+		_effects_ctrl.call("spawn_floating_text", target_id, "BLOCKED", Color.GRAY, dmg_y_off)
+		AudioManager.play_combo_hit_sfx("block", hit_idx)
+	else:
+		_effects_ctrl.call("spawn_floating_text", target_id, "-" + str(amount), Color.RED, dmg_y_off)
 		if amount >= 5:
-			AudioManager.play_sfx("hit_heavy", 0.1)
+			AudioManager.play_combo_hit_sfx("hit_heavy", hit_idx)
 			apply_camera_impact(0.15, 20.0)
 		else:
-			AudioManager.play_sfx("hit_light", 0.2)
+			AudioManager.play_combo_hit_sfx("hit_light", hit_idx)
 			apply_camera_impact(0.05, 5.0)
 
 		if target_id == 1:
@@ -723,6 +751,13 @@ func _on_combat_callout(target_id: int, text: String, color: Color) -> void:
 	var y_off: float = -72.0 - (float(stagger) * 32.0)
 	_effects_ctrl.call("spawn_floating_text", target_id, text, color, y_off)
 
+	var hud_node: Control = p1_hud if target_id == 1 else p2_hud
+	if hud_node:
+		if text == "DODGED!" and hud_node.has_method("play_dodge_animation"):
+			hud_node.call("play_dodge_animation")
+		elif (text == "PARRIED!" or text == "REVERSAL!") and hud_node.has_method("play_parry_animation"):
+			hud_node.call("play_parry_animation")
+
 
 func _on_clash_outcome_banner(headline: String, detail: String, accent: Color) -> void:
 	if _effects_ctrl:
@@ -737,6 +772,8 @@ func _on_combat_log_updated(text: String) -> void:
 func _on_clash_resolved_log(winner_id: int, p1_card: ActionData, p2_card: ActionData, _results: Dictionary) -> void:
 	_callout_stagger_p1 = 0
 	_callout_stagger_p2 = 0
+	_hit_combo_p1 = 0
+	_hit_combo_p2 = 0
 	if combat_log:
 		combat_log.call("add_clash_log", winner_id, p1_card, p2_card)
 

@@ -211,7 +211,12 @@ func refresh_grid() -> void:
 		if card == null or card.type != current_tab:
 			continue
 		var eval: Dictionary = _evaluate_ui_card(card, constraints, rage_on, tech_idx)
-		entries.append({ "card": card, "cost": int(eval["effective_cost"]), "valid": bool(eval["valid"]) })
+		entries.append({
+			"card": card,
+			"cost": int(eval["effective_cost"]),
+			"valid": bool(eval["valid"]),
+			"reason": str(eval.get("reason", "")),
+		})
 
 	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		var a_valid: bool = bool(a["valid"])
@@ -231,7 +236,7 @@ func refresh_grid() -> void:
 
 	var hotkey_idx: int = 1
 	for entry: Dictionary in entries:
-		_spawn_card_button(entry["card"] as ActionData, int(entry["cost"]), bool(entry["valid"]), Color.WHITE, hotkey_idx)
+		_spawn_card_button(entry["card"] as ActionData, int(entry["cost"]), bool(entry["valid"]), Color.WHITE, hotkey_idx, str(entry.get("reason", "")))
 		hotkey_idx += 1
 
 	var hide_struggle: bool = false
@@ -317,15 +322,35 @@ func _evaluate_ui_card(card: ActionData, constraints: Dictionary, rage_on: bool,
 	return eval
 
 
-func _spawn_card_button(card: ActionData, cost_display: int, available: bool, tint: Color, hotkey_num: int = 0) -> void:
+func _format_disabled_reason(reason_code: String) -> String:
+	match reason_code:
+		"needs_opener": return "NEEDS OPENER"
+		"counter_req": return "NEEDS OPENING"
+		"cost_limit": return "COST LIMIT ≤ %d" % turn_cost_limit
+		"super_locked": return "SUPER LOCKED"
+		"wrong_type": return "WRONG PHASE"
+		"tutorial_locked": return "FOLLOW TUTORIAL"
+		"tech_offence_only": return "OFFENCE ONLY"
+		_: return "NOT ENOUGH SP"
+
+
+func _spawn_card_button(card: ActionData, cost_display: int, available: bool, tint: Color, hotkey_num: int = 0, disabled_reason: String = "") -> void:
 	var btn: Control = card_button_scene.instantiate() as Control
 	button_grid.add_child(btn)
 	btn.call("setup", card)
 	btn.call("update_cost_display", cost_display)
 	btn.call("set_available", available)
+	if not available and btn.has_method("set_disabled_reason"):
+		btn.call("set_disabled_reason", _format_disabled_reason(disabled_reason))
 	if btn.has_method("set_hotkey_hint"):
 		btn.call("set_hotkey_hint", hotkey_num)
 	btn.modulate = tint
+	if btn.has_method("play_entry_stagger"):
+		btn.call("play_entry_stagger", float(maxi(0, hotkey_num - 1)) * 0.025)
+	if btn.has_method("set_passive_highlight"):
+		var bide_glow: bool = available and active_character != null and active_character.has_bide_mechanic and active_character.patient_bide_stacks > 0 and card.damage > 0
+		var super_glow: bool = available and card.is_super
+		btn.call("set_passive_highlight", bide_glow or super_glow)
 	btn.connect("card_hovered", _on_button_hovered)
 	btn.connect("card_exited", func() -> void: card_exited.emit())
 	btn.connect("card_selected", _on_button_selected)

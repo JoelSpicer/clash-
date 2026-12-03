@@ -92,12 +92,12 @@ func _build_ui() -> void:
 	# --- MAIN 3-COLUMN BODY ---
 	var body_hb: HBoxContainer = HBoxContainer.new()
 	body_hb.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body_hb.add_theme_constant_override("separation", 16)
+	body_hb.add_theme_constant_override("separation", 12)
 	root_vb.add_child(body_hb)
 
 	# 1. LEFT COLUMN: SAVED ROSTER
 	var left_panel: PanelContainer = _make_panel(Color(0.067, 0.067, 0.067, 0.96), Color(0.267, 0.267, 0.267, 1.0))
-	left_panel.custom_minimum_size = Vector2(270, 0)
+	left_panel.custom_minimum_size = Vector2(220, 0)
 	left_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body_hb.add_child(left_panel)
 
@@ -146,16 +146,23 @@ func _build_ui() -> void:
 
 	# 2. CENTER COLUMN: IDENTITY, POINT-BUY STATS & SANDBOX
 	var mid_panel: PanelContainer = _make_panel(Color(0.067, 0.067, 0.067, 0.96), Color(0.267, 0.267, 0.267, 1.0))
-	mid_panel.custom_minimum_size = Vector2(360, 0)
+	mid_panel.custom_minimum_size = Vector2(310, 0)
 	mid_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body_hb.add_child(mid_panel)
 
+	var mid_scroll: ScrollContainer = ScrollContainer.new()
+	mid_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mid_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	mid_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	mid_panel.add_child(mid_scroll)
+
 	var mid_vb: VBoxContainer = VBoxContainer.new()
-	mid_vb.add_theme_constant_override("separation", 10)
-	mid_panel.add_child(mid_vb)
+	mid_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mid_vb.add_theme_constant_override("separation", 6)
+	mid_scroll.add_child(mid_vb)
 
 	_portrait_rect = TextureRect.new()
-	_portrait_rect.custom_minimum_size = Vector2(140, 140)
+	_portrait_rect.custom_minimum_size = Vector2(92, 92)
 	_portrait_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_portrait_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	mid_vb.add_child(_portrait_rect)
@@ -264,8 +271,9 @@ func _build_ui() -> void:
 	right_vb.add_child(filter_hb)
 
 	var pool_lbl: Label = Label.new()
-	pool_lbl.text = "CLICK ACTIONS TO EQUIP (MAX 8)"
+	pool_lbl.text = "ACTIONS (MAX 8)"
 	pool_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pool_lbl.clip_text = true
 	pool_lbl.add_theme_font_size_override("font_size", 15)
 	pool_lbl.add_theme_color_override("font_color", Color.WHITE)
 	filter_hb.add_child(pool_lbl)
@@ -273,7 +281,7 @@ func _build_ui() -> void:
 	for pair: Array in [["ALL", 0], ["OFFENCE", 1], ["DEFENCE", 2]]:
 		var fbtn: Button = Button.new()
 		fbtn.text = str(pair[0])
-		fbtn.custom_minimum_size = Vector2(90, 32)
+		fbtn.custom_minimum_size = Vector2(74, 32)
 		var fidx: int = int(pair[1])
 		fbtn.pressed.connect(func() -> void:
 			_card_filter = fidx
@@ -288,11 +296,15 @@ func _build_ui() -> void:
 	right_vb.add_child(card_scroll)
 
 	_card_grid = GridContainer.new()
-	_card_grid.columns = 5
+	_card_grid.columns = 3
 	_card_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_card_grid.add_theme_constant_override("h_separation", 10)
-	_card_grid.add_theme_constant_override("v_separation", 10)
+	_card_grid.add_theme_constant_override("h_separation", 8)
+	_card_grid.add_theme_constant_override("v_separation", 8)
 	card_scroll.add_child(_card_grid)
+	card_scroll.resized.connect(func() -> void:
+		if is_instance_valid(_card_grid):
+			_card_grid.columns = maxi(2, floori((card_scroll.size.x - 16.0) / 156.0))
+	)
 
 
 func _reload_saved_list() -> void:
@@ -567,14 +579,14 @@ func _refresh_card_pool() -> void:
 			continue
 
 		var wrapper: Button = Button.new()
-		wrapper.custom_minimum_size = Vector2(165, 225)
+		wrapper.custom_minimum_size = Vector2(148, 205)
 		wrapper.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		wrapper.flat = true
 
 		var disp: Control = CARD_DISPLAY_SCENE.instantiate() as Control
 		wrapper.add_child(disp)
 		disp.call("set_card_data", action)
-		disp.scale = Vector2(0.7, 0.7)
+		disp.scale = Vector2(0.62, 0.62)
 		disp.position = Vector2(4, 6)
 		disp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 

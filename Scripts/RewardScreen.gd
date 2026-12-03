@@ -214,20 +214,22 @@ func _create_reward_card(reward: Variant, slot_num: int = 0) -> void:
 	_reward_items.append(reward)
 
 	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = Color(0.1, 0.1, 0.1, 1.0)
-	style.set_corner_radius_all(10)
+	style.bg_color = Color(0.067, 0.067, 0.067, 0.98)
+	style.set_corner_radius_all(4)
 	style.set_border_width_all(2)
-	style.border_color = Color(0.3, 0.3, 0.3)
+	style.border_color = Color(0.28, 0.28, 0.28, 1.0)
 	btn.add_theme_stylebox_override("normal", style)
 
 	var hover_style: StyleBoxFlat = style.duplicate() as StyleBoxFlat
-	hover_style.border_color = Color(0.65, 0.85, 1.0)
+	hover_style.bg_color = Color(0.12, 0.12, 0.12, 1.0)
+	hover_style.border_color = Color(0.88, 0.88, 0.88, 1.0)
 	hover_style.set_border_width_all(3)
 	btn.add_theme_stylebox_override("hover", hover_style)
 
 	var focus_style: StyleBoxFlat = style.duplicate() as StyleBoxFlat
-	focus_style.border_color = Color(1.0, 0.88, 0.25)
-	focus_style.set_border_width_all(4)
+	focus_style.bg_color = Color(0.14, 0.14, 0.14, 1.0)
+	focus_style.border_color = Color.WHITE
+	focus_style.set_border_width_all(3)
 	btn.add_theme_stylebox_override("focus", focus_style)
 
 	if reward is ActionData:
@@ -244,11 +246,11 @@ func _create_reward_card(reward: Variant, slot_num: int = 0) -> void:
 
 	elif reward is EquipmentData:
 		var eq: EquipmentData = reward as EquipmentData
-		_build_info_card(btn, eq.item_name, eq.description, Color(0.4, 0.6, 1.0), "EQUIPMENT")
+		_build_info_card(btn, eq.item_name, eq.description, Color(0.85, 0.85, 0.85), "EQUIPMENT")
 
 	elif reward is Dictionary:
 		var dict_reward: Dictionary = reward as Dictionary
-		_build_info_card(btn, str(dict_reward.get("text", "")), str(dict_reward.get("desc", "")), Color(1.0, 0.5, 0.5), "UPGRADE")
+		_build_info_card(btn, str(dict_reward.get("text", "")), str(dict_reward.get("desc", "")), Color.WHITE, "UPGRADE")
 
 	if slot_num >= 1 and slot_num <= 9:
 		var badge: Label = Label.new()
@@ -256,10 +258,34 @@ func _create_reward_card(reward: Variant, slot_num: int = 0) -> void:
 		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		badge.position = Vector2(10.0, 8.0)
 		badge.add_theme_font_size_override("font_size", 13)
-		badge.add_theme_color_override("font_color", Color(1.0, 0.9, 0.4))
+		badge.add_theme_color_override("font_color", Color.WHITE)
 		badge.add_theme_color_override("font_outline_color", Color.BLACK)
 		badge.add_theme_constant_override("outline_size", 4)
 		btn.add_child(badge)
+
+	if DisplayServer.get_name() != "headless":
+		btn.pivot_offset = btn.custom_minimum_size / 2.0
+		btn.modulate.a = 0.0
+		btn.scale = Vector2(0.90, 0.90)
+		var deal_tw: Tween = create_tween().set_parallel(true)
+		var delay: float = float(maxi(0, slot_num - 1)) * 0.06
+		if delay > 0.0:
+			deal_tw.tween_interval(delay)
+		deal_tw.chain().tween_property(btn, "modulate:a", 1.0, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		deal_tw.parallel().tween_property(btn, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+		btn.mouse_entered.connect(func() -> void:
+			if not btn.disabled:
+				AudioManager.play_sfx("ui_hover", 0.06)
+				btn.pivot_offset = btn.size / 2.0
+				var htw: Tween = create_tween()
+				htw.tween_property(btn, "scale", Vector2(1.04, 1.04), 0.10).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		)
+		btn.mouse_exited.connect(func() -> void:
+			if not btn.disabled:
+				var utw: Tween = create_tween()
+				utw.tween_property(btn, "scale", Vector2.ONE, 0.10).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		)
 
 	btn.pressed.connect(func() -> void: _on_selected(reward))
 
