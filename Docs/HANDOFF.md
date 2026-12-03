@@ -1,12 +1,12 @@
 # Session Handoff Log
 
-**Last Updated:** 2026-12-02
-**Current Branch / Sync Status:** `main` (Tier 3 + Feint/Dodge + 8-card Balance & Patient Bide rework + Monochrome UI Unification committed locally; fresh Web Export built)
+**Last Updated:** 2026-12-03
+**Current Branch / Sync Status:** `main` (Game-Feel & VsScreen Redo + Equipment/Sponsor Overhaul + Fight Tape + Iron Gauntlet + Seeded Daily Challenge committed locally; fresh Web Export built)
 **Engine:** Godot **4.7.2-stable** (GDScript 2.0, strict static typing)
 
 ## Active Focus
-- **Balance Pass, Patient Bide Rework & Monochrome UI Unification Complete:**
-  - Completed full 88-card audit (`0` clones, `0` strict-dominance pairs), Tier 1–3 mechanical polish, Feint/Dodge polish, 8-card bot hand builder improvements, Heavy/Technical/Juggernaut tuning, Patient's stacking clean-defence **Bide** rework, `Patient.png` case-mismatch fix, full `DarkTheme.tres` monochrome UI unification across all 8 newer menus/overlays, and fresh Web Export (`92 PASSED / 0 FAILED`).
+- **Full Content, Balance, Game-Feel & UI Expansion Complete (`99 PASSED / 0 FAILED`):**
+  - Completed full 88-card audit (`0` clones, `0` strict-dominance pairs), Tier 1–3 mechanical polish, Patient Bide rework, Equipment & Sponsor sim-driven rebalance, Monochrome UI unification, 11-item Game-Feel & full `VsScreen` redo, **Fight Tape** replay viewer, **Iron Gauntlet** endless survival mode, and **Seeded Daily Challenge** 5-bout mutator ladder — all verified with `99/99` passing regression tests and a fresh Web Export.
 
 ## Completed Recently
 - [x] **Core Rules & Combat Sync (`d1284da`):**
@@ -38,19 +38,29 @@
 - [x] **Web Export & Case-Sensitivity Fix (`9b218e7`):**
   - Fixed `res://Art/Portraits/patient.png` → `Patient.png` casing in `PatientClass.tres` and `TrialManager.gd` for case-sensitive Web/Linux exports.
   - Exported fresh Godot `4.7.2-stable` Web release build to `../Web Export/index.html` (`0` warnings/errors).
+- [x] **Game-Feel Polish & Full `VsScreen` Redo (`00c2e60`):**
+  - Portrait lunge/knockback/flash/Dodge/Parry choreography, white Ghost HP flash trail, live HUD combo counter badge (`2 HIT!`), Wall Danger momentum pulse, clash anticipation wind-up + scaled impact hitstop, organic SFX pitch variation & multi-hit combo pitch climb, staggered card entry, centered lock-reason pill callout + reject shake, monochrome `RewardScreen` deal-in/hover lift, `GameOverScreen` monochrome entrance, tactile `SoundButton` press spring, `CustomFighterBuilder` responsive fit, and fixed-anchor zero-jitter monochrome `VsScreen` with click/Space skip.
+- [x] **Equipment & Sponsor Sim-Driven Balance Overhaul (`4517b07`):**
+  - Tuned 8 Equipment items (`SpikedJacket`, `WeightedKnuckles`, `SpikedWraps`, `BoxingTape`, `EnergyDrink`, `BodyArmour`, `ScouterImplant`, `Adrenaline`) and 4 Sponsors (`ApexGenetics`, `HorizonTech`, `NeonMediaGroup`, `VanguardLogistics`).
+  - Verified with `EquipmentBalanceRunner` (Lv.1 tightened `50–75% → 45.0–66.3%`; Lv.6 `BoxingTape 38.8% → 52.5%`, `EnergyDrink 37.5% → 45.0%`) and `SponsorBalanceRunner` (Lv.1 tightened `45–82.5% → 40.0–70.0%`, `HorizonTech` smoothed to `55.0%` at Lv.1 & Lv.6).
+- [x] **Fight Tape Replay Recorder & Viewer (`4517b07`):**
+  - Added `Scripts/Meta/FightTapeStore.gd` (rolling 5-match JSON history `user://fight_tapes.json`, automatic Turning Point clash detection) and `Scripts/UI/FightTapeViewer.gd` (monochrome clash-by-clash scrubber with HP/SP/momentum timeline). Wired into `GameManager.gd`, `GameOverScreen.gd` (`FIGHT TAPE` button), and `MenuProfile.gd` (`Fight Tapes` 4th tab).
+- [x] **Iron Gauntlet Endless Survival Mode:**
+  - Added `Scripts/Meta/GauntletStore.gd`, `Scripts/MenuGauntlet.gd`, `Scenes/MenuGauntlet.tscn` (escalating Lv.1+ 8-card survival, Boss Mod every 3rd bout, double Boss Mod from Bout 9+, between-bout Pitstop for Heal / +Max HP / +Max SP / Card Draft-Swap, persistent Best Streak in `user://gauntlet_save.json`). Wired into `RunManager.gd`, `GameOverScreen.gd`, `CarouselHub.gd`, and `MenuProfile.gd`.
+- [x] **Seeded Daily Challenge Ladder:**
+  - Added `Scripts/Meta/DailyChallengeStore.gd`, `Scripts/MenuDailyChallenge.gd`, `Scenes/MenuDailyChallenge.tscn` (deterministic `YYYY-MM-DD` FNV-1a seeded 5-bout ladder + 5 isolated global mutators: `GLASS_CANNON`, `WALL_CRUSH_FRENZY`, `STAMINA_SURGE`, `DOUBLE_MOMENTUM`, `IRON_DEFENCE`; `+25T` first-clear reward & Daily Streak in `user://daily_challenge.json`). Wired into `RunManager.gd`, `GameManager.gd`, `GameOverScreen.gd`, `CarouselHub.gd`, and `MenuProfile.gd`.
 - [x] **Verification & Trials:**
-  - Verified **`0` parse/runtime errors**, **`0` clones / `0` strict-dominance pairs** across all 88 cards, and **`92 PASSED / 0 FAILED`** in `CombatRegressionSuite.tscn` (all 28 Dojo Trials passing) on Godot `4.7.2-stable`.
+  - Verified **`0` parse/runtime errors**, **`0` clones / `0` strict-dominance pairs** across all 88 cards, and **`99 PASSED / 0 FAILED`** in `CombatRegressionSuite.tscn` (all 28 Dojo Trials + Fight Tape + Iron Gauntlet + Daily Challenge + live mutator isolation passing) on Godot `4.7.2-stable`.
 
 ## Known Issues & Blockers
-- **Console / Build Errors:** **None** (`0` parse errors, `0` runtime errors, `92/92` regression tests passing).
+- **Console / Build Errors:** **None** (`0` parse errors, `0` runtime errors, `99/99` regression tests passing).
   - *Minor headless-only Godot exit note:* Running standalone `--script` SceneTree scripts occasionally prints `WARNING: 1 ObjectDB instance was leaked at exit` — harmless headless teardown noise, not a gameplay bug.
-- **Web Export Status:** Fresh Web build exported to `../Web Export/` after UI unification. *(Re-zip `../Web Export/` before uploading to itch.io if shipping a zip.)*
+- **Web Export Status:** Fresh Web build exported to `../Web Export/` after all new modes & polish. *(Re-zip `../Web Export/` before uploading to itch.io if shipping a zip.)*
 
 ## Next Steps (Priority Order)
 1. **Push `main`** (`git push`) from terminal/Git UI to sync latest commits to `origin/main`.
-2. **Playtest & Ship:** Smoke-test the updated monochrome menus/overlays in the fresh Web Export, and re-zip `../Web Export/` if uploading to itch.io.
-3. **Optional Future Polish:**
-   - Review Equipment / Sponsor balance if/when desired (intentionally deferred while focusing on core 8-card combat).
+2. **Playtest the New Modes & Polish:** Try **Fight Tape** (on Game Over & Profile Tab 4), **Iron Gauntlet**, **Daily Challenge**, and the redone **VS Screen** in the Editor or fresh Web Export!
+3. **Re-zip `../Web Export/`** before uploading to itch.io.
 
 ## Recent Architectural Decisions
 - **Pure 1v1 Digital Design & Non-Dominance Rule:** Tabletop holdovers (`Sweep`, Cost-10 `Final Strike`) are cut/reworked freely. `Basic / Adept / Master` are descriptors, not strict power tiers — **no action should be a direct strict replacement for another** (currently `0` clones and `0` strict-dominance pairs across all 88 cards).

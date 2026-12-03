@@ -218,6 +218,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif ke.keycode == KEY_3:
 		_tabs.current_tab = 2
 		get_viewport().set_input_as_handled()
+	elif ke.keycode == KEY_4:
+		_tabs.current_tab = 3
+		get_viewport().set_input_as_handled()
 
 
 func _refresh_all() -> void:
@@ -275,6 +278,8 @@ func _populate_stats(meta: GlobalSaveData) -> void:
 		{ "k": "SUPERS / FINISHES", "v": "%d  /  %d" % [int(cs.get("supers_used", 0)), int(cs.get("super_finishes", 0))], "c": Color.WHITE },
 		{ "k": "FLAWLESS WINS", "v": str(int(cs.get("flawless_wins", 0))), "c": Color.WHITE },
 		{ "k": "RIVALS / 2-TRAIT BOSSES", "v": "%d  /  %d" % [int(cs.get("rival_wins", 0)), int(cs.get("double_boss_wins", 0))], "c": Color.WHITE },
+		{ "k": "IRON GAUNTLET BEST", "v": "%d Streak (%d Wins)" % [int(GauntletStore.load_store().get("best_streak", 0)), int(GauntletStore.load_store().get("total_bouts_won", 0))], "c": Color.WHITE },
+		{ "k": "DAILY CHALLENGE STREAK", "v": "%d Current (%d Best)" % [int(DailyChallengeStore.load_store().get("daily_streak", 0)), int(DailyChallengeStore.load_store().get("best_daily_streak", 0))], "c": Color.WHITE },
 	]
 
 	for tile: Dictionary in tiles:

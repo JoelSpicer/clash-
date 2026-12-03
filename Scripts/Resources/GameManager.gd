@@ -182,6 +182,26 @@ func reset_combat() -> void:
 			print(">> Exploit Weakness: Enemy took " + str(damage) + " dmg")
 		RunManager.active_gym_buff = ""
 	
+	# --- 6b. APPLY DAILY CHALLENGE MUTATORS (strictly isolated to Daily mode) ---
+	var daily_mut: String = RunManager.active_daily_mutator if RunManager.is_daily_mode else ""
+	if daily_mut != "":
+		match daily_mut:
+			"GLASS_CANNON":
+				p1_data.max_hp = maxi(1, p1_data.max_hp - 1)
+				p1_data.current_hp = mini(p1_data.current_hp, p1_data.max_hp)
+				p2_data.max_hp = maxi(1, p2_data.max_hp - 1)
+				p2_data.current_hp = mini(p2_data.current_hp, p2_data.max_hp)
+			"STAMINA_SURGE":
+				p1_data.max_sp += 2
+				p1_data.current_sp = p1_data.max_sp
+				p2_data.max_sp += 2
+				p2_data.current_sp = p2_data.max_sp
+				state.p1_opportunity_stat += 1
+				state.p2_opportunity_stat += 1
+			"IRON_DEFENCE":
+				p1_data.current_hp += 2
+				p2_data.current_hp += 2
+
 	# --- 7. CALCULATE PRIORITY (SPEED TIES) ---
 	var p1_final_speed: int = p1_data.speed + p1_speed_bonus
 	var p2_final_speed: int = p2_data.speed + p2_speed_bonus
@@ -500,8 +520,9 @@ func resolve_clash() -> void:
 	var p1_parries: bool = (p1_active and state.p1_action_queue.is_parry)
 	var p2_parries: bool = (p2_active and state.p2_action_queue.is_parry)
 
-	var p1_single_gain: int = (state.p1_action_queue.momentum_gain + _get_opportunity_value(1)) if p1_active else 0
-	var p2_single_gain: int = (state.p2_action_queue.momentum_gain + _get_opportunity_value(2)) if p2_active else 0
+	var daily_mom_bonus: int = 1 if (RunManager.is_daily_mode and RunManager.active_daily_mutator == "DOUBLE_MOMENTUM") else 0
+	var p1_single_gain: int = (state.p1_action_queue.momentum_gain + (daily_mom_bonus if state.p1_action_queue.momentum_gain > 0 else 0) + _get_opportunity_value(1)) if p1_active else 0
+	var p2_single_gain: int = (state.p2_action_queue.momentum_gain + (daily_mom_bonus if state.p2_action_queue.momentum_gain > 0 else 0) + _get_opportunity_value(2)) if p2_active else 0
 
 	var p1_total_gain: int = _calculate_projected_momentum(1, state.p1_action_queue, p1_active, p1_hits)
 	var p2_total_gain: int = _calculate_projected_momentum(2, state.p2_action_queue, p2_active, p2_hits)
@@ -768,6 +789,8 @@ func _apply_wall_crush(player_id: int, amount: int) -> void:
 	
 	for mod: BaseModifierData in CombatRulesScript.get_all_modifiers_for(attacker_id):
 		final_amount += mod.wall_crush_damage_bonus
+	if RunManager.is_daily_mode and RunManager.active_daily_mutator == "WALL_CRUSH_FRENZY":
+		final_amount += 2
 	
 	emit_signal("wall_crush_occurred", player_id, final_amount)
 	combat_callout.emit(player_id, "WALL CRUSH -" + str(final_amount) + "!", Color(1.0, 0.25, 0.25))
@@ -881,6 +904,13 @@ func _apply_phase_2_combat_effects(owner_id: int, target_id: int, my_card: Actio
 		attacker_block_mod += state.p1_gym_block_bonus
 	elif target_id == 1:
 		defender_block_mod += state.p1_gym_block_bonus
+
+	if RunManager.is_daily_mode:
+		if RunManager.active_daily_mutator == "GLASS_CANNON":
+			dmg_mod += 1
+		elif RunManager.active_daily_mutator == "IRON_DEFENCE":
+			attacker_block_mod += 1
+			defender_block_mod += 1
 		
 	var total_hits: int = hits if hits > 0 else maxi(1, my_card.repeat_count)
 	for i in range(total_hits):

@@ -75,11 +75,15 @@ func _ready() -> void:
 	_test_run_save_load_roundtrip()
 	_test_match_telemetry_and_achievements()
 	_test_custom_fighter_store_and_sandbox()
+	_test_fight_tape_gauntlet_and_daily_challenge()
 	_test_all_28_dojo_trials()
 
 	# Restore user's meta save data cleanly
 	TrialManager.clear_active_trial()
 	RunManager.is_arcade_mode = false
+	RunManager.is_gauntlet_mode = false
+	RunManager.is_daily_mode = false
+	RunManager.active_daily_mutator = ""
 	RunManager.active_sponsor = null
 	RunManager.active_gym_buff = ""
 	RunManager.next_fight_statuses.clear()
@@ -134,6 +138,9 @@ func _setup_match(
 ) -> void:
 	TrialManager.clear_active_trial()
 	RunManager.is_arcade_mode = false
+	RunManager.is_gauntlet_mode = false
+	RunManager.is_daily_mode = false
+	RunManager.active_daily_mutator = ""
 	RunManager.active_sponsor = null
 	RunManager.active_gym_buff = ""
 	RunManager.next_fight_statuses.clear()
@@ -586,6 +593,9 @@ func _test_sponsor_passives_and_mode_isolation() -> void:
 	_setup_match(CharacterData.ClassType.NONE, 5, 5, CharacterData.ClassType.NONE, 6, 5, 3, 1)
 	GameManager.p1_data.current_sp = 2
 	RunManager.is_arcade_mode = false
+	RunManager.is_gauntlet_mode = false
+	RunManager.is_daily_mode = false
+	RunManager.active_daily_mutator = ""
 	RunManager.active_sponsor = load("res://Data/Sponsors/PhantomSyndicate.tres") as SponsorData
 	_clash(_action("Roll Punch"), _action("Basic Block"))
 	_check("Sponsor passives do NOT leak when RunManager.is_arcade_mode == false",
@@ -745,6 +755,97 @@ func _test_custom_fighter_store_and_sandbox() -> void:
 
 	CustomFighterStoreScript.delete_fighter(test_id)
 
+
+func _test_fight_tape_gauntlet_and_daily_challenge() -> void:
+	# 1. FightTapeStore: rolling cap of 5, turning point, & JSON roundtrip
+	var tmp_tape_path: String = "user://__regression_fight_tapes.json"
+	if FileAccess.file_exists(tmp_tape_path):
+		DirAccess.remove_absolute(tmp_tape_path)
+	for _i: int in range(6):
+		var t: Dictionary = FightTapeStore.begin_tape("P1", "Heavy", 6, 4, "P2", "Quick", 5, 4, "Dojo", 8)
+		FightTapeStore.record_clash(t, {"p1_card": "Basic Light", "p2_card": "Basic Block", "p1_hp": 6, "p1_sp": 3, "p2_hp": 5, "p2_sp": 4, "pre_mom": 0, "post_mom": 4, "p1_dmg": 0, "p2_dmg": 0, "headline": "BLOCKED", "tags": []})
+		FightTapeStore.record_clash(t, {"p1_card": "Basic Heavy", "p2_card": "Basic Reversal", "p1_hp": 6, "p1_sp": 0, "p2_hp": 2, "p2_sp": 4, "pre_mom": 4, "post_mom": 1, "p1_dmg": 3, "p2_dmg": 0, "headline": "CLEAN HIT", "tags": ["WALL CRUSH"]})
+		FightTapeStore.finish_and_save_tape(t, 1, tmp_tape_path)
+	var loaded_tapes: Array[Dictionary] = FightTapeStore.load_tapes(tmp_tape_path)
+	_check("FightTapeStore caps rolling history at 5 & detects turning point clash",
+		loaded_tapes.size() == 5 and int(loaded_tapes[0].get("turning_point_clash", 0)) == 2,
+		"count=%d tp=%s" % [loaded_tapes.size(), str(loaded_tapes[0].get("turning_point_clash", 0) if not loaded_tapes.is_empty() else 0)])
+	if FileAccess.file_exists(tmp_tape_path):
+		DirAccess.remove_absolute(tmp_tape_path)
+
+	# 2. GameManager live Fight Tape capture on KO
+	_setup_match(CharacterData.ClassType.HEAVY, 6, 5, CharacterData.ClassType.NONE, 2, 5, 3, 1)
+	_clash(_action("Basic Heavy"), _action("Basic Reversal"))
+	_check("GameManager records live Fight Tape clashes & saves last_completed_fight_tape on KO",
+		not GameManager.last_completed_fight_tape.is_empty()
+		and (GameManager.last_completed_fight_tape.get("clashes", []) as Array).size() == 1
+		and int(GameManager.last_completed_fight_tape.get("winner_id", 0)) == 1,
+		"tape_win=%s" % str(GameManager.last_completed_fight_tape.get("winner_id", 0)))
+
+	# 3. GauntletStore: run lifecycle, boss-every-3rd-bout, pitstop, & JSON roundtrip
+	var tmp_gauntlet_path: String = "user://__regression_gauntlet.json"
+	if FileAccess.file_exists(tmp_gauntlet_path):
+		DirAccess.remove_absolute(tmp_gauntlet_path)
+	var gstore: Dictionary = GauntletStore.load_store(tmp_gauntlet_path)
+	gstore["active_run"] = GauntletStore.create_new_run(CharacterData.ClassType.PATIENT, GameManager.Difficulty.MEDIUM)
+	gstore = GauntletStore.record_bout_victory(gstore, 2, tmp_gauntlet_path)
+	gstore = GauntletStore.apply_pitstop_choice(gstore, "heal", "", -1, tmp_gauntlet_path)
+	var reloaded_g: Dictionary = GauntletStore.load_store(tmp_gauntlet_path)
+	_check("GauntletStore tracks streak, boss-every-3rd-bout, pitstop heal, & JSON roundtrip",
+		int(reloaded_g.get("best_streak", 0)) == 1
+		and int((reloaded_g.get("active_run", {}) as Dictionary).get("current_hp", 0)) == 5
+		and not bool((reloaded_g.get("active_run", {}) as Dictionary).get("needs_pitstop", true))
+		and GauntletStore.is_boss_bout(3) and not GauntletStore.is_boss_bout(2),
+		"g=%s" % str(reloaded_g.get("best_streak", 0)))
+	if FileAccess.file_exists(tmp_gauntlet_path):
+		DirAccess.remove_absolute(tmp_gauntlet_path)
+
+	# 4. DailyChallengeStore: deterministic date seeding & 5-bout ladder clear
+	var cfg_a: Dictionary = DailyChallengeStore.get_daily_config("2026-12-03")
+	var cfg_b: Dictionary = DailyChallengeStore.get_daily_config("2026-12-03")
+	_check("DailyChallengeStore generates identical deterministic config for the same date",
+		int(cfg_a.get("seed", 0)) == int(cfg_b.get("seed", -1))
+		and str((cfg_a.get("mutator", {}) as Dictionary).get("id", "")) == str((cfg_b.get("mutator", {}) as Dictionary).get("id", ""))
+		and (cfg_a.get("bouts", []) as Array).size() == 5,
+		"seedA=%s seedB=%s" % [str(cfg_a.get("seed", 0)), str(cfg_b.get("seed", 0))])
+
+	var tmp_daily_path: String = "user://__regression_daily.json"
+	if FileAccess.file_exists(tmp_daily_path):
+		DirAccess.remove_absolute(tmp_daily_path)
+	var dstore: Dictionary = DailyChallengeStore.load_store(tmp_daily_path)
+	dstore = DailyChallengeStore.start_attempt(dstore, "2026-12-03", CharacterData.ClassType.QUICK, tmp_daily_path)
+	var final_res: Dictionary = {}
+	for _b: int in range(5):
+		final_res = DailyChallengeStore.record_bout_win(dstore, tmp_daily_path)
+	_check("DailyChallengeStore clears 5-bout ladder, grants first_clear_today, & increments streak",
+		bool(final_res.get("cleared_daily", false))
+		and bool(final_res.get("first_clear_today", false))
+		and int(dstore.get("daily_streak", 0)) == 1,
+		"res=%s" % str(final_res))
+	if FileAccess.file_exists(tmp_daily_path):
+		DirAccess.remove_absolute(tmp_daily_path)
+
+	# 5. Live Daily Mutator (GLASS_CANNON) applies +1 dmg & -1 max HP, and does NOT leak when disabled
+	_setup_match(CharacterData.ClassType.NONE, 5, 5, CharacterData.ClassType.NONE, 5, 5, 3, 1)
+	RunManager.is_daily_mode = true
+	RunManager.active_daily_mutator = "GLASS_CANNON"
+	GameManager.reset_combat()
+	GameManager.state.momentum = 3
+	GameManager.state.current_combo_attacker = 1
+	var glass_hp_ok: bool = (GameManager.p1_data.max_hp == 4 and GameManager.p2_data.max_hp == 4)
+	_clash(_action("Basic Light"), _action("Basic Reversal"))
+	_check("Daily Mutator GLASS_CANNON reduces max HP by 1 and adds +1 dmg (1->2 dmg)",
+		glass_hp_ok and GameManager.p2_data.current_hp == 2,
+		"hp_ok=%s p2_hp=%d" % [str(glass_hp_ok), GameManager.p2_data.current_hp])
+
+	RunManager.is_daily_mode = false
+	RunManager.active_daily_mutator = ""
+	_setup_match(CharacterData.ClassType.NONE, 5, 5, CharacterData.ClassType.NONE, 5, 5, 3, 1)
+	_clash(_action("Basic Light"), _action("Basic Reversal"))
+	_check("Daily Mutator does NOT leak when RunManager.is_daily_mode == false",
+		GameManager.p1_data.max_hp == 5 and GameManager.p2_data.current_hp == 4,
+		"p1_max=%d p2_hp=%d" % [GameManager.p1_data.max_hp, GameManager.p2_data.current_hp])
+
 #endregion
 
 
@@ -810,6 +911,9 @@ func _run_trial_line(trial_id: String, steps: Array) -> String:
 	TrialManager._bind_combat_signals()
 
 	RunManager.is_arcade_mode = false
+	RunManager.is_gauntlet_mode = false
+	RunManager.is_daily_mode = false
+	RunManager.active_daily_mutator = ""
 	RunManager.active_sponsor = null
 	RunManager.active_gym_buff = ""
 

@@ -50,6 +50,11 @@ var last_unlocked_achievements: Array[Dictionary] = []
 var return_to_carousel_slide: int = -1
 
 var next_fight_statuses: Array[String] = []
+var is_gauntlet_mode: bool = false
+var gauntlet_state: Dictionary = {}
+var is_daily_mode: bool = false
+var daily_state: Dictionary = {}
+var active_daily_mutator: String = ""
 
 
 func _ready() -> void:
@@ -113,6 +118,11 @@ func clear_active_run_state() -> void:
 	leagues_completed = 0
 	run_stats = MatchTelemetryScript.new_stats_bucket()
 	GameManager.rival_intro_override = ""
+	is_gauntlet_mode = false
+	gauntlet_state = {}
+	is_daily_mode = false
+	daily_state = {}
+	active_daily_mutator = ""
 
 
 ## Starts a fresh Circuit roguelike run with the chosen class and optional sponsor.

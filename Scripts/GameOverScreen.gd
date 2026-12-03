@@ -74,6 +74,18 @@ func setup(data: CharacterData, log_text: String = "") -> void:
 
 	if RunManager.is_arcade_mode and RunManager.player_run_data != null:
 		_setup_arcade_mode()
+	elif RunManager.is_gauntlet_mode:
+		var p1_won: bool = (winner_data == GameManager.p1_data)
+		menu_btn.visible = false
+		title_label.text = "BOUT CLEARED!" if p1_won else "GAUNTLET ENDED"
+		title_label.modulate = Color.WHITE if p1_won else Color(0.75, 0.75, 0.75)
+		main_btn.text = "ENTER PITSTOP" if p1_won else "VIEW STREAK"
+	elif RunManager.is_daily_mode:
+		var p1_won_d: bool = (winner_data == GameManager.p1_data)
+		menu_btn.visible = false
+		title_label.text = "DAILY BOUT CLEARED!" if p1_won_d else "DAILY ATTEMPT ENDED"
+		title_label.modulate = Color.WHITE if p1_won_d else Color(0.75, 0.75, 0.75)
+		main_btn.text = "CONTINUE LADDER" if p1_won_d else "BACK TO DAILY"
 	else:
 		_setup_quick_match_mode()
 
@@ -187,6 +199,36 @@ func _on_main_action() -> void:
 			RunManager.handle_loss()
 			get_tree().paused = false
 			SceneLoader.change_scene("res://Scenes/MainMenu.tscn")
+	elif RunManager.is_gauntlet_mode:
+		var p1_won: bool = (winner_data == GameManager.p1_data)
+		var gstore: Dictionary = RunManager.gauntlet_state
+		if gstore.is_empty():
+			gstore = GauntletStore.load_store()
+		if p1_won:
+			var rem_hp: int = GameManager.p1_data.current_hp if GameManager.p1_data != null else 1
+			GauntletStore.record_bout_victory(gstore, rem_hp)
+			RunManager.add_meta_currency(5)
+		else:
+			GauntletStore.record_run_defeat(gstore)
+		RunManager.clear_active_run_state()
+		RunManager.return_to_carousel_slide = 3
+		get_tree().paused = false
+		SceneLoader.change_scene("res://Scenes/CarouselHub.tscn")
+	elif RunManager.is_daily_mode:
+		var p1_won_d: bool = (winner_data == GameManager.p1_data)
+		var dstore: Dictionary = RunManager.daily_state
+		if dstore.is_empty():
+			dstore = DailyChallengeStore.load_store()
+		if p1_won_d:
+			var res: Dictionary = DailyChallengeStore.record_bout_win(dstore)
+			if bool(res.get("first_clear_today", false)):
+				RunManager.add_meta_currency(DailyChallengeStore.FIRST_CLEAR_TOKENS)
+		else:
+			DailyChallengeStore.record_attempt_loss(dstore)
+		RunManager.clear_active_run_state()
+		RunManager.return_to_carousel_slide = 4
+		get_tree().paused = false
+		SceneLoader.change_scene("res://Scenes/CarouselHub.tscn")
 	else:
 		if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
 			NetworkManager.rpc_id(1, "request_server_reset")

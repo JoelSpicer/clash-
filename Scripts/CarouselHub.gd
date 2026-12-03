@@ -57,6 +57,20 @@ func _ready() -> void:
 			"tut_text": "Master CLASH's combat interactions, all four Class Passives, hybrid multi-trait actions, and multi-turn tactical puzzles! Clear trials to earn first-time Circuit Tokens and sharpen your reads.",
 		},
 		{
+			"title": "IRON GAUNTLET",
+			"scene_path": "res://Scenes/MenuGauntlet.tscn",
+			"bg_path": "res://Art/Background/Ring.png",
+			"tut_title": "IRON GAUNTLET",
+			"tut_text": "Endless survival! Start at Lv.1 with an 8-card hand and climb an endless escalating ladder. Every 3rd bout introduces Boss Modifiers, with a pitstop between bouts to heal, upgrade stats, or draft new cards.",
+		},
+		{
+			"title": "DAILY CHALLENGE",
+			"scene_path": "res://Scenes/MenuDailyChallenge.tscn",
+			"bg_path": "res://Art/Background/Street.png",
+			"tut_title": "DAILY CHALLENGE",
+			"tut_text": "A deterministic 5-bout ladder seeded by today's calendar date with a rotating global combat mutator. Clear all 5 bouts to earn +25 bonus Circuit Tokens and extend your Daily Streak!",
+		},
+		{
 			"title": "NETWORK TERMINAL",
 			"scene_path": "res://Scenes/ShopTerminal.tscn",
 			"bg_path": "res://Art/Background/Library.png",
