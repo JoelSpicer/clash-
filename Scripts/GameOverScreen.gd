@@ -207,7 +207,7 @@ func _on_main_action() -> void:
 		if p1_won:
 			var rem_hp: int = GameManager.p1_data.current_hp if GameManager.p1_data != null else 1
 			GauntletStore.record_bout_victory(gstore, rem_hp)
-			RunManager.add_meta_currency(5)
+			RunManager.add_circuit_tokens(5)
 		else:
 			GauntletStore.record_run_defeat(gstore)
 		RunManager.clear_active_run_state()
@@ -222,7 +222,7 @@ func _on_main_action() -> void:
 		if p1_won_d:
 			var res: Dictionary = DailyChallengeStore.record_bout_win(dstore)
 			if bool(res.get("first_clear_today", false)):
-				RunManager.add_meta_currency(DailyChallengeStore.FIRST_CLEAR_TOKENS)
+				RunManager.add_circuit_tokens(DailyChallengeStore.FIRST_CLEAR_TOKENS)
 		else:
 			DailyChallengeStore.record_attempt_loss(dstore)
 		RunManager.clear_active_run_state()
