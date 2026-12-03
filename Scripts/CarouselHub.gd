@@ -377,6 +377,37 @@ func _get_category_for_slide(slide_idx: int) -> int:
 	return 0
 
 
+func _apply_strip_btn_style(btn: Button, is_active: bool, bottom_border_only: bool = false) -> void:
+	var make_st: Callable = func(bg: Color, border: Color) -> StyleBoxFlat:
+		var st: StyleBoxFlat = StyleBoxFlat.new()
+		st.set_corner_radius_all(3)
+		st.content_margin_left = 8
+		st.content_margin_right = 8
+		st.content_margin_top = 2
+		st.content_margin_bottom = 2
+		if bottom_border_only:
+			st.border_width_left = 0
+			st.border_width_right = 0
+			st.border_width_top = 0
+			st.border_width_bottom = 2
+		else:
+			st.set_border_width_all(2)
+		st.bg_color = bg
+		st.border_color = border
+		return st
+
+	var normal_bg: Color = Color(0.26, 0.26, 0.26, 1.0) if is_active else Color(0.10, 0.10, 0.10, 0.90)
+	var normal_bd: Color = Color.WHITE if is_active else Color(0.28, 0.28, 0.28, 0.85)
+	var hover_bg: Color = Color(0.32, 0.32, 0.32, 1.0) if is_active else Color(0.18, 0.18, 0.18, 0.95)
+	var hover_bd: Color = Color.WHITE if is_active else Color(0.65, 0.65, 0.65, 0.95)
+	var press_bg: Color = Color(0.38, 0.38, 0.38, 1.0)
+
+	btn.add_theme_stylebox_override("normal", make_st.call(normal_bg, normal_bd))
+	btn.add_theme_stylebox_override("hover", make_st.call(hover_bg, hover_bd))
+	btn.add_theme_stylebox_override("pressed", make_st.call(press_bg, Color.WHITE))
+	btn.add_theme_stylebox_override("focus", make_st.call(hover_bg, hover_bd))
+
+
 func _refresh_mode_strip() -> void:
 	var active_cat: int = _get_category_for_slide(current_index)
 	_cat_last_slide[active_cat] = current_index
@@ -385,19 +416,7 @@ func _refresh_mode_strip() -> void:
 		var cb: Button = _cat_buttons[ci]
 		if not is_instance_valid(cb):
 			continue
-		var st: StyleBoxFlat = StyleBoxFlat.new()
-		st.set_corner_radius_all(3)
-		st.content_margin_left = 8
-		st.content_margin_right = 8
-		if ci == active_cat:
-			st.bg_color = Color(0.24, 0.24, 0.24, 1.0)
-			st.border_color = Color.WHITE
-			st.border_width_bottom = 2
-		else:
-			st.bg_color = Color(0.08, 0.08, 0.08, 0.85)
-			st.border_color = Color(0.22, 0.22, 0.22, 0.7)
-			st.border_width_bottom = 1
-		cb.add_theme_stylebox_override("normal", st)
+		_apply_strip_btn_style(cb, ci == active_cat, true)
 
 	if _submode_box == null:
 		return
@@ -420,19 +439,7 @@ func _refresh_mode_strip() -> void:
 		b.text = lbl_txt
 		b.custom_minimum_size = Vector2(110, 22)
 		b.add_theme_font_size_override("font_size", 11)
-		var st_m: StyleBoxFlat = StyleBoxFlat.new()
-		st_m.set_corner_radius_all(3)
-		st_m.content_margin_left = 6
-		st_m.content_margin_right = 6
-		if idx == current_index:
-			st_m.bg_color = Color(0.26, 0.26, 0.26, 1.0)
-			st_m.border_color = Color.WHITE
-			st_m.set_border_width_all(2)
-		else:
-			st_m.bg_color = Color(0.10, 0.10, 0.10, 0.9)
-			st_m.border_color = Color(0.28, 0.28, 0.28, 0.85)
-			st_m.set_border_width_all(1)
-		b.add_theme_stylebox_override("normal", st_m)
+		_apply_strip_btn_style(b, idx == current_index, false)
 		var target_i: int = idx
 		b.pressed.connect(func() -> void:
 			var dir: int = 1 if target_i >= current_index else -1
