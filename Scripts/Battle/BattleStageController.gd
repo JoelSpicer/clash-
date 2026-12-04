@@ -53,23 +53,19 @@ func update_momentum_positions(momentum_val: int, animate: bool = true) -> void:
 	if p1_actor == null or p2_actor == null or host_layer == null:
 		return
 	var vp: Vector2 = host_layer.get_viewport().get_visible_rect().size
-	var floor_y: float = vp.y * 0.68
+	var floor_y: float = vp.y * 0.72
 	var total_slots: int = maxi(2, GameManager.TOTAL_MOMENTUM_SLOTS)
 
 	# Neutral (0) centers both fighters; advantage shifts the focal point toward defender's wall
 	var center_t: float = 0.5
 	if momentum_val > 0:
-		# Slot 1 = P2 wall (left-ish? Wait: Slot 1 is P1's wall or P2's wall?
-		# In CLASH: Slots 1..P1_MAX = P1 Advantage pushing toward Slot 1 (P1's Super wall);
-		# Slots P2_START..TOTAL = P2 Advantage pushing toward TOTAL (P2's Super wall).
-		# Map P1 advantage -> fighters advance RIGHT (P1 drives P2 back), P2 advantage -> advance LEFT!)
 		var norm: float = float(momentum_val - 1) / float(total_slots - 1)
-		center_t = lerpf(0.68, 0.32, clampf(norm, 0.0, 1.0))
+		center_t = lerpf(0.62, 0.38, clampf(norm, 0.0, 1.0))
 
 	var focal_x: float = vp.x * center_t
-	var half_gap: float = clampf(vp.x * 0.13, 120.0, 190.0)
-	var p1_x: float = clampf(focal_x - half_gap, vp.x * 0.13, vp.x * 0.72)
-	var p2_x: float = clampf(focal_x + half_gap, vp.x * 0.28, vp.x * 0.87)
+	var half_gap: float = clampf(vp.x * 0.11, 105.0, 155.0)
+	var p1_x: float = clampf(focal_x - half_gap, vp.x * 0.24, vp.x * 0.62)
+	var p2_x: float = clampf(focal_x + half_gap, vp.x * 0.38, vp.x * 0.76)
 
 	p1_actor.set_home_position(Vector2(p1_x, floor_y), animate)
 	p2_actor.set_home_position(Vector2(p2_x, floor_y), animate)

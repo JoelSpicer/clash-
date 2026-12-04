@@ -146,10 +146,10 @@ func _create_outcome_banner() -> void:
 	_outcome_banner.anchor_right = 0.5
 	_outcome_banner.anchor_top = 0.0
 	_outcome_banner.anchor_bottom = 0.0
-	_outcome_banner.offset_left = -240.0
-	_outcome_banner.offset_right = 240.0
-	_outcome_banner.offset_top = 112.0
-	_outcome_banner.offset_bottom = 172.0
+	_outcome_banner.offset_left = -220.0
+	_outcome_banner.offset_right = 220.0
+	_outcome_banner.offset_top = 86.0
+	_outcome_banner.offset_bottom = 138.0
 
 	var style: StyleBoxFlat = StyleBoxFlat.new()
 	style.bg_color = Color(0.067, 0.067, 0.067, 0.94)
@@ -493,6 +493,9 @@ func play_clash_animation(p1_card: ActionData, p2_card: ActionData) -> void:
 			return
 
 	clash_layer.visible = true
+	var vs_icon: Control = clash_layer.get_node_or_null("ClashIcon") as Control
+	if vs_icon != null:
+		vs_icon.visible = false
 
 	if p1_card != null:
 		left_card_display.call("set_card_data", p1_card)
@@ -506,39 +509,38 @@ func play_clash_animation(p1_card: ActionData, p2_card: ActionData) -> void:
 	else:
 		right_card_display.visible = false
 
-	var card_size: Vector2 = Vector2(210, 294)
+	var card_size: Vector2 = Vector2(180, 250)
 	left_card_display.custom_minimum_size = card_size
 	right_card_display.custom_minimum_size = card_size
+	left_card_display.size = card_size
+	right_card_display.size = card_size
 	left_card_display.pivot_offset = card_size / 2.0
 	right_card_display.pivot_offset = card_size / 2.0
 
-	var center: Vector2 = get_viewport().get_visible_rect().size / 2.0
-	var card_y: float = center.y - (card_size.y * 0.72)
-	left_card_display.position = Vector2(-400.0, card_y)
-	right_card_display.position = Vector2(center.x * 2.0 + 400.0, card_y)
-	left_card_display.scale = Vector2.ONE
-	right_card_display.scale = Vector2.ONE
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	var card_y: float = clampf(vp.y * 0.21, 124.0, 175.0)
+	var left_flank_x: float = 22.0
+	var right_flank_x: float = vp.x - card_size.x - 22.0
+
+	left_card_display.position = Vector2(-card_size.x - 40.0, card_y)
+	right_card_display.position = Vector2(vp.x + 40.0, card_y)
+	left_card_display.scale = Vector2(0.86, 0.86)
+	right_card_display.scale = Vector2(0.86, 0.86)
+	left_card_display.rotation_degrees = -4.0
+	right_card_display.rotation_degrees = 4.0
 
 	var spd: float = SettingsManager.get_combat_speed() if SettingsManager != null else 1.0
 	var dt_scale: float = 1.0 / maxf(1.0, spd)
 
-	# 0. Anticipation wind-up peek & pull-back tension
-	var windup_tween: Tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	windup_tween.tween_property(left_card_display, "position:x", center.x - card_size.x - 110.0, 0.11 * dt_scale)
-	windup_tween.tween_property(right_card_display, "position:x", center.x + 110.0, 0.11 * dt_scale)
-	windup_tween.tween_property(left_card_display, "scale", Vector2(1.04, 1.04), 0.11 * dt_scale)
-	windup_tween.tween_property(right_card_display, "scale", Vector2(1.04, 1.04), 0.11 * dt_scale)
-	await windup_tween.finished
-	if not is_inside_tree():
-		return
-
-	# 1. Smash inward
-	var tween: Tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
-	tween.tween_property(left_card_display, "position:x", center.x - (card_size.x / 2.0), 0.18 * dt_scale)
-	tween.tween_property(right_card_display, "position:x", center.x - (card_size.x / 2.0), 0.18 * dt_scale)
-	tween.tween_property(left_card_display, "scale", Vector2.ONE, 0.18 * dt_scale)
-	tween.tween_property(right_card_display, "scale", Vector2.ONE, 0.18 * dt_scale)
-	await tween.finished
+	# 1. Crisp flank slam-in (leaves center arena 100% open for full-body fighter clash!)
+	var enter_tw: Tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	enter_tw.tween_property(left_card_display, "position:x", left_flank_x, 0.16 * dt_scale)
+	enter_tw.tween_property(right_card_display, "position:x", right_flank_x, 0.16 * dt_scale)
+	enter_tw.tween_property(left_card_display, "scale", Vector2(0.96, 0.96), 0.16 * dt_scale)
+	enter_tw.tween_property(right_card_display, "scale", Vector2(0.96, 0.96), 0.16 * dt_scale)
+	enter_tw.tween_property(left_card_display, "rotation_degrees", -2.0, 0.16 * dt_scale)
+	enter_tw.tween_property(right_card_display, "rotation_degrees", 2.0, 0.16 * dt_scale)
+	await enter_tw.finished
 	if not is_inside_tree():
 		return
 
@@ -547,32 +549,35 @@ func play_clash_animation(p1_card: ActionData, p2_card: ActionData) -> void:
 		(p1_card != null and (p1_card.is_super or p1_card.guard_break or p1_card.is_parry or p1_card.damage >= 3))
 		or (p2_card != null and (p2_card.is_super or p2_card.guard_break or p2_card.is_parry or p2_card.damage >= 3))
 	)
-	apply_camera_impact(0.14 if is_big_clash else 0.10, 36.0 if is_big_clash else 28.0)
+	apply_camera_impact(0.12 if is_big_clash else 0.08, 30.0 if is_big_clash else 20.0)
 	if is_big_clash:
-		play_speed_lines(0.42 * dt_scale, 0.46)
+		play_speed_lines(0.40 * dt_scale, 0.44)
 	AudioManager.play_sfx("hit_heavy", 0.08)
 
-	# 3. White impact flash
+	# 3. Brief subtle white impact flash
 	var flash: ColorRect = ColorRect.new()
 	flash.color = Color.WHITE
-	flash.modulate.a = 0.85 if is_big_clash else 0.65
+	flash.modulate.a = 0.55 if is_big_clash else 0.32
 	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clash_layer.add_child(flash)
 
 	var f_tween: Tween = create_tween()
-	f_tween.tween_property(flash, "modulate:a", 0.0, 0.35 * dt_scale)
+	f_tween.tween_property(flash, "modulate:a", 0.0, 0.28 * dt_scale)
 	f_tween.tween_callback(flash.queue_free)
 
-	# 4. Recoil bounce
-	var bounce_tween: Tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	bounce_tween.tween_property(left_card_display, "position:x", center.x - card_size.x - 20.0, 0.28 * dt_scale)
-	bounce_tween.tween_property(right_card_display, "position:x", center.x + 20.0, 0.28 * dt_scale)
+	# 4. Settle on flanks while fighters finish clash choreography in the center
+	var settle_tw: Tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	settle_tw.tween_property(left_card_display, "scale", Vector2(0.88, 0.88), 0.18 * dt_scale)
+	settle_tw.tween_property(right_card_display, "scale", Vector2(0.88, 0.88), 0.18 * dt_scale)
 
-	HitStopManager.stop_frame((0.24 if is_big_clash else 0.18) * dt_scale)
-	await get_tree().create_timer(1.2 * dt_scale).timeout
+	HitStopManager.stop_frame((0.22 if is_big_clash else 0.16) * dt_scale)
+	await get_tree().create_timer(1.05 * dt_scale).timeout
 	if not is_inside_tree():
 		return
 
+	left_card_display.rotation_degrees = 0.0
+	right_card_display.rotation_degrees = 0.0
 	clash_layer.visible = false
 	GameManager.clash_animation_finished.emit()
 
