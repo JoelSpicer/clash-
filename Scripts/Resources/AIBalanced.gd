@@ -55,12 +55,18 @@ func score_action(card: ActionData, me: CharacterData, opp: CharacterData, my_id
 		if opp_last_cost >= 2 or opp_sp_ratio < 0.35:
 			score += exp_dmg * 5.0 * w_dmg
 
-		if raw_total_dmg == 0 and attacker_id == my_id:
+		if raw_total_dmg == 0 and attacker_id == my_id and card.opportunity == 0 and card.recover_value == 0:
 			score -= 8.0
 		if card.guard_break:
 			score += 25.0 * w_tech
 		if card.feint:
 			score += 16.0 * w_tech
+		if card.opportunity > 0:
+			var my_sp_r: float = float(me.current_sp) / float(max(1, me.max_sp))
+			score += float(card.opportunity) * (18.0 if my_sp_r <= 0.5 else 10.0) * w_tech
+		if card.recover_value > 0 and me.current_sp < me.max_sp:
+			var sp_deficit: float = float(me.max_sp - me.current_sp) / float(max(1, me.max_sp))
+			score += float(card.recover_value * hits) * (14.0 * sp_deficit) * w_tech
 	else:
 		if attacker_id != my_id and attacker_id != 0:
 			if card.is_parry:
