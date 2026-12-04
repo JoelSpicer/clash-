@@ -52,8 +52,10 @@ var _all_library_cards: Array[ActionData] = []
 var _lib_search_text: String = ""
 var _lib_filter_mode: int = 0 # 0=All, 1=Offence, 2=Defence, 3=Super, 4=Basic
 var _lib_count_lbl: Label = null
+var _lib_filter_btns: Dictionary = {}
 
 func _ready() -> void:
+	clip_contents = true
 	back_button.pressed.connect(_on_back_pressed)
 
 	# Consolidated calls
@@ -70,7 +72,82 @@ func _ready() -> void:
 		$Background.visible = true
 	else:
 		back_button.visible = false
+	_apply_modern_panel_chrome()
 	tab_container.current_tab = initial_tab_index
+
+
+func _apply_modern_panel_chrome() -> void:
+	var bg_rect: ColorRect = get_node_or_null("Background") as ColorRect
+	if bg_rect != null:
+		bg_rect.color = Color(0.04, 0.04, 0.04, 0.94)
+
+	if tab_container != null:
+		tab_container.anchor_left = 0.0
+		tab_container.anchor_top = 0.0
+		tab_container.anchor_right = 1.0
+		tab_container.anchor_bottom = 1.0
+		tab_container.offset_left = 36.0
+		tab_container.offset_right = -36.0
+		tab_container.offset_top = 68.0 if is_overlay else 64.0
+		tab_container.offset_bottom = -20.0 if is_overlay else -16.0
+
+		var panel_st: StyleBoxFlat = StyleBoxFlat.new()
+		panel_st.bg_color = Color(0.067, 0.067, 0.067, 0.96)
+		panel_st.border_color = Color(0.267, 0.267, 0.267, 1.0)
+		panel_st.set_border_width_all(2)
+		panel_st.set_corner_radius_all(4)
+		panel_st.content_margin_left = 8
+		panel_st.content_margin_right = 8
+		panel_st.content_margin_top = 8
+		panel_st.content_margin_bottom = 8
+		tab_container.add_theme_stylebox_override("panel", panel_st)
+
+		var tab_sel: StyleBoxFlat = StyleBoxFlat.new()
+		tab_sel.bg_color = Color(0.15, 0.15, 0.15, 1.0)
+		tab_sel.border_color = Color(0.85, 0.85, 0.85, 1.0)
+		tab_sel.border_width_top = 2
+		tab_sel.border_width_left = 1
+		tab_sel.border_width_right = 1
+		tab_sel.corner_radius_top_left = 4
+		tab_sel.corner_radius_top_right = 4
+		tab_sel.content_margin_left = 14
+		tab_sel.content_margin_right = 14
+		tab_sel.content_margin_top = 8
+		tab_sel.content_margin_bottom = 8
+		tab_container.add_theme_stylebox_override("tab_selected", tab_sel)
+
+		var tab_unsel: StyleBoxFlat = StyleBoxFlat.new()
+		tab_unsel.bg_color = Color(0.08, 0.08, 0.08, 0.92)
+		tab_unsel.border_color = Color(0.24, 0.24, 0.24, 1.0)
+		tab_unsel.border_width_top = 1
+		tab_unsel.border_width_left = 1
+		tab_unsel.border_width_right = 1
+		tab_unsel.corner_radius_top_left = 4
+		tab_unsel.corner_radius_top_right = 4
+		tab_unsel.content_margin_left = 14
+		tab_unsel.content_margin_right = 14
+		tab_unsel.content_margin_top = 8
+		tab_unsel.content_margin_bottom = 8
+		tab_container.add_theme_stylebox_override("tab_unselected", tab_unsel)
+
+		var tab_hov: StyleBoxFlat = tab_unsel.duplicate() as StyleBoxFlat
+		tab_hov.bg_color = Color(0.12, 0.12, 0.12, 0.96)
+		tab_hov.border_color = Color(0.55, 0.55, 0.55, 1.0)
+		tab_container.add_theme_stylebox_override("tab_hovered", tab_hov)
+
+		tab_container.add_theme_color_override("font_selected_color", Color.WHITE)
+		tab_container.add_theme_color_override("font_unselected_color", Color(0.68, 0.68, 0.68))
+		tab_container.add_theme_color_override("font_hovered_color", Color(0.92, 0.92, 0.92))
+
+	if is_overlay and back_button != null:
+		back_button.anchor_left = 1.0
+		back_button.anchor_right = 1.0
+		back_button.anchor_top = 0.0
+		back_button.anchor_bottom = 0.0
+		back_button.offset_left = -160.0
+		back_button.offset_right = -36.0
+		back_button.offset_top = 18.0
+		back_button.offset_bottom = 54.0
 
 
 func _build_library_filter_bar() -> void:
@@ -98,6 +175,7 @@ func _build_library_filter_bar() -> void:
 	)
 	bar.add_child(search)
 
+	_lib_filter_btns.clear()
 	for pair: Array in [["ALL", 0], ["OFFENCE", 1], ["DEFENCE", 2], ["SUPER", 3], ["BASIC", 4]]:
 		var fbtn: Button = Button.new()
 		fbtn.text = str(pair[0])
@@ -108,6 +186,7 @@ func _build_library_filter_bar() -> void:
 			_render_filtered_library()
 		)
 		bar.add_child(fbtn)
+		_lib_filter_btns[fval] = fbtn
 
 	_lib_count_lbl = Label.new()
 	_lib_count_lbl.add_theme_font_size_override("font_size", 13)
@@ -184,6 +263,10 @@ func _render_filtered_library() -> void:
 
 	if _lib_count_lbl:
 		_lib_count_lbl.text = "%d / %d" % [shown, _all_library_cards.size()]
+	for fval_key: int in _lib_filter_btns:
+		var btn: Button = _lib_filter_btns[fval_key] as Button
+		if btn != null:
+			btn.modulate = Color(1.0, 0.92, 0.65) if fval_key == _lib_filter_mode else Color(0.78, 0.78, 0.78)
 
 func _append_unique_card(target: Array[ActionData], seen: Dictionary, card: ActionData) -> void:
 	if card == null:
@@ -203,13 +286,31 @@ func _on_back_pressed() -> void:
 		SceneLoader.change_scene("res://Scenes/MainMenu.tscn")
 
 func _populate_section(container: Control, data: Dictionary) -> void:
+	if container is VBoxContainer:
+		(container as VBoxContainer).add_theme_constant_override("separation", 8)
 	for key: String in data:
 		var text_value: String = str(data[key])
 
+		var entry_card: PanelContainer = PanelContainer.new()
+		entry_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var st: StyleBoxFlat = StyleBoxFlat.new()
+		st.bg_color = Color(0.10, 0.10, 0.10, 0.92)
+		st.border_color = Color(0.24, 0.24, 0.24, 1.0)
+		st.set_border_width_all(1)
+		st.border_width_left = 3
+		st.set_corner_radius_all(4)
+		st.content_margin_left = 14
+		st.content_margin_right = 14
+		st.content_margin_top = 10
+		st.content_margin_bottom = 10
+		entry_card.add_theme_stylebox_override("panel", st)
+
 		var l: RichTextLabel = RichTextLabel.new()
 		l.bbcode_enabled = true
-		l.text = "[b][color=yellow]" + key + ":[/color][/b] " + text_value
+		l.text = "[b][color=#f0d060]" + key + "[/color][/b]\n" + text_value
 		l.fit_content = true
-		l.custom_minimum_size.y = 50
+		l.scroll_active = false
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		entry_card.add_child(l)
 
-		container.add_child(l)
+		container.add_child(entry_card)

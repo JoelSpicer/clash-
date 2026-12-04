@@ -60,11 +60,34 @@ var _dev_panel: PanelContainer = null
 var _dev_expanded: bool = false
 
 
+func _make_dark_card(min_width: float = 360.0) -> PanelContainer:
+	var panel: PanelContainer = PanelContainer.new()
+	panel.custom_minimum_size = Vector2(min_width, 0)
+	panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var st: StyleBoxFlat = StyleBoxFlat.new()
+	st.bg_color = Color(0.067, 0.067, 0.067, 0.96)
+	st.border_color = Color(0.267, 0.267, 0.267, 1.0)
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(4)
+	st.content_margin_left = 18
+	st.content_margin_right = 18
+	st.content_margin_top = 14
+	st.content_margin_bottom = 14
+	panel.add_theme_stylebox_override("panel", st)
+	return panel
+
+
 func _setup_combat_speed_and_dev_drawer() -> void:
+	clip_contents = true
 	var center: CenterContainer = get_node_or_null("CenterContainer") as CenterContainer
 	var vb: VBoxContainer = get_node_or_null("CenterContainer/VBoxContainer") as VBoxContainer
 	if center == null or vb == null:
 		return
+
+	center.offset_left = 36.0
+	center.offset_right = -36.0
+	center.offset_top = 64.0
+	center.offset_bottom = -16.0
 
 	_speed_btn = Button.new()
 	_speed_btn.name = "CombatSpeedBtn"
@@ -82,28 +105,33 @@ func _setup_combat_speed_and_dev_drawer() -> void:
 	if _speed_btn != null:
 		vb.move_child(_dev_toggle_btn, _speed_btn.get_index() + 1)
 
-	# Place main settings and collapsible Developer Tools side by side so nothing overflows the bottom
+	# Place main settings card and collapsible Developer Tools card side by side
 	var side_hb: HBoxContainer = HBoxContainer.new()
 	side_hb.name = "SettingsColumns"
 	side_hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	side_hb.add_theme_constant_override("separation", 28)
+	side_hb.add_theme_constant_override("separation", 24)
 	center.add_child(side_hb)
-	vb.reparent(side_hb)
 
-	_dev_panel = PanelContainer.new()
+	var main_card: PanelContainer = _make_dark_card(380.0)
+	main_card.name = "MainSettingsPanel"
+	side_hb.add_child(main_card)
+	vb.reparent(main_card)
+	vb.add_theme_constant_override("separation", 8)
+
+	var settings_hdr: Label = Label.new()
+	settings_hdr.text = "GAME SETTINGS"
+	settings_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	settings_hdr.add_theme_font_size_override("font_size", 16)
+	settings_hdr.add_theme_color_override("font_color", Color(0.92, 0.92, 0.92))
+	vb.add_child(settings_hdr)
+	vb.move_child(settings_hdr, 0)
+
+	var settings_sep: HSeparator = HSeparator.new()
+	vb.add_child(settings_sep)
+	vb.move_child(settings_sep, 1)
+
+	_dev_panel = _make_dark_card(270.0)
 	_dev_panel.name = "DevToolsSidePanel"
-	_dev_panel.custom_minimum_size = Vector2(260, 0)
-	_dev_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var st: StyleBoxFlat = StyleBoxFlat.new()
-	st.bg_color = Color(0.067, 0.067, 0.067, 0.96)
-	st.border_color = Color(0.32, 0.32, 0.32, 1.0)
-	st.set_border_width_all(2)
-	st.set_corner_radius_all(6)
-	st.content_margin_left = 14
-	st.content_margin_right = 14
-	st.content_margin_top = 12
-	st.content_margin_bottom = 12
-	_dev_panel.add_theme_stylebox_override("panel", st)
 	side_hb.add_child(_dev_panel)
 
 	var dev_vb: VBoxContainer = VBoxContainer.new()
@@ -116,6 +144,8 @@ func _setup_combat_speed_and_dev_drawer() -> void:
 	dev_hdr.add_theme_font_size_override("font_size", 15)
 	dev_hdr.add_theme_color_override("font_color", Color(0.85, 0.85, 0.85))
 	dev_vb.add_child(dev_hdr)
+
+	dev_vb.add_child(HSeparator.new())
 
 	var dev_nodes: Array[Control] = [
 		token_label, add_tokens_btn, minus_tokens_btn, reset_tokens_btn,

@@ -9,6 +9,10 @@ extends Control
 var status_label: Label
 var local_server_toggle: CheckButton
 var character_roster: Array[String] = []
+var _preview_portrait: TextureRect = null
+var _preview_name_lbl: Label = null
+var _preview_stats_lbl: Label = null
+var _header_status_lbl: Label = null
 
 
 func _ready() -> void:
@@ -16,10 +20,10 @@ func _ready() -> void:
 	join_code_input.hide()
 	room_code_label.hide()
 
-	join_button.text = "Find Match"
+	join_button.text = "FIND MATCH"
 	join_button.pressed.connect(_on_join_pressed)
 
-	_create_lobby_status_ui()
+	_build_modern_lobby_layout()
 
 	if not multiplayer.connected_to_server.is_connected(_on_connected_to_server):
 		multiplayer.connected_to_server.connect(_on_connected_to_server)
@@ -29,28 +33,175 @@ func _ready() -> void:
 		multiplayer.server_disconnected.connect(_on_server_disconnected)
 
 	_load_presets_from_folder()
+	if character_dropdown != null:
+		character_dropdown.item_selected.connect(func(_idx: int) -> void: _update_fighter_preview())
+	_update_fighter_preview()
 
 	if OS.get_cmdline_args().has("--server"):
 		hide_lobby_ui()
 	else:
-		_set_status("Ready (" + NetworkManager.get_server_url() + ")", Color.LIGHT_GRAY)
+		_set_status("Ready (" + NetworkManager.get_server_url() + ")", Color(0.8, 0.8, 0.8))
 
 
-func _create_lobby_status_ui() -> void:
+func _make_dark_panel() -> PanelContainer:
+	var p: PanelContainer = PanelContainer.new()
+	var s: StyleBoxFlat = StyleBoxFlat.new()
+	s.bg_color = Color(0.067, 0.067, 0.067, 0.96)
+	s.border_color = Color(0.267, 0.267, 0.267, 1.0)
+	s.set_border_width_all(2)
+	s.set_corner_radius_all(4)
+	s.content_margin_left = 18
+	s.content_margin_right = 18
+	s.content_margin_top = 14
+	s.content_margin_bottom = 14
+	p.add_theme_stylebox_override("panel", s)
+	return p
+
+
+func _build_modern_lobby_layout() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	clip_contents = true
+
+	var legacy_lbl: Control = get_node_or_null("Label") as Control
+	if legacy_lbl != null:
+		legacy_lbl.visible = false
+
+	var margin: MarginContainer = MarginContainer.new()
+	margin.name = "LobbyMargin"
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 36)
+	margin.add_theme_constant_override("margin_right", 36)
+	margin.add_theme_constant_override("margin_top", 64)
+	margin.add_theme_constant_override("margin_bottom", 16)
+	add_child(margin)
+
+	var root_vb: VBoxContainer = VBoxContainer.new()
+	root_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root_vb.add_theme_constant_override("separation", 12)
+	margin.add_child(root_vb)
+
+	# Header bar
+	var hdr_panel: PanelContainer = _make_dark_panel()
+	root_vb.add_child(hdr_panel)
+	var hdr_hb: HBoxContainer = HBoxContainer.new()
+	hdr_panel.add_child(hdr_hb)
+	var title: Label = Label.new()
+	title.text = "ONLINE MULTIPLAYER"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_theme_font_size_override("font_size", 20)
+	title.add_theme_color_override("font_color", Color.WHITE)
+	hdr_hb.add_child(title)
+
+	_header_status_lbl = Label.new()
+	_header_status_lbl.text = "PRESET FIGHTERS ONLY"
+	_header_status_lbl.add_theme_font_size_override("font_size", 13)
+	_header_status_lbl.add_theme_color_override("font_color", Color(0.75, 0.75, 0.75))
+	hdr_hb.add_child(_header_status_lbl)
+
+	# 2-column body
+	var body_hb: HBoxContainer = HBoxContainer.new()
+	body_hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body_hb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body_hb.add_theme_constant_override("separation", 16)
+	root_vb.add_child(body_hb)
+
+	# Left column: Fighter Preview
+	var left_panel: PanelContainer = _make_dark_panel()
+	left_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body_hb.add_child(left_panel)
+
+	var left_vb: VBoxContainer = VBoxContainer.new()
+	left_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	left_vb.add_theme_constant_override("separation", 10)
+	left_panel.add_child(left_vb)
+
+	var left_hdr: Label = Label.new()
+	left_hdr.text = "SELECTED FIGHTER"
+	left_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	left_hdr.add_theme_font_size_override("font_size", 13)
+	left_hdr.add_theme_color_override("font_color", Color(0.70, 0.70, 0.70))
+	left_vb.add_child(left_hdr)
+
+	_preview_portrait = TextureRect.new()
+	_preview_portrait.custom_minimum_size = Vector2(180, 180)
+	_preview_portrait.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_preview_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_preview_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	left_vb.add_child(_preview_portrait)
+
+	_preview_name_lbl = Label.new()
+	_preview_name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_preview_name_lbl.add_theme_font_size_override("font_size", 20)
+	_preview_name_lbl.add_theme_color_override("font_color", Color.WHITE)
+	left_vb.add_child(_preview_name_lbl)
+
+	_preview_stats_lbl = Label.new()
+	_preview_stats_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_preview_stats_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_preview_stats_lbl.add_theme_font_size_override("font_size", 14)
+	_preview_stats_lbl.add_theme_color_override("font_color", Color(0.80, 0.80, 0.80))
+	left_vb.add_child(_preview_stats_lbl)
+
+	# Right column: Matchmaking controls
+	var right_panel: PanelContainer = _make_dark_panel()
+	right_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body_hb.add_child(right_panel)
+
+	var right_vb: VBoxContainer = VBoxContainer.new()
+	right_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	right_vb.add_theme_constant_override("separation", 14)
+	right_panel.add_child(right_vb)
+
+	var pick_lbl: Label = Label.new()
+	pick_lbl.text = "CHOOSE YOUR FIGHTER"
+	pick_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pick_lbl.add_theme_font_size_override("font_size", 13)
+	pick_lbl.add_theme_color_override("font_color", Color(0.70, 0.70, 0.70))
+	right_vb.add_child(pick_lbl)
+
+	character_dropdown.reparent(right_vb)
+	character_dropdown.custom_minimum_size = Vector2(280, 42)
+	character_dropdown.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+
+	join_button.reparent(right_vb)
+	join_button.custom_minimum_size = Vector2(280, 56)
+	join_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+
 	status_label = Label.new()
 	status_label.name = "StatusLabel"
-	status_label.position = Vector2(338.0, 445.0)
-	status_label.size = Vector2(520.0, 32.0)
-	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	add_child(status_label)
+	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	status_label.add_theme_font_size_override("font_size", 14)
+	right_vb.add_child(status_label)
 
 	local_server_toggle = CheckButton.new()
 	local_server_toggle.name = "LocalServerToggle"
 	local_server_toggle.text = "Use Local Server (ws://localhost:8080)"
-	local_server_toggle.position = Vector2(338.0, 485.0)
+	local_server_toggle.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	local_server_toggle.button_pressed = NetworkManager.use_local_server
 	local_server_toggle.toggled.connect(_on_local_server_toggled)
-	add_child(local_server_toggle)
+	right_vb.add_child(local_server_toggle)
+
+
+func _update_fighter_preview() -> void:
+	if _preview_portrait == null or character_dropdown == null or character_roster.is_empty():
+		return
+	var idx: int = clampi(character_dropdown.selected, 0, character_roster.size() - 1)
+	var preset: PresetCharacter = load(character_roster[idx]) as PresetCharacter
+	if preset == null:
+		return
+	var char_data: CharacterData = ClassFactory.create_from_preset(preset, false)
+	if char_data != null:
+		_preview_portrait.texture = char_data.portrait
+		_preview_name_lbl.text = preset.character_name.to_upper()
+		var cls_s: String = ClassFactory.class_enum_to_string(char_data.class_type)
+		var sig: String = ("\nSignature: " + ", ".join(preset.extra_skills)) if not preset.extra_skills.is_empty() else ""
+		_preview_stats_lbl.text = "%s  ·  Lv.%d\nHP: %d  ·  SP: %d  ·  %d Cards%s" % [
+			cls_s, preset.level, char_data.max_hp, char_data.max_sp, char_data.deck.size(), sig
+		]
 
 
 func _set_status(message: String, color: Color = Color.WHITE) -> void:

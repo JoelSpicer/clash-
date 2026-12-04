@@ -27,6 +27,7 @@ var selected_save_file: String = ""
 var preview_tween: Tween
 
 func _ready() -> void:
+	_apply_modern_panel_chrome()
 	_setup_difficulty()
 	_load_sponsors()
 	_generate_lists() 
@@ -41,6 +42,88 @@ func _ready() -> void:
 		delete_btn.hide() 
 	
 	_select_class(0, false)
+
+
+func _make_dark_card() -> PanelContainer:
+	var p: PanelContainer = PanelContainer.new()
+	var s: StyleBoxFlat = StyleBoxFlat.new()
+	s.bg_color = Color(0.067, 0.067, 0.067, 0.96)
+	s.border_color = Color(0.267, 0.267, 0.267, 1.0)
+	s.set_border_width_all(2)
+	s.set_corner_radius_all(4)
+	s.content_margin_left = 14
+	s.content_margin_right = 14
+	s.content_margin_top = 12
+	s.content_margin_bottom = 12
+	p.add_theme_stylebox_override("panel", s)
+	return p
+
+
+func _apply_modern_panel_chrome() -> void:
+	clip_contents = true
+	var margin: MarginContainer = get_node_or_null("MarginContainer") as MarginContainer
+	if margin != null:
+		margin.add_theme_constant_override("margin_left", 36)
+		margin.add_theme_constant_override("margin_right", 36)
+		margin.add_theme_constant_override("margin_top", 64)
+		margin.add_theme_constant_override("margin_bottom", 16)
+
+	var hbox: HBoxContainer = get_node_or_null("MarginContainer/VBoxContainer/HBoxContainer") as HBoxContainer
+	if hbox == null:
+		return
+	hbox.add_theme_constant_override("separation", 14)
+
+	var col_specs: Array[Array] = [
+		["ClassScroll", "FIGHTER & SAVED RUNS"],
+		["P1_Column", "FIGHTER DOSSIER"],
+		["Settings_Column", "RUN CONFIGURATION"],
+	]
+	for spec: Array in col_specs:
+		var node_name: String = str(spec[0])
+		var hdr_text: String = str(spec[1])
+		var col: Control = hbox.get_node_or_null(node_name) as Control
+		if col == null:
+			continue
+		var idx: int = col.get_index()
+		var card: PanelContainer = _make_dark_card()
+		card.size_flags_horizontal = col.size_flags_horizontal
+		card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		card.size_flags_stretch_ratio = col.size_flags_stretch_ratio
+		card.clip_contents = true
+
+		var vb: VBoxContainer = VBoxContainer.new()
+		vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		vb.add_theme_constant_override("separation", 8)
+		card.add_child(vb)
+
+		var lbl: Label = Label.new()
+		lbl.text = hdr_text
+		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lbl.add_theme_font_size_override("font_size", 13)
+		lbl.add_theme_color_override("font_color", Color(0.70, 0.70, 0.70))
+		vb.add_child(lbl)
+
+		var sep: HSeparator = HSeparator.new()
+		vb.add_child(sep)
+
+		hbox.add_child(card)
+		hbox.move_child(card, idx)
+		col.reparent(vb)
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+
+	if sponsor_info_panel != null:
+		var sp_st: StyleBoxFlat = StyleBoxFlat.new()
+		sp_st.bg_color = Color(0.10, 0.10, 0.10, 0.92)
+		sp_st.border_color = Color(0.28, 0.28, 0.28, 1.0)
+		sp_st.set_border_width_all(1)
+		sp_st.set_corner_radius_all(4)
+		sp_st.content_margin_left = 10
+		sp_st.content_margin_right = 10
+		sp_st.content_margin_top = 8
+		sp_st.content_margin_bottom = 8
+		sponsor_info_panel.add_theme_stylebox_override("panel", sp_st)
 
 # --- NEW: DYNAMIC SECTION GENERATION ---
 func _generate_lists() -> void:

@@ -14,13 +14,118 @@ var _item_buttons: Array[Button] = []
 
 
 func _ready() -> void:
+	clip_contents = true
 	var item_scroll: ScrollContainer = get_node_or_null("MarginContainer/HBoxContainer/LeftPanel/ItemList") as ScrollContainer
 	if item_scroll:
 		item_scroll.clip_contents = true
 		item_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	if buy_btn and not buy_btn.pressed.is_connected(_on_buy_pressed):
 		buy_btn.pressed.connect(_on_buy_pressed)
+	_apply_modern_panel_chrome()
 	_refresh_ui()
+
+
+func _make_dark_card() -> PanelContainer:
+	var panel: PanelContainer = PanelContainer.new()
+	var st: StyleBoxFlat = StyleBoxFlat.new()
+	st.bg_color = Color(0.067, 0.067, 0.067, 0.96)
+	st.border_color = Color(0.267, 0.267, 0.267, 1.0)
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(4)
+	st.content_margin_left = 18
+	st.content_margin_right = 18
+	st.content_margin_top = 14
+	st.content_margin_bottom = 14
+	panel.add_theme_stylebox_override("panel", st)
+	return panel
+
+
+func _apply_modern_panel_chrome() -> void:
+	var outer_margin: MarginContainer = get_node_or_null("MarginContainer") as MarginContainer
+	if outer_margin != null:
+		outer_margin.add_theme_constant_override("margin_left", 36)
+		outer_margin.add_theme_constant_override("margin_right", 36)
+		outer_margin.add_theme_constant_override("margin_top", 64)
+		outer_margin.add_theme_constant_override("margin_bottom", 16)
+
+	var hbox: HBoxContainer = get_node_or_null("MarginContainer/HBoxContainer") as HBoxContainer
+	if hbox == null:
+		return
+	hbox.add_theme_constant_override("separation", 18)
+
+	var vsep: Control = hbox.get_node_or_null("VSeparator") as Control
+	if vsep != null:
+		vsep.visible = false
+
+	var left_panel: VBoxContainer = hbox.get_node_or_null("LeftPanel") as VBoxContainer
+	var right_panel: VBoxContainer = hbox.get_node_or_null("RightPanel") as VBoxContainer
+
+	if left_panel != null:
+		var left_idx: int = left_panel.get_index()
+		var left_card: PanelContainer = _make_dark_card()
+		left_card.name = "CatalogCard"
+		left_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		left_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		left_card.size_flags_stretch_ratio = 1.0
+		hbox.add_child(left_card)
+		hbox.move_child(left_card, left_idx)
+		left_panel.reparent(left_card)
+		left_panel.add_theme_constant_override("separation", 10)
+
+		var left_hdr: HBoxContainer = HBoxContainer.new()
+		var shop_title: Label = Label.new()
+		shop_title.text = "NETWORK TERMINAL"
+		shop_title.add_theme_font_size_override("font_size", 16)
+		shop_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		left_hdr.add_child(shop_title)
+
+		if token_label != null:
+			token_label.reparent(left_hdr)
+			token_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			token_label.add_theme_font_size_override("font_size", 14)
+			token_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
+
+		left_panel.add_child(left_hdr)
+		left_panel.move_child(left_hdr, 0)
+
+		var sep_l: HSeparator = HSeparator.new()
+		left_panel.add_child(sep_l)
+		left_panel.move_child(sep_l, 1)
+
+		if inventory_list != null:
+			inventory_list.add_theme_constant_override("separation", 8)
+
+	if right_panel != null:
+		var right_idx: int = right_panel.get_index()
+		var right_card: PanelContainer = _make_dark_card()
+		right_card.name = "InspectorCard"
+		right_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		right_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		right_card.size_flags_stretch_ratio = 1.15
+		hbox.add_child(right_card)
+		hbox.move_child(right_card, right_idx)
+		right_panel.reparent(right_card)
+		right_panel.alignment = BoxContainer.ALIGNMENT_BEGIN
+		right_panel.add_theme_constant_override("separation", 12)
+
+		var detail_hdr: Label = Label.new()
+		detail_hdr.text = "DATA PACKET INSPECTOR"
+		detail_hdr.add_theme_font_size_override("font_size", 13)
+		detail_hdr.add_theme_color_override("font_color", Color(0.70, 0.70, 0.70))
+		right_panel.add_child(detail_hdr)
+		right_panel.move_child(detail_hdr, 0)
+
+		var sep_r: HSeparator = HSeparator.new()
+		right_panel.add_child(sep_r)
+		right_panel.move_child(sep_r, 1)
+
+		if item_icon != null:
+			item_icon.custom_minimum_size = Vector2(140, 140)
+			item_icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		if item_name_label != null:
+			item_name_label.add_theme_font_size_override("font_size", 24)
+		if buy_btn != null:
+			buy_btn.custom_minimum_size = Vector2(0, 44)
 
 
 func _refresh_ui() -> void:
