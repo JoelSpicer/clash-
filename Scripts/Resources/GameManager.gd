@@ -59,6 +59,7 @@ enum State { SETUP, SELECTION, REVEAL, FEINT_CHECK, RESOLUTION, POST_CLASH, GAME
 var current_state: State = State.SETUP
 var match_config: MatchSetupConfig = MatchSetupConfig.new()
 var editing_player_index: int = 1
+var p1_is_cpu: bool = false
 var p2_is_custom: bool = false
 enum Difficulty { VERY_EASY, EASY, MEDIUM, HARD, VERY_HARD }
 var ai_difficulty: Difficulty = Difficulty.MEDIUM

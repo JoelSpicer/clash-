@@ -54,8 +54,12 @@ func _ready() -> void:
 			local_player_id = 2
 		else:
 			local_player_id = 0 # Dedicated server Referee
-	elif not RunManager.is_arcade_mode and GameManager.p2_is_custom:
-		is_player_2_human = true
+	elif not RunManager.is_arcade_mode and not RunManager.is_gauntlet_mode and not RunManager.is_daily_mode and not TrialManager.is_trial_active and not TutorialManager.is_tutorial_active:
+		if GameManager.p1_is_cpu:
+			is_player_1_human = false
+			is_player_2_human = false
+		elif GameManager.p2_is_custom:
+			is_player_2_human = true
 
 	# 4. Connect Core Signals
 	if not GameManager.state_changed.is_connected(_on_state_changed):
@@ -83,6 +87,8 @@ func _ready() -> void:
 	# 6. Initialize UI & HUD (single clean initialization pass)
 	battle_ui.call("setup_match_ui", p1_resource, p2_resource, local_player_id)
 	battle_ui.call("setup_toggles", is_player_1_human, is_player_2_human)
+	if not is_player_1_human and not is_player_2_human and battle_ui.has_method("set_spectator_mode"):
+		battle_ui.call("set_spectator_mode", true)
 	if TrialManager.is_trial_active:
 		battle_ui.call("setup_trial_ui")
 	_update_visuals()
@@ -176,16 +182,18 @@ func _on_state_changed(new_state: GameManager.State) -> void:
 
 	match new_state:
 		GameManager.State.SELECTION:
-			await get_tree().create_timer(0.5).timeout
-			if GameManager.current_state != GameManager.State.SELECTION:
+			var spd: float = SettingsManager.get_combat_speed() if SettingsManager != null else 1.0
+			await get_tree().create_timer(0.5 / maxf(1.0, spd)).timeout
+			if not is_inside_tree() or GameManager.current_state != GameManager.State.SELECTION:
 				return
 			_start_turn_sequence()
 			if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
 				_check_server_funnel()
 
 		GameManager.State.FEINT_CHECK:
-			await get_tree().create_timer(0.3).timeout
-			if GameManager.current_state != GameManager.State.FEINT_CHECK:
+			var spd_f: float = SettingsManager.get_combat_speed() if SettingsManager != null else 1.0
+			await get_tree().create_timer(0.3 / maxf(1.0, spd_f)).timeout
+			if not is_inside_tree() or GameManager.current_state != GameManager.State.FEINT_CHECK:
 				return
 			print("| --- FEINT PHASE --- |")
 			_start_feint_input()

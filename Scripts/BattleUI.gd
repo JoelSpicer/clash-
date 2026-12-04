@@ -99,6 +99,8 @@ var _trial_briefing_shown: bool = false
 var _boss_phase2_triggered: bool = false
 var _constraint_panel: PanelContainer = null
 var _constraint_label: Label = null
+var _spectator_bar: PanelContainer = null
+var _spectator_speed_btn: Button = null
 
 #endregion
 
@@ -285,6 +287,83 @@ func unlock_for_input(
 			opportunity_val,
 			is_feint_mode
 		)
+
+
+func set_spectator_mode(active: bool) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var bottom_bar: Control = get_node_or_null("MainLayout/BottomBar") as Control
+	if active:
+		lock_ui()
+		if bottom_bar != null:
+			bottom_bar.visible = false
+		if _spectator_bar == null:
+			_spectator_bar = PanelContainer.new()
+			_spectator_bar.name = "SpectatorBar"
+			_spectator_bar.anchor_left = 0.5
+			_spectator_bar.anchor_right = 0.5
+			_spectator_bar.anchor_top = 1.0
+			_spectator_bar.anchor_bottom = 1.0
+			_spectator_bar.offset_left = -310.0
+			_spectator_bar.offset_right = 310.0
+			_spectator_bar.offset_top = -62.0
+			_spectator_bar.offset_bottom = -14.0
+			var st: StyleBoxFlat = StyleBoxFlat.new()
+			st.bg_color = Color(0.055, 0.055, 0.055, 0.94)
+			st.border_color = Color(0.55, 0.85, 1.0, 0.95)
+			st.set_border_width_all(2)
+			st.set_corner_radius_all(6)
+			st.content_margin_left = 14
+			st.content_margin_right = 14
+			st.content_margin_top = 6
+			st.content_margin_bottom = 6
+			_spectator_bar.add_theme_stylebox_override("panel", st)
+
+			var hb: HBoxContainer = HBoxContainer.new()
+			hb.alignment = BoxContainer.ALIGNMENT_CENTER
+			hb.add_theme_constant_override("separation", 14)
+			_spectator_bar.add_child(hb)
+
+			var lbl: Label = Label.new()
+			lbl.text = "👁 SPECTATING: CPU vs CPU"
+			lbl.add_theme_font_size_override("font_size", 14)
+			lbl.add_theme_color_override("font_color", Color(0.75, 0.92, 1.0))
+			hb.add_child(lbl)
+
+			_spectator_speed_btn = Button.new()
+			_spectator_speed_btn.custom_minimum_size = Vector2(130, 30)
+			_spectator_speed_btn.text = "SPEED: %.1f×" % SettingsManager.get_combat_speed()
+			_spectator_speed_btn.pressed.connect(func() -> void:
+				var cur: float = SettingsManager.get_combat_speed()
+				var nxt: float = 1.5 if cur < 1.25 else (2.0 if cur < 1.75 else 1.0)
+				SettingsManager.update_combat_speed(nxt)
+				AudioManager.play_sfx("ui_click")
+				if _spectator_speed_btn:
+					_spectator_speed_btn.text = "SPEED: %.1f×" % nxt
+			)
+			hb.add_child(_spectator_speed_btn)
+
+			var takeover_btn: Button = Button.new()
+			takeover_btn.custom_minimum_size = Vector2(128, 30)
+			takeover_btn.text = "TAKE OVER P1"
+			takeover_btn.pressed.connect(func() -> void:
+				AudioManager.play_sfx("ui_confirm")
+				GameManager.p1_is_cpu = false
+				set_spectator_mode(false)
+				p1_mode_toggled.emit(true)
+			)
+			hb.add_child(takeover_btn)
+
+			add_child(_spectator_bar)
+		else:
+			if _spectator_speed_btn:
+				_spectator_speed_btn.text = "SPEED: %.1f×" % SettingsManager.get_combat_speed()
+		_spectator_bar.visible = true
+	else:
+		if _spectator_bar != null:
+			_spectator_bar.visible = false
+		if bottom_bar != null:
+			bottom_bar.visible = true
 
 
 func lock_ui() -> void:

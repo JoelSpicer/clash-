@@ -147,18 +147,32 @@ func _format_roster_summary(entry: Dictionary, char_data: CharacterData) -> Stri
 
 
 func _on_p2_mode_toggle() -> void:
-	GameManager.p2_is_custom = not GameManager.p2_is_custom
+	# Cycle: Player vs CPU -> Local 2P -> CPU vs CPU (Spectate) -> Player vs CPU
+	if not GameManager.p1_is_cpu and not GameManager.p2_is_custom:
+		GameManager.p1_is_cpu = false
+		GameManager.p2_is_custom = true
+	elif GameManager.p2_is_custom:
+		GameManager.p1_is_cpu = true
+		GameManager.p2_is_custom = false
+	else:
+		GameManager.p1_is_cpu = false
+		GameManager.p2_is_custom = false
 	_update_p2_mode_visuals()
 
 
 func _update_p2_mode_visuals() -> void:
-	if GameManager.p2_is_custom:
-		p2_mode_btn.text = "OPPONENT: PLAYER 2 (LOCAL)"
+	if GameManager.p1_is_cpu:
+		p2_mode_btn.text = "MODE: CPU vs CPU (SPECTATE)"
+		p2_mode_btn.modulate = Color(0.55, 0.85, 1.0)
+		diff_label.visible = true
+		difficulty_option.visible = true
+	elif GameManager.p2_is_custom:
+		p2_mode_btn.text = "MODE: P1 vs P2 (LOCAL)"
 		p2_mode_btn.modulate = Color(0.55, 1.0, 0.65)
 		diff_label.visible = false
 		difficulty_option.visible = false
 	else:
-		p2_mode_btn.text = "OPPONENT: CPU BOT"
+		p2_mode_btn.text = "MODE: PLAYER vs CPU"
 		p2_mode_btn.modulate = Color.WHITE
 		diff_label.visible = true
 		difficulty_option.visible = true

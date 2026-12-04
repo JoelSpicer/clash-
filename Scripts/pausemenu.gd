@@ -175,6 +175,7 @@ func _on_main_menu_pressed() -> void:
 	GameManager.p1_data = null
 	GameManager.p2_data = null
 	GameManager.editing_player_index = 1
+	GameManager.p1_is_cpu = false
 	GameManager.p2_is_custom = false
 
 	SceneLoader.change_scene("res://Scenes/MainMenu.tscn")
