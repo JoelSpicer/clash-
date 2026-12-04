@@ -59,7 +59,9 @@ func _make_dark_panel() -> PanelContainer:
 
 
 func _build_modern_lobby_layout() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	var saved_pos: Vector2 = position
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	position = saved_pos
 	clip_contents = true
 
 	var legacy_lbl: Control = get_node_or_null("Label") as Control
@@ -68,7 +70,7 @@ func _build_modern_lobby_layout() -> void:
 
 	var margin: MarginContainer = MarginContainer.new()
 	margin.name = "LobbyMargin"
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 36)
 	margin.add_theme_constant_override("margin_right", 36)
 	margin.add_theme_constant_override("margin_top", 64)

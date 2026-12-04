@@ -63,32 +63,43 @@ func _apply_modern_panel_chrome() -> void:
 	clip_contents = true
 	var margin: MarginContainer = get_node_or_null("MarginContainer") as MarginContainer
 	if margin != null:
-		margin.add_theme_constant_override("margin_left", 36)
-		margin.add_theme_constant_override("margin_right", 36)
-		margin.add_theme_constant_override("margin_top", 64)
-		margin.add_theme_constant_override("margin_bottom", 16)
+		margin.add_theme_constant_override("margin_left", 28)
+		margin.add_theme_constant_override("margin_right", 28)
+		margin.add_theme_constant_override("margin_top", 56)
+		margin.add_theme_constant_override("margin_bottom", 14)
+
+	var legacy_title: Control = get_node_or_null("MarginContainer/VBoxContainer/TitleLabel") as Control
+	if legacy_title != null:
+		legacy_title.visible = false
 
 	var hbox: HBoxContainer = get_node_or_null("MarginContainer/VBoxContainer/HBoxContainer") as HBoxContainer
 	if hbox == null:
 		return
 	hbox.add_theme_constant_override("separation", 14)
+	hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
+
+	var vsep: Control = hbox.get_node_or_null("VSeparator2") as Control
+	if vsep != null:
+		vsep.visible = false
 
 	var col_specs: Array[Array] = [
-		["ClassScroll", "FIGHTER & SAVED RUNS"],
-		["P1_Column", "FIGHTER DOSSIER"],
-		["Settings_Column", "RUN CONFIGURATION"],
+		["ClassScroll", "FIGHTER & SAVED RUNS", 1.05],
+		["P1_Column", "FIGHTER DOSSIER", 1.15],
+		["Settings_Column", "RUN CONFIGURATION", 0.95],
 	]
 	for spec: Array in col_specs:
 		var node_name: String = str(spec[0])
 		var hdr_text: String = str(spec[1])
+		var ratio: float = float(spec[2])
 		var col: Control = hbox.get_node_or_null(node_name) as Control
 		if col == null:
 			continue
 		var idx: int = col.get_index()
 		var card: PanelContainer = _make_dark_card()
-		card.size_flags_horizontal = col.size_flags_horizontal
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		card.size_flags_stretch_ratio = col.size_flags_stretch_ratio
+		card.size_flags_stretch_ratio = ratio
 		card.clip_contents = true
 
 		var vb: VBoxContainer = VBoxContainer.new()
@@ -110,10 +121,31 @@ func _apply_modern_panel_chrome() -> void:
 		hbox.add_child(card)
 		hbox.move_child(card, idx)
 		col.reparent(vb)
+		col.custom_minimum_size = Vector2.ZERO
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		col.size_flags_vertical = Control.SIZE_EXPAND_FILL
 
+		if col is ScrollContainer:
+			var sc: ScrollContainer = col as ScrollContainer
+			sc.clip_contents = true
+			sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+
+	if class_list_root != null:
+		class_list_root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		class_list_root.size_flags_vertical = Control.SIZE_EXPAND_FILL
+
+	if portrait_rect != null:
+		portrait_rect.custom_minimum_size = Vector2(110, 110)
+		portrait_rect.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+
+	if info_label != null:
+		info_label.custom_minimum_size = Vector2(0, 80)
+		info_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+
 	if sponsor_info_panel != null:
+		sponsor_info_panel.custom_minimum_size = Vector2(0, 74)
+		sponsor_info_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var sp_st: StyleBoxFlat = StyleBoxFlat.new()
 		sp_st.bg_color = Color(0.10, 0.10, 0.10, 0.92)
 		sp_st.border_color = Color(0.28, 0.28, 0.28, 1.0)
@@ -121,9 +153,26 @@ func _apply_modern_panel_chrome() -> void:
 		sp_st.set_corner_radius_all(4)
 		sp_st.content_margin_left = 10
 		sp_st.content_margin_right = 10
-		sp_st.content_margin_top = 8
-		sp_st.content_margin_bottom = 8
+		sp_st.content_margin_top = 6
+		sp_st.content_margin_bottom = 6
 		sponsor_info_panel.add_theme_stylebox_override("panel", sp_st)
+		var sp_hbox: Control = sponsor_info_panel.get_node_or_null("HBox") as Control
+		if sp_hbox != null:
+			sp_hbox.custom_minimum_size = Vector2(0, 60)
+		var sp_vbox: Control = sponsor_info_panel.get_node_or_null("HBox/VBox") as Control
+		if sp_vbox != null:
+			sp_vbox.custom_minimum_size = Vector2(0, 56)
+		if sponsor_icon != null:
+			sponsor_icon.custom_minimum_size = Vector2(48, 48)
+		if sponsor_desc != null:
+			sponsor_desc.add_theme_font_size_override("font_size", 13)
+
+	if difficulty_option != null and difficulty_option.get_parent() is VBoxContainer:
+		var settings_vb: VBoxContainer = difficulty_option.get_parent() as VBoxContainer
+		settings_vb.add_theme_constant_override("separation", 8)
+		var legacy_diff_lbl: Control = settings_vb.get_node_or_null("DifficultyLabel") as Control
+		if legacy_diff_lbl != null:
+			legacy_diff_lbl.visible = false
 
 # --- NEW: DYNAMIC SECTION GENERATION ---
 func _generate_lists() -> void:
@@ -134,8 +183,9 @@ func _generate_lists() -> void:
 	# 1. CREATE NEW GAME GRID
 	var class_grid: GridContainer = GridContainer.new()
 	class_grid.columns = 2
-	class_grid.add_theme_constant_override("h_separation", 10)
-	class_grid.add_theme_constant_override("v_separation", 10)
+	class_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	class_grid.add_theme_constant_override("h_separation", 8)
+	class_grid.add_theme_constant_override("v_separation", 8)
 	class_list_root.add_child(class_grid)
 	
 	for i in range(base_classes.size()):
@@ -155,7 +205,8 @@ func _generate_lists() -> void:
 		class_list_root.add_child(header)
 		
 		var save_vbox: VBoxContainer = VBoxContainer.new()
-		save_vbox.add_theme_constant_override("separation", 10)
+		save_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		save_vbox.add_theme_constant_override("separation", 8)
 		class_list_root.add_child(save_vbox)
 		
 		for i in range(saves.size()):
@@ -166,17 +217,18 @@ func _generate_lists() -> void:
 func _create_button(parent_container: Control, index: int, text: String, icon: Texture2D, is_save: bool) -> void:
 	var btn: Button = Button.new()
 	btn.text = text
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	
 	btn.set_meta("id", index)
 	btn.set_meta("is_save", is_save)
 	
 	if is_save:
-		btn.custom_minimum_size = Vector2(290, 60) # Wide Bar for saves
+		btn.custom_minimum_size = Vector2(0, 48) # Full-width bar for saves
 		btn.modulate = Color(0.6, 0.8, 1.0) # Blue tint
 	else:
 		btn.icon = icon
 		btn.expand_icon = true
-		btn.custom_minimum_size = Vector2(140, 160) # Tall Rectangle for characters
+		btn.custom_minimum_size = Vector2(110, 128) # Fits 2-up cleanly inside card
 		btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		btn.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		
