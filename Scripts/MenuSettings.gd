@@ -60,7 +60,7 @@ var _dev_panel: PanelContainer = null
 var _dev_expanded: bool = false
 
 
-func _make_dark_card(min_width: float = 360.0) -> PanelContainer:
+func _make_dark_card(min_width: float = 300.0) -> PanelContainer:
 	var panel: PanelContainer = PanelContainer.new()
 	panel.custom_minimum_size = Vector2(min_width, 0)
 	panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -77,6 +77,22 @@ func _make_dark_card(min_width: float = 360.0) -> PanelContainer:
 	return panel
 
 
+func _make_card_section(title_text: String, min_width: float) -> Dictionary:
+	var card: PanelContainer = _make_dark_card(min_width)
+	var content: VBoxContainer = VBoxContainer.new()
+	content.add_theme_constant_override("separation", 8)
+	card.add_child(content)
+
+	var hdr: Label = Label.new()
+	hdr.text = title_text
+	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hdr.add_theme_font_size_override("font_size", 15)
+	hdr.add_theme_color_override("font_color", Color(0.90, 0.90, 0.90))
+	content.add_child(hdr)
+	content.add_child(HSeparator.new())
+	return {"card": card, "vbox": content}
+
+
 func _setup_combat_speed_and_dev_drawer() -> void:
 	clip_contents = true
 	var center: CenterContainer = get_node_or_null("CenterContainer") as CenterContainer
@@ -84,77 +100,82 @@ func _setup_combat_speed_and_dev_drawer() -> void:
 	if center == null or vb == null:
 		return
 
-	center.offset_left = 36.0
-	center.offset_right = -36.0
-	center.offset_top = 64.0
-	center.offset_bottom = -16.0
+	center.offset_left = 28.0
+	center.offset_right = -28.0
+	center.offset_top = 56.0
+	center.offset_bottom = -14.0
+
+	var side_hb: HBoxContainer = HBoxContainer.new()
+	side_hb.name = "SettingsColumns"
+	side_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	side_hb.add_theme_constant_override("separation", 20)
+	center.add_child(side_hb)
+
+	# Column 1: Audio
+	var audio_sec: Dictionary = _make_card_section("AUDIO", 300.0)
+	var audio_card: PanelContainer = audio_sec["card"] as PanelContainer
+	audio_card.name = "AudioSettingsPanel"
+	var audio_vb: VBoxContainer = audio_sec["vbox"] as VBoxContainer
+	side_hb.add_child(audio_card)
+
+	var audio_nodes: Array[Control] = [
+		vb.get_node_or_null("Label2") as Control, master_slider,
+		vb.get_node_or_null("Label3") as Control, music_slider,
+		vb.get_node_or_null("Label4") as Control, sfx_slider,
+	]
+	for n: Control in audio_nodes:
+		if n != null:
+			n.reparent(audio_vb)
+
+	# Column 2: Video & Gameplay
+	var video_sec: Dictionary = _make_card_section("VIDEO & GAMEPLAY", 310.0)
+	var video_card: PanelContainer = video_sec["card"] as PanelContainer
+	video_card.name = "VideoGameplayPanel"
+	var video_vb: VBoxContainer = video_sec["vbox"] as VBoxContainer
+	side_hb.add_child(video_card)
+
+	var video_nodes: Array[Control] = [
+		vb.get_node_or_null("Label5") as Control, brightness_slider,
+		vb.get_node_or_null("Label6") as Control, contrast_slider,
+		fullscreen_toggle,
+	]
+	for n: Control in video_nodes:
+		if n != null:
+			n.reparent(video_vb)
 
 	_speed_btn = Button.new()
 	_speed_btn.name = "CombatSpeedBtn"
 	_speed_btn.text = "COMBAT SPEED: %.1f×" % SettingsManager.get_combat_speed()
 	_speed_btn.pressed.connect(_on_cycle_combat_speed)
-	vb.add_child(_speed_btn)
-	if fullscreen_toggle != null:
-		vb.move_child(_speed_btn, fullscreen_toggle.get_index() + 1)
+	video_vb.add_child(_speed_btn)
 
 	_dev_toggle_btn = Button.new()
 	_dev_toggle_btn.name = "DevToolsToggleBtn"
 	_dev_toggle_btn.text = "DEVELOPER TOOLS ▸"
 	_dev_toggle_btn.pressed.connect(_on_toggle_dev_tools)
-	vb.add_child(_dev_toggle_btn)
-	if _speed_btn != null:
-		vb.move_child(_dev_toggle_btn, _speed_btn.get_index() + 1)
+	video_vb.add_child(_dev_toggle_btn)
 
-	# Place main settings card and collapsible Developer Tools card side by side
-	var side_hb: HBoxContainer = HBoxContainer.new()
-	side_hb.name = "SettingsColumns"
-	side_hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	side_hb.add_theme_constant_override("separation", 24)
-	center.add_child(side_hb)
-
-	var main_card: PanelContainer = _make_dark_card(380.0)
-	main_card.name = "MainSettingsPanel"
-	side_hb.add_child(main_card)
-	vb.reparent(main_card)
-	vb.add_theme_constant_override("separation", 8)
-
-	var settings_hdr: Label = Label.new()
-	settings_hdr.text = "GAME SETTINGS"
-	settings_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	settings_hdr.add_theme_font_size_override("font_size", 16)
-	settings_hdr.add_theme_color_override("font_color", Color(0.92, 0.92, 0.92))
-	vb.add_child(settings_hdr)
-	vb.move_child(settings_hdr, 0)
-
-	var settings_sep: HSeparator = HSeparator.new()
-	vb.add_child(settings_sep)
-	vb.move_child(settings_sep, 1)
-
-	_dev_panel = _make_dark_card(270.0)
+	# Column 3: Collapsible Developer Tools
+	var dev_sec: Dictionary = _make_card_section("DEVELOPER TOOLS", 270.0)
+	_dev_panel = dev_sec["card"] as PanelContainer
 	_dev_panel.name = "DevToolsSidePanel"
+	var dev_vb: VBoxContainer = dev_sec["vbox"] as VBoxContainer
+	dev_vb.add_theme_constant_override("separation", 6)
 	side_hb.add_child(_dev_panel)
-
-	var dev_vb: VBoxContainer = VBoxContainer.new()
-	dev_vb.add_theme_constant_override("separation", 8)
-	_dev_panel.add_child(dev_vb)
-
-	var dev_hdr: Label = Label.new()
-	dev_hdr.text = "DEVELOPER TOOLS"
-	dev_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	dev_hdr.add_theme_font_size_override("font_size", 15)
-	dev_hdr.add_theme_color_override("font_color", Color(0.85, 0.85, 0.85))
-	dev_vb.add_child(dev_hdr)
-
-	dev_vb.add_child(HSeparator.new())
 
 	var dev_nodes: Array[Control] = [
 		token_label, add_tokens_btn, minus_tokens_btn, reset_tokens_btn,
-		reset_tutorials_btn, reset_trials_btn, wipe_save_btn
+		reset_tutorials_btn, reset_trials_btn, wipe_save_btn,
 	]
 	for n: Control in dev_nodes:
 		if n != null:
 			n.reparent(dev_vb)
 			n.visible = true
+			if n is Button:
+				(n as Button).add_theme_font_size_override("font_size", 13)
+
+	# Hide now-empty legacy single-column container
+	vb.visible = false
 
 	_apply_dev_visibility()
 
