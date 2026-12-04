@@ -195,12 +195,7 @@ func _clash(
 	GameManager.player_select_action(1, p1_card, p1_extra)
 	GameManager.state.p2_action_queue = p2_card
 	GameManager.state.p2_rage_active = bool(p2_extra.get("rage", false))
-	if GameManager.state.p1_action_queue != null and GameManager.state.p1_action_queue.feint:
-		GameManager.current_state = GameManager.State.FEINT_CHECK
-		GameManager.state.p1_pending_feint = true
-		GameManager.player_select_action(1, p1_feint, {})
-	else:
-		GameManager.resolve_clash()
+	GameManager.resolve_clash()
 
 #endregion
 
@@ -279,17 +274,19 @@ func _test_wall_crush_sp_and_hp_overflow() -> void:
 
 
 func _test_feint_combine_and_skip_live_path() -> void:
+	# Reworked Wind up (Block 2, Damage 1, Momentum 2, Opportunity 1) blocks Basic Light & KOs 1 HP Sensei in 1 clash
 	_setup_match(CharacterData.ClassType.NONE, 1, 4, CharacterData.ClassType.NONE, 1, 4, 5, 2)
-	_clash(_action("Wind up"), _action("Basic Light"), {}, {}, _action("Quick Dodge"))
-	_check("Feint combine via player_select_action dodges Light & KOs Sensei",
-		GameManager.p1_data.current_hp == 1 and GameManager.p2_data.current_hp <= 0,
-		"p1_hp=%d p2_hp=%d" % [GameManager.p1_data.current_hp, GameManager.p2_data.current_hp])
+	_clash(_action("Wind up"), _action("Basic Light"))
+	_check("Reworked Wind up blocks Basic Light & KOs 1 HP Sensei in 1 clash",
+		GameManager.p1_data.current_hp == 1 and GameManager.p2_data.current_hp <= 0 and GameManager.state.p1_opportunity_stat == 1,
+		"p1_hp=%d p2_hp=%d opp=%d" % [GameManager.p1_data.current_hp, GameManager.p2_data.current_hp, GameManager.state.p1_opportunity_stat])
 
-	_setup_match(CharacterData.ClassType.NONE, 5, 4, CharacterData.ClassType.NONE, 5, 4, 5, 2)
-	_clash(_action("Wind up"), _action("Basic Light"), {}, {}, null)
-	_check("Skip Feint via player_select_action(null) preserves base Wind up (1 dmg dealt, 1 taken)",
-		GameManager.p1_data.current_hp == 4 and GameManager.p2_data.current_hp == 4,
-		"p1_hp=%d p2_hp=%d" % [GameManager.p1_data.current_hp, GameManager.p2_data.current_hp])
+	# Reworked Read Defence (Guard Break, Damage 1, Create Opening 2, Opportunity 1) pierces Block & sets Opening/Opportunity
+	_setup_match(CharacterData.ClassType.NONE, 5, 4, CharacterData.ClassType.NONE, 5, 4, 3, 1)
+	_clash(_action("Read Defence"), _action("Basic Block"))
+	_check("Reworked Read Defence pierces Block & grants Opening 2 + Opportunity 1",
+		GameManager.p2_data.current_hp == 4 and GameManager.state.p1_opening_stat == 2 and GameManager.state.p1_opportunity_stat == 1,
+		"p2_hp=%d open=%d opp=%d" % [GameManager.p2_data.current_hp, GameManager.state.p1_opening_stat, GameManager.state.p1_opportunity_stat])
 
 
 func _test_multi_lock_and_cost_cap() -> void:
@@ -508,12 +505,20 @@ func _test_equipment_and_sponsor_modifiers() -> void:
 
 
 func _test_feint_preserves_reversal_and_recover_cures_injury() -> void:
-	# Feint combining with Basic Reversal preserves reversal flag and steals Offence
-	_setup_match(CharacterData.ClassType.NONE, 5, 5, CharacterData.ClassType.NONE, 5, 5, 6, 2)
-	_clash(_action("Wind up"), _action("Basic Positioning"), {}, {}, _action("Basic Reversal"))
-	_check("Feint combine preserves secondary reversal flag and steals Offence",
-		GameManager.get_attacker() == 1 and GameManager.p2_data.current_hp == 4,
-		"attacker=%d p2_hp=%d" % [GameManager.get_attacker(), GameManager.p2_data.current_hp])
+	# Reworked Go with the Flow cures Injury via Fall Back 1 and grants Opportunity 2
+	_setup_match(CharacterData.ClassType.NONE, 3, 2, CharacterData.ClassType.NONE, 5, 5, 3, 1)
+	GameManager.p1_data.statuses["Injured"] = 1
+	_clash(_action("Go with the Flow"), _action("Basic Block"))
+	_check("Reworked Go with the Flow cures Injury via Fall Back 1 and grants Opportunity 2",
+		not GameManager.has_status(1, "Injured") and GameManager.state.p1_opportunity_stat == 2,
+		"has_inj=%s opp=%d" % [str(GameManager.has_status(1, "Injured")), GameManager.state.p1_opportunity_stat])
+
+	# Reworked Read Offence dodges Cost 2 attack & grants Opening 1 + Opportunity 1
+	_setup_match(CharacterData.ClassType.NONE, 5, 4, CharacterData.ClassType.NONE, 5, 4, 5, 2)
+	_clash(_action("Read Offence"), _action("Basic Technical"))
+	_check("Reworked Read Offence dodges Cost 2 attack & grants Opening 1 + Opportunity 1",
+		GameManager.p1_data.current_hp == 5 and GameManager.state.p1_opening_stat == 1 and GameManager.state.p1_opportunity_stat == 1,
+		"p1_hp=%d open=%d opp=%d" % [GameManager.p1_data.current_hp, GameManager.state.p1_opening_stat, GameManager.state.p1_opportunity_stat])
 
 	# Recover X alone (Basic Block) does NOT cure Injured (only Heal or Fall Back cures Injured)
 	_setup_match(CharacterData.ClassType.NONE, 5, 5, CharacterData.ClassType.NONE, 5, 5, 5, 2)
@@ -961,14 +966,14 @@ func _test_all_28_dojo_trials() -> void:
 		{ "id": "hybrid_crushing_block", "win": [{"c": "Crushing Block"}], "trap": [{"c": "Basic Block"}] },
 		{ "id": "hybrid_breakout", "win": [{"c": "Breakout"}], "trap": [{"c": "Basic Reversal"}] },
 		# Tier 3 (13)
-		{ "id": "puzzle_feint_combine", "win": [{"c": "Wind up", "feint": "Quick Dodge"}], "trap": [{"c": "Wind up", "feint": ""}] },
+		{ "id": "puzzle_feint_combine", "win": [{"c": "Wind up"}], "trap": [{"c": "Quick Dodge"}] },
 		{ "id": "puzzle_opportunity_tempo", "win": [{"c": "Push Kick"}, {"c": "Drop Kick"}], "trap": [{"c": "Basic Reversal"}, {"c": "Basic Light"}] },
 		{ "id": "puzzle_grandmaster_exam", "win": [{"c": "Resounding Parry"}, {"c": "Resounding Counter"}, {"c": "Basic Technical", "e": {"technique": 1}}], "trap": [{"c": "Basic Block"}, {"c": "Basic Block"}, {"c": "Basic Block"}] },
 		{ "id": "puzzle_drain_the_tank", "win": [{"c": "Headbutt"}, {"c": "Headbutt"}], "trap": [{"c": "Basic Light"}, {"c": "Basic Light"}] },
 		{ "id": "puzzle_grapplers_trap", "win": [{"c": "Grab"}, {"c": "Throw"}], "trap": [{"c": "Haymaker"}, {"c": "Basic Light"}] },
 		{ "id": "puzzle_retaliate_recoil", "win": [{"c": "Redirect"}], "trap": [{"c": "Elbow Block"}] },
 		{ "id": "puzzle_wall_super_unlock", "win": [{"c": "Knee Crush"}, {"c": "Vital Point Assault"}], "trap": [{"c": "Basic Heavy"}, {"c": "Basic Heavy"}] },
-		{ "id": "puzzle_feint_cure_injury", "win": [{"c": "Go with the Flow", "feint": "Basic Technical"}, {"c": "Roundhouse Kick"}], "trap": [{"c": "Basic Positioning"}, {"c": "Roundhouse Kick"}] },
+		{ "id": "puzzle_feint_cure_injury", "win": [{"c": "Go with the Flow"}, {"c": "Roundhouse Kick"}], "trap": [{"c": "Basic Positioning"}, {"c": "Roundhouse Kick"}] },
 		{ "id": "puzzle_bleeding_out", "win": [{"c": "Twist Arm"}, {"c": "Basic Technical"}], "trap": [{"c": "Basic Light"}, {"c": "Basic Light"}] },
 		{ "id": "puzzle_stamina_choke", "win": [{"c": "Tiring Parry"}, {"c": "Basic Light"}], "trap": [{"c": "Basic Parry"}, {"c": "Basic Block"}] },
 		{ "id": "puzzle_slip_and_strike", "win": [{"c": "Slip Behind"}, {"c": "Strike Back"}], "trap": [{"c": "Basic Dodge"}, {"c": "Basic Block"}] },

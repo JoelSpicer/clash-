@@ -418,8 +418,6 @@ func _update_constraint_strip(
 		add_child(_constraint_panel)
 
 	var tags: Array[String] = []
-	if is_feint_mode:
-		tags.append("🎭 FEINT: PICK 2ND ACTION")
 	if must_be_opener:
 		tags.append("⚔ MUST USE OPENER")
 	if max_cost < 99:

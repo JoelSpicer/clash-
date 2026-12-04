@@ -89,19 +89,6 @@ func simulate_match(
 		GameManager.state.p1_rage_active = bool(p1_extra.get("rage", false))
 		GameManager.state.p2_rage_active = bool(p2_extra.get("rage", false))
 
-		GameManager.state.p1_pending_feint = p1_card.feint
-		GameManager.state.p2_pending_feint = p2_card.feint
-
-		if GameManager.state.p1_pending_feint:
-			p1_tel["feints"] = int(p1_tel["feints"]) + 1
-			GameManager.current_state = GameManager.State.FEINT_CHECK
-			_apply_feint_direct(1, _pick_feint_card(1, p1, p2, p1_card.cost, p1_diff), p1, p2)
-
-		if GameManager.state.p2_pending_feint:
-			p2_tel["feints"] = int(p2_tel["feints"]) + 1
-			GameManager.current_state = GameManager.State.FEINT_CHECK
-			_apply_feint_direct(2, _pick_feint_card(2, p1, p2, p2_card.cost, p2_diff), p1, p2)
-
 		GameManager.current_state = GameManager.State.RESOLUTION
 		GameManager.resolve_clash()
 
@@ -152,49 +139,6 @@ func _pick_turn_choice(
 		int(c["opening_stat"]), bool(c["can_use_super"]), int(c["opportunity_stat"]),
 		false, 0
 	)
-
-
-func _pick_feint_card(
-	player_id: int,
-	p1: CharacterData,
-	p2: CharacterData,
-	base_cost: int,
-	difficulty: GameManager.Difficulty
-) -> ActionData:
-	var character: CharacterData = p1 if player_id == 1 else p2
-	var opponent: CharacterData = p2 if player_id == 1 else p1
-	var c: Dictionary = CombatRulesScript.get_player_constraints(player_id)
-	GameManager.ai_difficulty = difficulty
-	var chosen: Dictionary = BotDecisionMakerScript.choose_action(
-		character, opponent, player_id,
-		c["filter"], bool(c["needs_opener"]), int(c["max_cost"]),
-		int(c["opening_stat"]), bool(c["can_use_super"]), int(c["opportunity_stat"]),
-		true, base_cost
-	)
-	var card: ActionData = chosen.get("card", null) as ActionData
-	if card == null or card.is_struggle:
-		return null
-	return card
-
-
-func _apply_feint_direct(player_id: int, secondary: ActionData, p1: CharacterData, p2: CharacterData) -> void:
-	if secondary == null:
-		GameManager._clear_feint_flag(player_id)
-		return
-	var base_card: ActionData = GameManager.state.p1_action_queue if player_id == 1 else GameManager.state.p2_action_queue
-	var character: CharacterData = p1 if player_id == 1 else p2
-	var opp_val: int = GameManager.state.p1_opportunity_stat if player_id == 1 else GameManager.state.p2_opportunity_stat
-	var total_required: int = maxi(0, (base_card.cost + secondary.cost) - opp_val)
-	var can_afford: bool = (character.current_sp >= total_required) or (
-		character.can_pay_with_hp and (character.current_sp + character.current_hp) > total_required
-	)
-	if can_afford:
-		var combined: ActionData = GameManager._combine_actions(base_card, secondary)
-		if player_id == 1:
-			GameManager.state.p1_action_queue = combined
-		else:
-			GameManager.state.p2_action_queue = combined
-	GameManager._clear_feint_flag(player_id)
 
 
 func _track_card(tel: Dictionary, card: ActionData) -> void:

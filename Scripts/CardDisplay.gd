@@ -85,8 +85,6 @@ func set_card_data(action: ActionData, override_cost: int = -1) -> void:
 		style.border_color = COL_OFFENCE
 		if action.guard_break:
 			type_icon.text = "🔨"
-		elif action.feint:
-			type_icon.text = "🎭"
 		elif action.counter_value > 0:
 			type_icon.text = "⚡"
 		elif action.multi_limit > 0:
@@ -124,7 +122,6 @@ func set_card_data(action: ActionData, override_cost: int = -1) -> void:
 	if action.guard_break: trait_pills.append("[GUARD BREAK]")
 	if action.is_parry: trait_pills.append("[PARRY]")
 	if action.reversal: trait_pills.append("[REVERSAL]")
-	if action.feint: trait_pills.append("[FEINT]")
 	if action.retaliate: trait_pills.append("[RETALIATE]")
 	if action.counter_value > 0: trait_pills.append("[COUNTER]")
 	if action.multi_limit > 0: trait_pills.append("[MULTI %d]" % action.multi_limit)

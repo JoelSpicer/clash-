@@ -8,7 +8,6 @@ const KEYWORD_DEFS: Dictionary = {
 	"Create Opening": "Your opponent's next action cannot have a Cost trait higher than X",
 	"Damage": "Reduce your opponent's health by X",
 	"Defence": "Can only be used on the defensive. Gains the Recover 1 trait if this action deals no Damage.",
-	"Feint": "In addition to the action's listed traits, it gains all the traits of another action that you can use. That action can be chosen after actions are revealed",
 	"Dodge": "You ignore the effects of your opponent's action if its total stamina cost is X or below",
 	"Fall Back": "Lose X momentum",
 	"Guard Break": "Ignore the 'Block X' trait of your opponent's action",

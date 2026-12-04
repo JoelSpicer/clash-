@@ -55,7 +55,7 @@ class MatchSetupConfig:
 		p2_preset = null
 
 # --- STATE MACHINE ---
-enum State { SETUP, SELECTION, REVEAL, FEINT_CHECK, RESOLUTION, POST_CLASH, GAME_OVER }
+enum State { SETUP, SELECTION, REVEAL, RESOLUTION, POST_CLASH, GAME_OVER }
 var current_state: State = State.SETUP
 var match_config: MatchSetupConfig = MatchSetupConfig.new()
 var editing_player_index: int = 1
@@ -258,20 +258,12 @@ func change_state(new_state: State) -> void:
 			pass
 		State.REVEAL:
 			_enter_reveal_phase()
-		State.FEINT_CHECK:
-			pass 
 		State.RESOLUTION:
 			resolve_clash()
 
 func player_select_action(player_id: int, action: ActionData, extra_data: Dictionary = {}) -> void:
 	var tech_idx: int = int(extra_data.get("technique", 0))
 	var final_action: ActionData = CombatRulesScript.apply_technique(action, tech_idx)
-	
-	# During FEINT_CHECK, pass the secondary card straight to _handle_feint_selection
-	# WITHOUT overwriting state.p1_action_queue / p2_action_queue (which holds the base Feint card).
-	if current_state == State.FEINT_CHECK:
-		_handle_feint_selection(player_id, final_action)
-		return
 
 	if player_id == 1:
 		state.p1_action_queue = final_action
@@ -285,7 +277,7 @@ func player_select_action(player_id: int, action: ActionData, extra_data: Dictio
 			change_state(State.REVEAL)
 
 # ==============================================================================
-# FEINT MECHANICS
+# REVEAL PHASE
 # ==============================================================================
 
 func _enter_reveal_phase() -> void:
@@ -319,92 +311,7 @@ func _enter_reveal_phase() -> void:
 	if state.p1_action_queue == null or state.p2_action_queue == null:
 		return
 
-	state.p1_pending_feint = state.p1_action_queue.feint
-	state.p2_pending_feint = state.p2_action_queue.feint
-
-	if state.p1_pending_feint or state.p2_pending_feint:
-		change_state(State.FEINT_CHECK)
-	else:
-		change_state(State.RESOLUTION)
-		
-func _handle_feint_selection(player_id: int, secondary_action: ActionData) -> void:
-	if secondary_action == null:
-		emit_signal("combat_log_updated", "P" + str(player_id) + " skips Feint combination.")
-		_clear_feint_flag(player_id)
-		_check_feint_completion()
-		return
-
-	var base_card: ActionData = state.p1_action_queue if player_id == 1 else state.p2_action_queue
-	var character: CharacterData = p1_data if player_id == 1 else p2_data
-	
-	var total_cost: int = base_card.cost + secondary_action.cost
-	var opp_val: int = _get_opportunity_value(player_id)
-	var effective_total: int = maxi(0, total_cost - opp_val)
-	
-	var combined_card: ActionData = _combine_actions(base_card, secondary_action)
-	# Repeat pays per hit (up to repeat_count), so at least 1 hit must be affordable
-	var total_required: int = effective_total
-	
-	var can_afford: bool = false
-	if character.current_sp >= total_required:
-		can_afford = true
-	elif character.can_pay_with_hp and (character.current_sp + character.current_hp) > total_required:
-		can_afford = true 
-		
-	if can_afford:
-		emit_signal("combat_log_updated", "P" + str(player_id) + " Feint Successful! Combined into: " + combined_card.display_name)
-		combat_callout.emit(player_id, "FEINT COMBINED!", Color(0.45, 0.9, 1.0))
-		if player_id == 1: state.p1_action_queue = combined_card
-		else: state.p2_action_queue = combined_card
-	else:
-		emit_signal("combat_log_updated", "P" + str(player_id) + " not enough SP for Feint. Action applies normally.")
-	
-	_clear_feint_flag(player_id)
-	_check_feint_completion()
-
-func _clear_feint_flag(player_id: int) -> void:
-	if player_id == 1: state.p1_pending_feint = false
-	else: state.p2_pending_feint = false
-
-func _check_feint_completion() -> void:
-	if not state.p1_pending_feint and not state.p2_pending_feint:
-		change_state(State.RESOLUTION)
-
-func _combine_actions(base: ActionData, sec: ActionData) -> ActionData:
-	var new_card: ActionData = base.duplicate() as ActionData
-	new_card.display_name = base.display_name + " + " + sec.display_name
-	
-	new_card.cost += sec.cost
-	new_card.damage += sec.damage
-	new_card.block_value += sec.block_value
-	new_card.dodge_value += sec.dodge_value
-	new_card.momentum_gain += sec.momentum_gain
-	new_card.heal_value += sec.heal_value
-	new_card.recover_value += sec.recover_value
-	new_card.fall_back_value += sec.fall_back_value
-	new_card.tiring += sec.tiring
-	new_card.create_opening += sec.create_opening
-	new_card.multi_limit += sec.multi_limit
-	new_card.opportunity += sec.opportunity
-	
-	new_card.counter_value = maxi(new_card.counter_value, sec.counter_value) 
-	new_card.repeat_count = maxi(new_card.repeat_count, sec.repeat_count)
-	
-	if sec.guard_break: new_card.guard_break = true
-	if sec.retaliate: new_card.retaliate = true
-	if sec.is_parry: new_card.is_parry = true
-	if sec.reversal: new_card.reversal = true
-	if sec.is_super: new_card.is_super = true
-	if sec.is_opener: new_card.is_opener = true
-	
-	new_card.statuses_to_apply.clear()
-	for s: Dictionary in base.statuses_to_apply:
-		new_card.statuses_to_apply.append(s.duplicate(true))
-	for s: Dictionary in sec.statuses_to_apply:
-		new_card.statuses_to_apply.append(s.duplicate(true))
-	
-	new_card.feint = false 
-	return new_card
+	change_state(State.RESOLUTION)
 
 # ==============================================================================
 # RESOLUTION LOGIC

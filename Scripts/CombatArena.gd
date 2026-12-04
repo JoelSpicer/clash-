@@ -161,7 +161,7 @@ func _on_p2_mode_toggled(is_human: bool) -> void:
 func _check_mid_turn_state_change(player_id: int, is_human: bool) -> void:
 	if _current_input_player != player_id:
 		return
-	if GameManager.current_state != GameManager.State.SELECTION and GameManager.current_state != GameManager.State.FEINT_CHECK:
+	if GameManager.current_state != GameManager.State.SELECTION:
 		return
 
 	if not is_human:
@@ -187,16 +187,6 @@ func _on_state_changed(new_state: GameManager.State) -> void:
 			if not is_inside_tree() or GameManager.current_state != GameManager.State.SELECTION:
 				return
 			_start_turn_sequence()
-			if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
-				_check_server_funnel()
-
-		GameManager.State.FEINT_CHECK:
-			var spd_f: float = SettingsManager.get_combat_speed() if SettingsManager != null else 1.0
-			await get_tree().create_timer(0.3 / maxf(1.0, spd_f)).timeout
-			if not is_inside_tree() or GameManager.current_state != GameManager.State.FEINT_CHECK:
-				return
-			print("| --- FEINT PHASE --- |")
-			_start_feint_input()
 			if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
 				_check_server_funnel()
 
@@ -238,30 +228,6 @@ func _start_turn_sequence() -> void:
 			_run_bot_turn(1)
 
 
-func _start_feint_input() -> void:
-	if _is_online_match():
-		if local_player_id == 1 and GameManager.state.p1_pending_feint:
-			print("| --- WAITING FOR P1 FEINT SELECTION --- |")
-			_prepare_human_turn(1)
-		elif local_player_id == 2 and GameManager.state.p2_pending_feint:
-			print("| --- WAITING FOR P2 FEINT SELECTION --- |")
-			_prepare_human_turn(2)
-		return
-
-	if GameManager.state.p1_pending_feint:
-		print("| --- WAITING FOR P1 FEINT SELECTION --- |")
-		if is_player_1_human:
-			_prepare_human_turn(1)
-		else:
-			_run_bot_turn(1)
-	elif GameManager.state.p2_pending_feint:
-		print("| --- WAITING FOR P2 FEINT SELECTION --- |")
-		if is_player_2_human:
-			_prepare_human_turn(2)
-		else:
-			_run_bot_turn(2)
-
-
 func _get_player_constraints(player_id: int) -> Dictionary:
 	return CombatRulesScript.get_player_constraints(player_id)
 
@@ -289,17 +255,13 @@ func _prepare_human_turn(player_id: int) -> void:
 		return
 
 	var c: Dictionary = _get_player_constraints(player_id)
-	var is_feinting: bool = (GameManager.current_state == GameManager.State.FEINT_CHECK)
 
-	if is_feinting:
-		print("[GUIDE P" + str(player_id) + "] Feint! Choose a card to combine, or 'SKIP FEINT'.")
+	if c["required_tab"] == ActionData.Type.OFFENCE:
+		print("[GUIDE P" + str(player_id) + "] Attack!")
+	elif c["required_tab"] == ActionData.Type.DEFENCE:
+		print("[GUIDE P" + str(player_id) + "] Defend!")
 	else:
-		if c["required_tab"] == ActionData.Type.OFFENCE:
-			print("[GUIDE P" + str(player_id) + "] Attack!")
-		elif c["required_tab"] == ActionData.Type.DEFENCE:
-			print("[GUIDE P" + str(player_id) + "] Defend!")
-		else:
-			print("[GUIDE P" + str(player_id) + "] Neutral.")
+		print("[GUIDE P" + str(player_id) + "] Neutral.")
 
 	_update_visuals()
 	print("| --- WAITING FOR P" + str(player_id) + " INPUT --- |")
@@ -316,7 +278,7 @@ func _prepare_human_turn(player_id: int) -> void:
 			int(c["opening_stat"]),
 			bool(c["can_use_super"]),
 			int(c["opportunity_stat"]),
-			is_feinting
+			false
 		)
 
 		await get_tree().process_frame
@@ -398,7 +360,7 @@ func server_receive_input(player_id: int, card_name: String, extra_data: Diction
 			printerr("🚨 [SERVER FUNNEL] Rejected spoofed input from unknown peer ", sender_id)
 			return
 
-	if GameManager.current_state != GameManager.State.SELECTION and GameManager.current_state != GameManager.State.FEINT_CHECK:
+	if GameManager.current_state != GameManager.State.SELECTION:
 		print("⚠️ [SERVER FUNNEL] Ignored out-of-phase input from P", auth_player_id, " during ", GameManager.State.keys()[GameManager.current_state])
 		return
 
@@ -406,7 +368,6 @@ func server_receive_input(player_id: int, card_name: String, extra_data: Diction
 	var final_card_name: String = card_name
 	var actor: CharacterData = GameManager.p1_data if auth_player_id == 1 else GameManager.p2_data
 	if _is_online_match() and actor != null:
-		var is_feint: bool = (GameManager.current_state == GameManager.State.FEINT_CHECK)
 		var rage_req: bool = bool(extra_data.get("rage", false)) and actor.can_pay_with_hp
 		var tech_req: int = int(extra_data.get("technique", 0)) if actor.has_technique_dropdown else 0
 		tech_req = clampi(tech_req, 0, 3)
@@ -415,9 +376,7 @@ func server_receive_input(player_id: int, card_name: String, extra_data: Diction
 		if tech_req > 0:
 			sanitized_extra["technique"] = tech_req
 
-		if is_feint and (card_name == "" or card_name == "SKIP FEINT"):
-			final_card_name = card_name
-		elif not is_feint and card_name == "Struggle":
+		if card_name == "Struggle":
 			final_card_name = "Struggle"
 		else:
 			var matched_card: ActionData = null
@@ -428,15 +387,13 @@ func server_receive_input(player_id: int, card_name: String, extra_data: Diction
 			var valid_submission: bool = false
 			if matched_card != null:
 				var constraints: Dictionary = CombatRulesScript.get_player_constraints(auth_player_id)
-				var base_card: ActionData = (GameManager.state.p1_action_queue if auth_player_id == 1 else GameManager.state.p2_action_queue) if is_feint else null
-				var base_cost: int = base_card.cost if base_card != null else 0
 				var eval: Dictionary = CombatRulesScript.evaluate_card_legality(
-					actor, matched_card, constraints, rage_req, tech_req, is_feint, base_cost
+					actor, matched_card, constraints, rage_req, tech_req, false, 0
 				)
 				valid_submission = bool(eval.get("valid", false))
 			if not valid_submission:
 				printerr("🚨 [SERVER FUNNEL] Rejected illegal card '", card_name, "' from P", auth_player_id)
-				final_card_name = "SKIP FEINT" if is_feint else "Struggle"
+				final_card_name = "Struggle"
 				sanitized_extra.clear()
 	else:
 		sanitized_extra = extra_data
@@ -453,17 +410,12 @@ func server_receive_input(player_id: int, card_name: String, extra_data: Diction
 			and GameManager.state.p2_locked_card == null
 			and not server_received_inputs.has("2")
 		)
-		var needs_p2_feint: bool = (
-			GameManager.current_state == GameManager.State.FEINT_CHECK
-			and GameManager.state.p2_pending_feint
-			and not server_received_inputs.has("2")
-		)
-		if needs_p2_selection or needs_p2_feint:
+		if needs_p2_selection:
 			if is_player_2_human:
 				await get_tree().create_timer(0.2).timeout
 				if not is_inside_tree():
 					return
-				if GameManager.current_state != GameManager.State.SELECTION and GameManager.current_state != GameManager.State.FEINT_CHECK:
+				if GameManager.current_state != GameManager.State.SELECTION:
 					return
 				_prepare_human_turn(2)
 			else:
@@ -477,11 +429,6 @@ func _check_server_funnel() -> void:
 	if GameManager.current_state == GameManager.State.SELECTION:
 		var p1_ready: bool = server_received_inputs.has("1") or match_state.p1_locked_card != null
 		var p2_ready: bool = server_received_inputs.has("2") or match_state.p2_locked_card != null
-		if p1_ready and p2_ready:
-			inputs_ready = true
-	elif GameManager.current_state == GameManager.State.FEINT_CHECK:
-		var p1_ready: bool = (not match_state.p1_pending_feint) or server_received_inputs.has("1")
-		var p2_ready: bool = (not match_state.p2_pending_feint) or server_received_inputs.has("2")
 		if p1_ready and p2_ready:
 			inputs_ready = true
 
@@ -540,24 +487,17 @@ func _run_bot_turn(player_id: int) -> void:
 		return
 
 	var c: Dictionary = _get_player_constraints(player_id)
-	var is_feinting: bool = (GameManager.current_state == GameManager.State.FEINT_CHECK)
-	var base_feint_card: ActionData = (GameManager.state.p1_action_queue if player_id == 1 else GameManager.state.p2_action_queue) if is_feinting else null
-	var base_feint_cost: int = base_feint_card.cost if base_feint_card != null else 0
-
 	var card: ActionData
 	var extra_data: Dictionary = {}
 
 	if TrialManager.is_trial_active and player_id == 2:
-		card = TrialManager.get_bot_card_for_turn(character) if not is_feinting else null
+		card = TrialManager.get_bot_card_for_turn(character)
 	elif TutorialManager.is_tutorial_active and player_id == 2:
-		if is_feinting:
-			card = null
-		else:
-			var target_card_name: String = str(TutorialManager.get_current_data().get("bot_card", ""))
-			card = _find_card_by_name(character, target_card_name)
-			if card == null:
-				printerr("TUTORIAL ERROR: Bot missing card " + target_card_name)
-				card = GameManager.get_struggle_action(ActionData.Type.OFFENCE)
+		var target_card_name: String = str(TutorialManager.get_current_data().get("bot_card", ""))
+		card = _find_card_by_name(character, target_card_name)
+		if card == null:
+			printerr("TUTORIAL ERROR: Bot missing card " + target_card_name)
+			card = GameManager.get_struggle_action(ActionData.Type.OFFENCE)
 	else:
 		var opponent: CharacterData = p2_resource if player_id == 1 else p1_resource
 		var choice: Dictionary = BotDecisionMakerScript.choose_action(
@@ -570,8 +510,8 @@ func _run_bot_turn(player_id: int) -> void:
 			int(c["opening_stat"]),
 			bool(c["can_use_super"]),
 			int(c["opportunity_stat"]),
-			is_feinting,
-			base_feint_cost
+			false,
+			0
 		)
 		card = choice["card"] as ActionData
 		extra_data = choice["extra"] as Dictionary

@@ -192,7 +192,6 @@ func _update_keyword_tooltip(card: ActionData, diff_bbcode: String = "") -> void
 	if card.is_opener: active_keys.append("Opener")
 	if card.is_super: active_keys.append("Super")
 	if card.guard_break: active_keys.append("Guard Break")
-	if card.feint: active_keys.append("Feint")
 
 	for s: Dictionary in card.statuses_to_apply:
 		var s_name: String = str(s.get("name", ""))

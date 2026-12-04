@@ -34,7 +34,7 @@ static func resolve_action_anim(card: ActionData) -> StringName:
 			return &"strike_flurry"
 		if card.guard_break or card.damage >= 3:
 			return &"strike_heavy"
-		if card.damage == 0 and (card.feint or card.recover_value > 0 or card.heal_value > 0):
+		if card.damage == 0 and (card.recover_value > 0 or card.heal_value > 0):
 			return &"buff"
 		return &"strike_light"
 	else:
