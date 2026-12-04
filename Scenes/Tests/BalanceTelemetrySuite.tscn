@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Tests/BalanceTelemetrySuite.gd" id="1_tel"]
+
+[node name="BalanceTelemetrySuite" type="Node"]
+script = ExtResource("1_tel")
