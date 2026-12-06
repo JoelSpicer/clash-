@@ -281,12 +281,12 @@ func _test_feint_combine_and_skip_live_path() -> void:
 		GameManager.p1_data.current_hp == 1 and GameManager.p2_data.current_hp <= 0 and GameManager.state.p1_opportunity_stat == 1,
 		"p1_hp=%d p2_hp=%d opp=%d" % [GameManager.p1_data.current_hp, GameManager.p2_data.current_hp, GameManager.state.p1_opportunity_stat])
 
-	# Reworked Read Defence (Guard Break, Damage 1, Create Opening 2, Opportunity 1) pierces Block & sets Opening/Opportunity
+	# Reworked Read Defence (Cost 2, Guard Break, Damage 1, Create Opening 2) pierces Block & sets Opening
 	_setup_match(CharacterData.ClassType.NONE, 5, 4, CharacterData.ClassType.NONE, 5, 4, 3, 1)
 	_clash(_action("Read Defence"), _action("Basic Block"))
-	_check("Reworked Read Defence pierces Block & grants Opening 2 + Opportunity 1",
-		GameManager.p2_data.current_hp == 4 and GameManager.state.p1_opening_stat == 2 and GameManager.state.p1_opportunity_stat == 1,
-		"p2_hp=%d open=%d opp=%d" % [GameManager.p2_data.current_hp, GameManager.state.p1_opening_stat, GameManager.state.p1_opportunity_stat])
+	_check("Reworked Read Defence pierces Block & grants Opening 2",
+		GameManager.p2_data.current_hp == 4 and GameManager.state.p1_opening_stat == 2 and GameManager.p1_data.current_sp == 2,
+		"p2_hp=%d open=%d p1_sp=%d" % [GameManager.p2_data.current_hp, GameManager.state.p1_opening_stat, GameManager.p1_data.current_sp])
 
 
 func _test_multi_lock_and_cost_cap() -> void:

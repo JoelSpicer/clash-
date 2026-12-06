@@ -90,6 +90,48 @@ func _ready() -> void:
 		report_lines
 	)
 
+	# 4. Lv.6 All-4-Classes Round-Robin (tests Bide & Custom Technique scaling at high level)
+	var lv6_all_classes: Array[Dictionary] = [
+		{
+			"name": "Heavy_Lv6",
+			"class_type": CharacterData.ClassType.HEAVY,
+			"skills": ["Drop Kick", "Adept Block", "Adept Heavy", "Master Heavy", "Push Kick", "Immovable Stance", "Draining Defence", "Active Block"],
+		},
+		{
+			"name": "Patient_Lv6",
+			"class_type": CharacterData.ClassType.PATIENT,
+			"skills": ["Adept Parry", "Master Parry", "Crushing Block", "Resounding Counter", "Advancing Parry", "Adept Block", "Inner Peace", "Parry Follow up"],
+		},
+		{
+			"name": "Quick_Lv6",
+			"class_type": CharacterData.ClassType.QUICK,
+			"skills": ["Pummel", "Adept Light", "Master Light", "Flying Kick", "Perfect Strike", "Adept Dodge", "Slip Behind", "Toppling Kick"],
+		},
+		{
+			"name": "Tech_Lv6",
+			"class_type": CharacterData.ClassType.TECHNICAL,
+			"skills": ["Adept Tech", "Master Tech", "Adept Reversal", "Master Reversal", "Adept Positioning", "Read Offence", "Read Defence", "Vital Strike"],
+		},
+	]
+	_run_round_robin(
+		"TIER 4: LV.6 ALL 4 CLASSES (Bide & High-Level Scaling)",
+		lv6_all_classes,
+		20,
+		func(entry: Dictionary, _slot: int) -> CharacterData:
+			var p: PresetCharacter = PresetCharacter.new()
+			p.character_name = str(entry["name"])
+			p.class_type = entry["class_type"] as CharacterData.ClassType
+			p.level = 6
+			var sk: Array[String] = []
+			for s_name: Variant in (entry["skills"] as Array):
+				sk.append(str(s_name))
+			p.extra_skills = sk
+			var c: CharacterData = ClassFactory.create_from_preset(p, false)
+			c.ai_profile = AIBalancedScript.new()
+			return c,
+		report_lines
+	)
+
 	report_lines.append("=== END TELEMETRY REPORT ===")
 
 	GameManager.ai_difficulty = prev_diff

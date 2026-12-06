@@ -12,7 +12,7 @@ class_named = "Patient"
 class_type = 1
 portrait = ExtResource("1_47x7k")
 passive_description = "Bide: Whenever you take no damage while defending, gain +1 Damage (stacks up to +3) on your next damaging action."
-tree_description = "[b]Action: Preparation[/b]\\nFall Back 2, Opp 1, Reco 1\\n[b]Action: Counter Strike[/b]\\nDmg 1, Fall Back 2, Parry\\n[b]Passive: Bide[/b]\\nTake 0 damage while defending to stack +1 Dmg (max +3) on your next damaging action.\\n[b]Speed:[/b] 2"
+tree_description = "[b]Action: Preparation[/b]\\nFall Back 3, Opp 1, Reco 1\\n[b]Action: Counter Strike[/b]\\nDmg 1, Fall Back 2, Parry\\n[b]Passive: Bide[/b]\\nTake 0 damage while defending to stack +1 Dmg (max +3) on your next damaging action.\\n[b]Speed:[/b] 2"
 playstyle_summary = "Wait for your moment and parry heavy strikes to take the offence."
 arcade_description = "[center][b][font_size=28]PATIENT[/font_size][/b][/center]
 [font_size=17][center][i][color=light_gray]Bide your time to force openings.[/color][/i][/center]
