@@ -274,11 +274,11 @@ func _test_wall_crush_sp_and_hp_overflow() -> void:
 
 
 func _test_feint_combine_and_skip_live_path() -> void:
-	# Reworked Wind up (Block 2, Damage 1, Momentum 2, Opportunity 1) blocks Basic Light & KOs 1 HP Sensei in 1 clash
+	# Reworked Wind up (Block 1, Damage 1, Momentum 1, Opportunity 2) blocks Basic Light & KOs 1 HP Sensei in 1 clash
 	_setup_match(CharacterData.ClassType.NONE, 1, 4, CharacterData.ClassType.NONE, 1, 4, 5, 2)
 	_clash(_action("Wind up"), _action("Basic Light"))
 	_check("Reworked Wind up blocks Basic Light & KOs 1 HP Sensei in 1 clash",
-		GameManager.p1_data.current_hp == 1 and GameManager.p2_data.current_hp <= 0 and GameManager.state.p1_opportunity_stat == 1,
+		GameManager.p1_data.current_hp == 1 and GameManager.p2_data.current_hp <= 0 and GameManager.state.p1_opportunity_stat == 2,
 		"p1_hp=%d p2_hp=%d opp=%d" % [GameManager.p1_data.current_hp, GameManager.p2_data.current_hp, GameManager.state.p1_opportunity_stat])
 
 	# Reworked Read Defence (Cost 2, Guard Break, Damage 1, Create Opening 2) pierces Block & sets Opening
@@ -513,11 +513,11 @@ func _test_feint_preserves_reversal_and_recover_cures_injury() -> void:
 		not GameManager.has_status(1, "Injured") and GameManager.state.p1_opportunity_stat == 2,
 		"has_inj=%s opp=%d" % [str(GameManager.has_status(1, "Injured")), GameManager.state.p1_opportunity_stat])
 
-	# Reworked Read Offence dodges Cost 2 attack & grants Opening 1 + Opportunity 1
+	# Reworked Read Offence (Cost 2, Dodge 1, Opening 2, Opportunity 1) dodges Cost 1 attack & grants Opening 2 + Opportunity 1
 	_setup_match(CharacterData.ClassType.NONE, 5, 4, CharacterData.ClassType.NONE, 5, 4, 5, 2)
-	_clash(_action("Read Offence"), _action("Basic Technical"))
-	_check("Reworked Read Offence dodges Cost 2 attack & grants Opening 1 + Opportunity 1",
-		GameManager.p1_data.current_hp == 5 and GameManager.state.p1_opening_stat == 1 and GameManager.state.p1_opportunity_stat == 1,
+	_clash(_action("Read Offence"), _action("Basic Light"))
+	_check("Reworked Read Offence dodges Cost 1 attack & grants Opening 2 + Opportunity 1",
+		GameManager.p1_data.current_hp == 5 and GameManager.state.p1_opening_stat == 2 and GameManager.state.p1_opportunity_stat == 1,
 		"p1_hp=%d open=%d opp=%d" % [GameManager.p1_data.current_hp, GameManager.state.p1_opening_stat, GameManager.state.p1_opportunity_stat])
 
 	# Recover X alone (Basic Block) does NOT cure Injured (only Heal or Fall Back cures Injured)
