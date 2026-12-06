@@ -6,5 +6,5 @@
 script = ExtResource("1_drlub")
 character_name = "'Crash' Johnson"
 level = 6
-extra_skills = Array[String](["Drop Kick", "Adept Block", "Adept Heavy", "Master Heavy", "Push Kick", "Immovable Stance", "Draining Defence", "Active Block"])
+extra_skills = Array[String](["Drop Kick", "Adept Block", "Adept Heavy", "Master Heavy", "Create Space", "Immovable Stance", "Draining Defence", "Guarded Parry"])
 metadata/_custom_type_script = "uid://l0hennmoy7yn"

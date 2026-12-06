@@ -27,22 +27,35 @@ const TREE_CONNECTIONS = {
 
 # Also need the ID-to-Name mapping for the generator to find files
 const ID_TO_NAME_MAP = {
-	1:"Toppling Kick", 2:"Pummel", 3:"One Two", 4:"Evading Dance", 5:"Slip Behind",
+	1:"Toppling Kick", 2:"Harass", 3:"One Two", 4:"Evading Dance", 5:"Slip Behind",
 	6:"Adept Dodge", 7:"Adept Light", 8:"100 Hand Slap", 9:"Precise Strike", 10:"Breakout",
-	11:"Read Offence", 12:"Quick Dodge", 13:"Master Dodge", 14:"Master Light", 15:"Flying Kick",
-	16:"Vital Strike", 17:"Unassailable Stance", 18:"Strike Back", 19:"Leg Sweep", 20:"Catch",
+	11:"Read Offence", 12:"Quick Dodge", 13:"Opportunistic Dodge", 14:"Master Light", 15:"Flying Kick",
+	16:"Vital Strike", 17:"Lead In", 18:"Strike Back", 19:"Leg Sweep", 20:"Catch",
 	21:"Drop Prone", 22:"Perfect Strike", 23:"Step Up", 24:"Go with the Flow", 25:"Prime",
-	26:"Inner Peace", 27:"Adept Reversal", 28:"Master Reversal", 29:"Untouchable Dodge",
+	26:"Inner Peace", 27:"Adept Reversal", 28:"Master Reversal", 29:"Slip & Reverse",
 	30:"Ultimate Barrage", 31:"Advancing Parry", 32:"Master Positioning", 33:"Adept Positioning",
-	34:"Grab", 35:"Wind Up", 36:"Vital Point Assault", 37:"Overwhelming Aura", 38:"Parry Follow up",
+	34:"Grab", 35:"Wind Up", 36:"Vital Point Assault", 37:"Overwhelming Aura", 38:"Parry Follow-Up",
 	39:"Adjust Stance", 40:"Adept Tech", 41:"Master Tech", 42:"Crushing Block", 43:"Final Strike",
 	44:"Redirect", 45:"Master Parry", 46:"Adept Parry", 47:"Throw", 48:"Resounding Parry",
-	49:"Push", 50:"Twist Arm", 51:"Suplex", 52:"Perfect Block", 53:"Active Block",
+	49:"Push", 50:"Twist Arm", 51:"Suplex", 52:"Perfect Block", 53:"Guarded Parry",
 	54:"Retreating Defence", 55:"Resounding Counter", 56:"Read Defence", 57:"Headbutt", 58:"Lariat",
 	59:"Master Heavy", 60:"Master Block", 61:"Draining Defence", 62:"Slapping Parry", 63:"Tiring Parry",
-	64:"Roundhouse Kick", 65:"Uppercut", 66:"Adept Heavy", 67:"Adept Block", 68:"Push Kick",
-	69:"Drop Punch", 70:"Knee Crush", 71:"Drop Kick", 72:"Immovable Stance",
+	64:"Roundhouse Kick", 65:"Drive Forward", 66:"Adept Heavy", 67:"Adept Block", 68:"Create Space",
+	69:"Cross Counter", 70:"Shoulder Charge", 71:"Drop Kick", 72:"Immovable Stance",
 	73:"Quick", 74:"Technical", 75:"Patient", 76:"Heavy"
+}
+
+const ACTION_NAME_TO_FILE: Dictionary = {
+	"lead in": "unassailable_stance",
+	"slip & reverse": "untouchable_dodge",
+	"opportunistic dodge": "master_dodge",
+	"cross counter": "drop_punch",
+	"guarded parry": "active_block",
+	"drive forward": "uppercut",
+	"shoulder charge": "knee_crush",
+	"harass": "pummel",
+	"create space": "push_kick",
+	"parry follow-up": "parry_follow_up",
 }
 
 const CLASS_ROOT_IDS: Array[int] = [73, 74, 75, 76]
@@ -562,8 +575,9 @@ func _recalculate_stats(char_data: CharacterData) -> void:
 
 
 func find_action_resource(action_name: String) -> ActionData:
-	var clean_name: String = action_name.to_lower().replace(" ", "_")
-	var common_path: String = "res://Data/Actions/" + clean_name + ".tres"
+	var key: String = action_name.strip_edges().to_lower()
+	var file_stem: String = str(ACTION_NAME_TO_FILE.get(key, key.replace(" ", "_").replace("-", "_")))
+	var common_path: String = "res://Data/Actions/" + file_stem + ".tres"
 	if ResourceLoader.exists(common_path):
 		return load(common_path) as ActionData
 	return null

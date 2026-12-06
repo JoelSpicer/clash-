@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1_kfc8k")
 id = "master_dodge"
-display_name = "Master Dodge"
+display_name = "Opportunistic Dodge"
 icon = ExtResource("1_t4q16")
 description = "Defence, Cost 2, Dodge 2, Opportunity 1"
 type = 1

@@ -95,17 +95,17 @@ func _ready() -> void:
 		{
 			"name": "Heavy_Lv6",
 			"class_type": CharacterData.ClassType.HEAVY,
-			"skills": ["Drop Kick", "Adept Block", "Adept Heavy", "Master Heavy", "Push Kick", "Immovable Stance", "Draining Defence", "Active Block"],
+			"skills": ["Drop Kick", "Adept Block", "Adept Heavy", "Master Heavy", "Create Space", "Immovable Stance", "Draining Defence", "Guarded Parry"],
 		},
 		{
 			"name": "Patient_Lv6",
 			"class_type": CharacterData.ClassType.PATIENT,
-			"skills": ["Adept Parry", "Master Parry", "Crushing Block", "Resounding Counter", "Advancing Parry", "Adept Block", "Inner Peace", "Parry Follow up"],
+			"skills": ["Adept Parry", "Master Parry", "Crushing Block", "Resounding Counter", "Advancing Parry", "Adept Block", "Inner Peace", "Parry Follow-Up"],
 		},
 		{
 			"name": "Quick_Lv6",
 			"class_type": CharacterData.ClassType.QUICK,
-			"skills": ["Pummel", "Adept Light", "Master Light", "Flying Kick", "Perfect Strike", "Adept Dodge", "Slip Behind", "Toppling Kick"],
+			"skills": ["Harass", "Adept Light", "Master Light", "Flying Kick", "Perfect Strike", "Adept Dodge", "Slip Behind", "Toppling Kick"],
 		},
 		{
 			"name": "Tech_Lv6",

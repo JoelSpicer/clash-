@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1_hx13r")
 id = "untouchable_dodge"
-display_name = "Untouchable Dodge"
+display_name = "Slip & Reverse"
 icon = ExtResource("1_6f37w")
 description = "Defence, Cost 2, Reversal, Dodge 1, Tiring 1, Fall Back 1"
 type = 1

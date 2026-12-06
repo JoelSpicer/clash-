@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1_1y2hg")
 id = "step_up"
-display_name = "Step up"
+display_name = "Step Up"
 icon = ExtResource("1_ypqb0")
 description = "Offence, Momentum 1"
 momentum_gain = 1

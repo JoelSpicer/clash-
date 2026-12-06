@@ -274,10 +274,10 @@ func _test_wall_crush_sp_and_hp_overflow() -> void:
 
 
 func _test_feint_combine_and_skip_live_path() -> void:
-	# Reworked Wind up (Block 1, Damage 1, Momentum 1, Opportunity 2) blocks Basic Light & KOs 1 HP Sensei in 1 clash
+	# Reworked Wind Up (Block 1, Damage 1, Momentum 1, Opportunity 2) blocks Basic Light & KOs 1 HP Sensei in 1 clash
 	_setup_match(CharacterData.ClassType.NONE, 1, 4, CharacterData.ClassType.NONE, 1, 4, 5, 2)
-	_clash(_action("Wind up"), _action("Basic Light"))
-	_check("Reworked Wind up blocks Basic Light & KOs 1 HP Sensei in 1 clash",
+	_clash(_action("Wind Up"), _action("Basic Light"))
+	_check("Reworked Wind Up blocks Basic Light & KOs 1 HP Sensei in 1 clash",
 		GameManager.p1_data.current_hp == 1 and GameManager.p2_data.current_hp <= 0 and GameManager.state.p1_opportunity_stat == 2,
 		"p1_hp=%d p2_hp=%d opp=%d" % [GameManager.p1_data.current_hp, GameManager.p2_data.current_hp, GameManager.state.p1_opportunity_stat])
 
@@ -296,10 +296,10 @@ func _test_multi_lock_and_cost_cap() -> void:
 		GameManager.state.p2_locked_card != null and GameManager.state.p2_locked_card.display_name == "Basic Reversal" and GameManager.state.p1_cost_limit == 2,
 		"locked=%s limit=%d" % [str(GameManager.state.p2_locked_card), GameManager.state.p1_cost_limit])
 
-	# Defence Multi (Parry Follow up) locks the attacker whenever it activates (even without Parry win)
+	# Defence Multi (Parry Follow-Up) locks the attacker whenever it activates (even without Parry win)
 	_setup_match(CharacterData.ClassType.NONE, 5, 5, CharacterData.ClassType.NONE, 5, 5, 3, 1)
-	_clash(_action("Basic Light"), _action("Parry Follow up"))
-	_check("Defence Multi (Parry Follow up) locks attacker & caps P2 next cost to 1",
+	_clash(_action("Basic Light"), _action("Parry Follow-Up"))
+	_check("Defence Multi (Parry Follow-Up) locks attacker & caps P2 next cost to 1",
 		GameManager.state.p1_locked_card != null and GameManager.state.p1_locked_card.display_name == "Basic Light" and GameManager.state.p2_cost_limit == 1,
 		"locked=%s limit=%d" % [str(GameManager.state.p1_locked_card), GameManager.state.p2_cost_limit])
 
@@ -334,8 +334,8 @@ func _test_opening_and_opportunity() -> void:
 		"open1=%s open0=%s" % [str(legal_with_open1), str(illegal_with_open0)])
 
 	_setup_match(CharacterData.ClassType.NONE, 5, 2, CharacterData.ClassType.NONE, 5, 0, 5, 0)
-	_clash(_action("Push Kick"), _action("Basic Positioning"))
-	_check("Opportunity 1 granted by Push Kick", GameManager.state.p1_opportunity_stat == 1, "opp=%d" % GameManager.state.p1_opportunity_stat)
+	_clash(_action("Create Space"), _action("Basic Positioning"))
+	_check("Opportunity 1 granted by Create Space", GameManager.state.p1_opportunity_stat == 1, "opp=%d" % GameManager.state.p1_opportunity_stat)
 	_clash(_action("Drop Kick"), _action("Basic Block"))
 	_check("Opportunity 1 discounts Drop Kick (3->2 SP) and lands 3 dmg",
 		GameManager.p1_data.current_sp == 0 and GameManager.p2_data.current_hp == 2,
@@ -389,7 +389,7 @@ func _test_class_passives_all_four() -> void:
 	_setup_match(CharacterData.ClassType.PATIENT, 5, 4, CharacterData.ClassType.NONE, 3, 4, 3, 2)
 	GameManager.p1_data.current_sp = 3
 	GameManager.p2_data.current_sp = 1
-	_clash(_action("Active Block"), _action("Basic Light"))
+	_clash(_action("Guarded Parry"), _action("Basic Light"))
 	_check("Patient Passive (Bide): 0 damage taken while defending arms Bide (+1)",
 		GameManager.p1_data.patient_buff_active and GameManager.p1_data.patient_bide_stacks == 1,
 		"bide=%s stacks=%d" % [str(GameManager.p1_data.patient_buff_active), GameManager.p1_data.patient_bide_stacks])
@@ -426,7 +426,7 @@ func _test_super_one_use_per_match() -> void:
 
 
 func _test_tier1_defence_recover_and_super_latch() -> void:
-	# 1. Damaging Defence cards (Slapping Parry, Drop Punch) do NOT receive passive Defence +1 SP Recover
+	# 1. Damaging Defence cards (Slapping Parry, Cross Counter) do NOT receive passive Defence +1 SP Recover
 	_setup_match(CharacterData.ClassType.NONE, 6, 5, CharacterData.ClassType.NONE, 6, 5, 5, 2)
 	GameManager.p1_data.current_sp = 2
 	_clash(_action("Slapping Parry"), _action("Basic Light"))
@@ -466,15 +466,15 @@ func _test_tier1_defence_recover_and_super_latch() -> void:
 	_check("MatchState serialization preserves p1_super_unlocked / p2_super_unlocked",
 		ms2.p1_super_unlocked and not ms2.p2_super_unlocked)
 
-	# 4. Unassailable Stance 0-SP bot escape: bot at 0 SP chooses Struggle instead of soft-locking on no-op stance
+	# 4. Lead In 0-SP bot escape: bot at 0 SP chooses Struggle instead of soft-locking on no-op stance
 	_setup_match(CharacterData.ClassType.NONE, 5, 4, CharacterData.ClassType.NONE, 5, 4, 0, 0, 1)
 	GameManager.p1_data.current_sp = 0
-	GameManager.p1_data.deck = [_action("Unassailable Stance"), _action("Basic Light")]
+	GameManager.p1_data.deck = [_action("Lead In"), _action("Basic Light")]
 	var bot_choice: Dictionary = preload("res://Scripts/Battle/BotDecisionMaker.gd").choose_action(
 		GameManager.p1_data, GameManager.p2_data, 1, ActionData.Type.OFFENCE, true, 99, 0, false, 0, false, 0
 	)
 	var picked_card: ActionData = bot_choice.get("card", null) as ActionData
-	_check("Bot at 0 SP with only Unassailable Stance picks Struggle to recover SP (no 0-SP soft-lock)",
+	_check("Bot at 0 SP with only Lead In picks Struggle to recover SP (no 0-SP soft-lock)",
 		picked_card != null and picked_card.is_struggle,
 		"picked=%s" % (picked_card.display_name if picked_card else "null"))
 
@@ -554,7 +554,7 @@ func _test_failed_card_does_not_block_or_arm_bide() -> void:
 
 	# Failed defensive card (insufficient SP -> takes damage) must NOT arm Patient Bide
 	_setup_match(CharacterData.ClassType.NONE, 5, 5, CharacterData.ClassType.PATIENT, 5, 0, 3, 1)
-	var expensive_fb: ActionData = _action("Active Block")
+	var expensive_fb: ActionData = _action("Guarded Parry")
 	expensive_fb.cost = 3
 	_clash(_action("Basic Light"), expensive_fb)
 	_check("Failed defensive card does NOT arm Patient Bide passive",
@@ -610,9 +610,9 @@ func _test_sponsor_passives_and_mode_isolation() -> void:
 
 
 func _test_class_factory_case_insensitive_and_speed() -> void:
-	_check("ClassFactory.get_id_by_name handles mixed-case 'Step up' (23) and 'Wind up' (35)",
-		ClassFactory.get_id_by_name("Step up") == 23 and ClassFactory.get_id_by_name("Wind up") == 35,
-		"step_up=%d wind_up=%d" % [ClassFactory.get_id_by_name("Step up"), ClassFactory.get_id_by_name("Wind up")])
+	_check("ClassFactory.get_id_by_name handles mixed-case 'Step up' (23) and 'Wind Up' (35)",
+		ClassFactory.get_id_by_name("Step up") == 23 and ClassFactory.get_id_by_name("Wind Up") == 35,
+		"step_up=%d wind_up=%d" % [ClassFactory.get_id_by_name("Step up"), ClassFactory.get_id_by_name("Wind Up")])
 	var quick_char: CharacterData = ClassFactory.create_character(CharacterData.ClassType.QUICK, "QuickCheck")
 	_check("ClassFactory.create_character preserves class base_speed (Quick == 4)",
 		quick_char.speed == 4, "speed=%d" % quick_char.speed)
@@ -960,19 +960,19 @@ func _test_all_28_dojo_trials() -> void:
 		{ "id": "drill_opening_and_counter", "win": [{"c": "Resounding Parry"}, {"c": "Resounding Counter"}], "trap": [{"c": "Basic Block"}, {"c": "Basic Block"}] },
 		# Tier 2 (6)
 		{ "id": "passive_heavy_rage", "win": [{"c": "Drop Kick", "e": {"rage": true}}], "trap": [{"c": "Basic Heavy", "e": {"rage": true}}] },
-		{ "id": "passive_patient_bide", "win": [{"c": "Active Block"}, {"c": "Haymaker"}], "trap": [{"c": "Basic Block"}, {"c": "Basic Block"}] },
+		{ "id": "passive_patient_bide", "win": [{"c": "Guarded Parry"}, {"c": "Haymaker"}], "trap": [{"c": "Basic Block"}, {"c": "Basic Block"}] },
 		{ "id": "passive_quick_relentless", "win": [{"c": "Roll Punch"}, {"c": "Basic Light"}], "trap": [{"c": "Basic Heavy"}, {"c": "Basic Light"}] },
 		{ "id": "passive_technical_technique", "win": [{"c": "Basic Technical", "e": {"technique": 1}}], "trap": [{"c": "Basic Light"}] },
 		{ "id": "hybrid_crushing_block", "win": [{"c": "Crushing Block"}], "trap": [{"c": "Basic Block"}] },
 		{ "id": "hybrid_breakout", "win": [{"c": "Breakout"}], "trap": [{"c": "Basic Reversal"}] },
 		# Tier 3 (13)
-		{ "id": "puzzle_feint_combine", "win": [{"c": "Wind up"}], "trap": [{"c": "Quick Dodge"}] },
-		{ "id": "puzzle_opportunity_tempo", "win": [{"c": "Push Kick"}, {"c": "Drop Kick"}], "trap": [{"c": "Basic Reversal"}, {"c": "Basic Light"}] },
+		{ "id": "puzzle_feint_combine", "win": [{"c": "Wind Up"}], "trap": [{"c": "Quick Dodge"}] },
+		{ "id": "puzzle_opportunity_tempo", "win": [{"c": "Create Space"}, {"c": "Drop Kick"}], "trap": [{"c": "Basic Reversal"}, {"c": "Basic Light"}] },
 		{ "id": "puzzle_grandmaster_exam", "win": [{"c": "Resounding Parry"}, {"c": "Resounding Counter"}, {"c": "Basic Technical", "e": {"technique": 1}}], "trap": [{"c": "Basic Block"}, {"c": "Basic Block"}, {"c": "Basic Block"}] },
 		{ "id": "puzzle_drain_the_tank", "win": [{"c": "Headbutt"}, {"c": "Headbutt"}], "trap": [{"c": "Basic Light"}, {"c": "Basic Light"}] },
 		{ "id": "puzzle_grapplers_trap", "win": [{"c": "Grab"}, {"c": "Throw"}], "trap": [{"c": "Haymaker"}, {"c": "Basic Light"}] },
 		{ "id": "puzzle_retaliate_recoil", "win": [{"c": "Redirect"}], "trap": [{"c": "Elbow Block"}] },
-		{ "id": "puzzle_wall_super_unlock", "win": [{"c": "Knee Crush"}, {"c": "Vital Point Assault"}], "trap": [{"c": "Basic Heavy"}, {"c": "Basic Heavy"}] },
+		{ "id": "puzzle_wall_super_unlock", "win": [{"c": "Shoulder Charge"}, {"c": "Vital Point Assault"}], "trap": [{"c": "Basic Heavy"}, {"c": "Basic Heavy"}] },
 		{ "id": "puzzle_feint_cure_injury", "win": [{"c": "Go with the Flow"}, {"c": "Roundhouse Kick"}], "trap": [{"c": "Basic Positioning"}, {"c": "Roundhouse Kick"}] },
 		{ "id": "puzzle_bleeding_out", "win": [{"c": "Twist Arm"}, {"c": "Basic Technical"}], "trap": [{"c": "Basic Light"}, {"c": "Basic Light"}] },
 		{ "id": "puzzle_stamina_choke", "win": [{"c": "Tiring Parry"}, {"c": "Basic Light"}], "trap": [{"c": "Basic Parry"}, {"c": "Basic Block"}] },

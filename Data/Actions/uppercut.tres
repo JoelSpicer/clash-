@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1_d7eyo")
 id = "uppercut"
-display_name = "Uppercut"
+display_name = "Drive Forward"
 icon = ExtResource("1_v5dee")
 description = "Offence, Cost 1, Momentum 3"
 cost = 1

@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1_r7ubc")
 id = "knee_crush"
-display_name = "Knee Crush"
+display_name = "Shoulder Charge"
 icon = ExtResource("1_k2eqi")
 description = "Offence, Cost 3, Momentum 4, Damage 1, Tiring 1"
 cost = 3

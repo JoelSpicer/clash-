@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1_34rhf")
 id = "parry_follow_up"
-display_name = "Parry Follow up"
+display_name = "Parry Follow-Up"
 icon = ExtResource("1_o0yw7")
 description = "Defence, Cost 1, Parry, Fall Back 2, Multi 1"
 type = 1

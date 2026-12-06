@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1_6b58t")
 id = "pummel"
-display_name = "Pummel"
+display_name = "Harass"
 icon = ExtResource("1_gxjix")
 description = "Offence, Cost 1, Momentum 1, Tiring 1, Repeat 2"
 cost = 1

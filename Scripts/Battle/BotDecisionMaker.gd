@@ -120,7 +120,7 @@ static func choose_action(
 	for cand: Dictionary in candidates:
 		var sim_card: ActionData = cand["sim"] as ActionData
 		var score: float = brain.score_action(sim_card, character, opponent, my_id)
-		# Avoid voluntarily spamming pure no-op stances (e.g. Unassailable Stance) when real actions are available
+		# Avoid voluntarily spamming pure no-op stances (e.g. Lead In) when real actions are available
 		if _is_noop_offence(sim_card):
 			score -= 35.0
 		if GameManager.ai_difficulty == GameManager.Difficulty.EASY and score >= brain.kill_shot_bonus * 0.5:

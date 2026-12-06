@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1_8kcff")
 id = "active_block"
-display_name = "Active Block"
+display_name = "Guarded Parry"
 icon = ExtResource("1_pwl4j")
 description = "Defence, Cost 1, Block 1, Parry, Fall Back 2"
 type = 1

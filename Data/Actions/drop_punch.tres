@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1_kokxd")
 id = "drop_punch"
-display_name = "Drop Punch"
+display_name = "Cross Counter"
 icon = ExtResource("1_xdnx5")
 description = "Defence, Cost 3, Damage 3"
 type = 1

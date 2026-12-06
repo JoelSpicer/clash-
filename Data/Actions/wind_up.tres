@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1_xep7y")
 id = "wind_up"
-display_name = "Wind up"
+display_name = "Wind Up"
 icon = ExtResource("1_faunk")
 description = "Defence, Cost 2, Block 1, Damage 1, Momentum 1, Opportunity 2"
 type = 1
