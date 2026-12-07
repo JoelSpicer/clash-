@@ -49,6 +49,8 @@ func setup(
 
 	btn_offence.pressed.connect(func() -> void: switch_tab(ActionData.Type.OFFENCE))
 	btn_defence.pressed.connect(func() -> void: switch_tab(ActionData.Type.DEFENCE))
+	btn_offence.tooltip_text = "Switch to Offence Actions [Q]"
+	btn_defence.tooltip_text = "Switch to Defence Actions [E]"
 
 	skip_action = ActionData.new()
 	skip_action.display_name = "SKIP FEINT"
@@ -68,14 +70,15 @@ func _create_passive_toggles() -> void:
 	container.position.x -= 570.0
 
 	rage_toggle = CheckButton.new()
-	rage_toggle.text = "RAGE (Pay HP)"
-	rage_toggle.tooltip_text = "RAGE: Pay HP instead of SP when low. Tiring also drains HP when you are out of SP."
+	rage_toggle.text = "[R] RAGE (Pay HP)"
+	rage_toggle.tooltip_text = "RAGE [R]: Pay HP instead of SP when low. Tiring also drains HP when you are out of SP."
 	rage_toggle.visible = false
 	rage_toggle.toggled.connect(func(_on: bool) -> void: refresh_grid())
 	container.add_child(rage_toggle)
 
 	tech_dropdown = OptionButton.new()
-	tech_dropdown.add_item("Tech: None")
+	tech_dropdown.tooltip_text = "Cycle Technical Stance [T]"
+	tech_dropdown.add_item("[T] Tech: None")
 	tech_dropdown.add_item("+Opener (1 SP)")
 	tech_dropdown.add_item("+Tiring 1 (1 SP)")
 	tech_dropdown.add_item("+Momentum 1 (1 SP)")
@@ -277,6 +280,56 @@ func _wire_grid_focus() -> void:
 			cur.focus_neighbor_top = cur.get_path_to(btns[i - cols])
 		if i + cols < btns.size():
 			cur.focus_neighbor_bottom = cur.get_path_to(btns[i + cols])
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if is_locked or button_grid == null or not button_grid.visible or DisplayServer.get_name() == "headless":
+		return
+	if get_tree().paused:
+		return
+	var focus_owner: Control = get_viewport().gui_get_focus_owner()
+	if focus_owner is LineEdit or focus_owner is TextEdit:
+		return
+	if not (event is InputEventKey):
+		return
+	var ke: InputEventKey = event as InputEventKey
+	if not ke.pressed or ke.echo:
+		return
+
+	var kc: Key = ke.keycode
+	if kc == KEY_Q and btn_offence != null and not btn_offence.disabled:
+		switch_tab(ActionData.Type.OFFENCE)
+		get_viewport().set_input_as_handled()
+		return
+	if kc == KEY_E and btn_defence != null and not btn_defence.disabled:
+		switch_tab(ActionData.Type.DEFENCE)
+		get_viewport().set_input_as_handled()
+		return
+	if kc == KEY_R and rage_toggle != null and rage_toggle.visible:
+		rage_toggle.button_pressed = not rage_toggle.button_pressed
+		get_viewport().set_input_as_handled()
+		return
+	if kc == KEY_T and tech_dropdown != null and tech_dropdown.visible:
+		tech_dropdown.selected = (tech_dropdown.selected + 1) % tech_dropdown.item_count
+		refresh_grid()
+		get_viewport().set_input_as_handled()
+		return
+	if kc == KEY_SPACE or kc == KEY_ENTER or kc == KEY_KP_ENTER:
+		if focus_owner is BaseButton and not (focus_owner as BaseButton).disabled and button_grid.is_ancestor_of(focus_owner):
+			(focus_owner as BaseButton).pressed.emit()
+			get_viewport().set_input_as_handled()
+		return
+
+	var digit_idx: int = -1
+	if kc >= KEY_1 and kc <= KEY_8:
+		digit_idx = int(kc - KEY_1)
+	elif kc >= KEY_KP_1 and kc <= KEY_KP_8:
+		digit_idx = int(kc - KEY_KP_1)
+	if digit_idx >= 0 and digit_idx < button_grid.get_child_count():
+		var child: Node = button_grid.get_child(digit_idx)
+		if child is BaseButton and not (child as BaseButton).disabled:
+			(child as BaseButton).pressed.emit()
+			get_viewport().set_input_as_handled()
 
 
 func focus_first_available_card() -> bool:

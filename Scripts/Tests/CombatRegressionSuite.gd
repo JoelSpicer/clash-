@@ -1026,6 +1026,98 @@ func _test_new_feature_suite() -> void:
 		gen_code.length() == 4 and clean_code == "A1B2",
 		"gen=%s clean=%s" % [gen_code, clean_code])
 
+	# 5. Class Mastery ranks & class_wins achievement evaluation
+	var rank_ok: bool = (
+		AchievementCatalog.get_class_mastery_rank(0) == "UNRANKED"
+		and AchievementCatalog.get_class_mastery_rank(5) == "ADEPT"
+		and AchievementCatalog.get_class_mastery_rank(12) == "MASTER"
+		and AchievementCatalog.get_class_mastery_rank(25) == "GRANDMASTER"
+	)
+	var tmp_meta: GlobalSaveData = GlobalSaveData.new()
+	tmp_meta.career_stats = { "wins_by_class": { "Heavy": 5 } }
+	var heavy_ach: Dictionary = AchievementCatalog.get_by_id("heavy_master")
+	var heavy_prog: Dictionary = AchievementManager.get_progress(heavy_ach, tmp_meta)
+	_check("Class Mastery ranks & class_wins achievement progress evaluate cleanly",
+		rank_ok and int(heavy_prog.get("current", 0)) == 5 and str(heavy_ach.get("title_reward", "")) == "Iron Wall",
+		"rank_ok=%s prog=%s" % [str(rank_ok), str(heavy_prog)])
+
+	# 6. Endless Boss Rush Store lifecycle (start, build boss, record wins, pitstop offer, high score)
+	var tmp_br_path: String = "user://__regression_boss_rush.json"
+	if FileAccess.file_exists(tmp_br_path):
+		DirAccess.remove_absolute(tmp_br_path)
+	var br_store: Dictionary = BossRushStore.load_store(tmp_br_path)
+	br_store = BossRushStore.start_run(br_store, { "name": "RushTest", "kind": "cpu", "class_type": 0 }, "Dojo", int(GameManager.Difficulty.MEDIUM), tmp_br_path)
+	var br_boss1: CharacterData = BossRushStore.build_current_boss(br_store)
+	br_store = BossRushStore.record_boss_win(br_store, 2, 6, tmp_br_path)
+	var offers_cnt: int = ((br_store.get("active_run", {}) as Dictionary).get("pitstop_offers", []) as Array).size()
+	br_store = BossRushStore.apply_pitstop_offer(br_store, 0, tmp_br_path)
+	br_store = BossRushStore.record_boss_win(br_store, 3, 6, tmp_br_path)
+	_check("BossRushStore builds Bosses, heals +2 HP, offers 3 pitstop upgrades, and tracks best streak",
+		br_boss1 != null and not br_boss1.equipment.is_empty()
+		and int(br_store.get("best_streak", 0)) == 2
+		and int(br_store.get("total_bosses_slain", 0)) == 2
+		and offers_cnt == 3,
+		"best=%d offers=%d" % [int(br_store.get("best_streak", 0)), offers_cnt])
+	if FileAccess.file_exists(tmp_br_path):
+		DirAccess.remove_absolute(tmp_br_path)
+
+	# 7. DeckStatsBar archetype classification & No Openers warning
+	var def_only: Array[ActionData] = [_action("Basic Block"), _action("Basic Parry"), _action("Basic Dodge"), _action("Basic Reversal")]
+	var def_analysis: Dictionary = DeckStatsBar.analyze_deck(def_only)
+	var rush_deck: Array[ActionData] = [_action("Basic Light"), _action("Basic Light"), _action("Basic Light"), _action("Basic Light"), _action("Basic Technical")]
+	var rush_analysis: Dictionary = DeckStatsBar.analyze_deck(rush_deck)
+	_check("DeckStatsBar classifies FORTRESS vs RUSHDOWN and flags No Openers warning",
+		str(def_analysis.get("archetype", "")) == "FORTRESS"
+		and "No Openers" in (def_analysis.get("warnings", []) as Array)
+		and str(rush_analysis.get("archetype", "")) == "RUSHDOWN",
+		"def=%s rush=%s" % [str(def_analysis), str(rush_analysis)])
+
+	# 8. MatchTelemetry Clash Rule Breakdown explainer
+	var gb_exp: String = MatchTelemetry.explain_clash_rule({
+		"clash": 3, "p1_card": "Basic Technical", "p2_card": "Basic Block",
+		"p1_dmg_taken": 0, "p2_dmg_taken": 2, "momentum": 4, "events": ["GUARD BREAK!"],
+	})
+	var parry_exp: String = MatchTelemetry.explain_clash_rule({
+		"clash": 4, "p1_card": "Basic Heavy", "p2_card": "Basic Parry",
+		"p1_dmg_taken": 0, "p2_dmg_taken": 0, "momentum": 5, "events": ["PARRIED!"],
+	})
+	_check("MatchTelemetry.explain_clash_rule explains Guard Break & Parry resolution rules",
+		gb_exp.find("Guard Break") != -1 and parry_exp.find("Parry") != -1,
+		"gb=%s parry=%s" % [gb_exp, parry_exp])
+
+	# 9. MatchTelemetry Rivalry Ledger aggregation
+	var riv_ledger: Array[Dictionary] = MatchTelemetry.build_rivalry_ledger([
+		{ "opponent": "Kaiji", "won": true },
+		{ "opponent": "Kaiji", "won": false },
+		{ "opponent": "Kaiji", "won": true },
+		{ "opponent": "Crash", "won": false },
+	])
+	_check("MatchTelemetry.build_rivalry_ledger aggregates per-opponent W/L & sorts by bouts",
+		riv_ledger.size() == 2
+		and str(riv_ledger[0].get("opponent", "")) == "Kaiji"
+		and int(riv_ledger[0].get("wins", 0)) == 2
+		and int(riv_ledger[0].get("losses", 0)) == 1,
+		"ledger=%s" % str(riv_ledger))
+
+	# 10. FightTapeStore TAPE1: Base64 replay share code roundtrip & validation
+	var sample_tape: Dictionary = FightTapeStore.begin_tape("Crash", "Heavy", 6, 4, "Kaiji", "Quick", 5, 4, "Ring", 6)
+	FightTapeStore.record_clash(sample_tape, {
+		"p1_card": "Basic Heavy", "p2_card": "Basic Light", "p1_dmg": 0, "p2_dmg": 3,
+		"pre_mom": 3, "post_mom": 4, "tags": ["GUARD BREAK"],
+	})
+	sample_tape["winner_id"] = 1
+	var tape_code: String = FightTapeStore.encode_tape_code(sample_tape)
+	var tape_dec: Dictionary = FightTapeStore.decode_tape_code(tape_code)
+	var tape_bad: Dictionary = FightTapeStore.decode_tape_code("BADPREFIX:abc")
+	var dec_tape: Dictionary = tape_dec.get("tape", {}) as Dictionary
+	_check("FightTapeStore TAPE1: replay code roundtrips cleanly & rejects invalid codes",
+		tape_code.begins_with(FightTapeStore.TAPE_PREFIX)
+		and bool(tape_dec.get("ok", false))
+		and not bool(tape_bad.get("ok", true))
+		and str(dec_tape.get("p1_name", "")) == "Crash"
+		and (dec_tape.get("clashes", []) as Array).size() == 1,
+		"code_ok=%s dec=%s" % [str(tape_code.begins_with(FightTapeStore.TAPE_PREFIX)), str(tape_dec)])
+
 
 func _test_all_28_dojo_trials() -> void:
 	var cases: Array[Dictionary] = [

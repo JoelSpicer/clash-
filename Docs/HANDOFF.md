@@ -5,11 +5,22 @@
 **Engine:** Godot **4.7.2-stable** (GDScript 2.0, strict static typing)
 
 ## Active Focus
-- **8-Feature Visual, UX, Tournament Cup & Online Upgrade Milestone Complete (`ALL_ASSETS_CHECKED=142 LOAD_ERRORS=0`, `110 PASSED / 0 FAILED`, `EXPORT_EXIT=0`):**
-  - Shipped **Full-Body Fighter Sprites** across all menus & victory screens, **Boss & Rival shader/particle visual variants**, **non-`time_scale` Hitstop & squash/stretch impact juice**, **In-Combat 3-Clash Breadcrumb Pill**, **Post-Match Key Clash Timeline**, **8-Fighter Tournament Cup Mode**, **Custom Fighter `CLASH1:` Base64 Share Codes**, and **Online Private Room Codes + 20s Turn Timer + Best-of-3 Rematch**.
-  - **Fresh Web Export Built:** `../Web Export/index.html` rebuilt cleanly (`EXPORT_EXIT=0`) with all 8 features included.
+- **Full 20-Feature Polish, Mode, VFX, UX & Web Release Milestone Complete (`ALL_ASSETS_CHECKED=146 LOAD_ERRORS=0`, `116 PASSED / 0 FAILED`, `EXPORT_EXIT=0`):**
+  - Shipped **Batch 1 (8 features):** Full-body sprites across menus & victory screens, Boss/Rival shader & particle variants, non-`time_scale` Hitstop & impact juice, In-Combat 3-Clash Breadcrumb Pill, Post-Match Key Clash Timeline, 8-Fighter Tournament Cup Mode, Custom Fighter `CLASH1:` Base64 Share Codes, and Online Private Room Codes + 20s Turn Timer + Best-of-3 Rematch.
+  - Shipped **Batch 2 (12 features):** Per-arena ambient atmosphere (Dojo petals, Ring spotlights + crowd flash, Street rain + neon), Low-HP Clutch vignette & Super Art Cut-In banner, directional Hit-Sparks / Parry Hex Burst / Guard Break Shatter / Wall Crush Shockwave VFX, Fighter Class Mastery ranks + 6 new Titles (`Iron Wall`, `Parry Savant`, `Lightning Fist`, `Grand Tactician`, `Cup Champion`, `Boss Slayer`), Endless **Boss Rush** mode (`MenuBossRush.tscn` + `BossRushStore.gd`), Custom Builder **Sparring Dummy** (`TEST IN ARENA`), Live **Deck Archetype & Curve Meter** (`DeckStatsBar.gd`), clickable **Clash Rule Breakdown** in Breadcrumb & Key Clashes, **Keyboard Hotkeys** (`1–8`, `Q/E`, `R/T`, `Space/Enter`), **Head-to-Head Rivalry Ledger** in `MenuProfile`, **Exportable `TAPE1:` Fight Tape Share Codes**, and **First-Launch Onboarding + Hub Audio Mute Toggle + Web dark canvas polish**.
+  - **Fresh Web Export Built:** `../Web Export/index.html` rebuilt cleanly (`EXPORT_EXIT=0`) with every feature included.
 
 ## Completed Recently (Chronological Highlights)
+- [x] **12-Feature VFX, Boss Rush, Coaching, Replay & Web Release Pass (Working Tree on `main`):**
+  - **Arena Atmosphere & Hit-Spark/Clash VFX (`BattleStageController.gd`):** Dojo sakura petals, Ring overhead spotlights + heavy-hit crowd flash, Street rain + neon rims; directional hit sparks, Parry golden hex burst, Guard Break shatter burst, and Wall Crush shockwave.
+  - **Low-HP Clutch Vignette & Super Cut-In (`BattleEffectsController.gd`, `BattleUI.gd`):** Pulsing crimson clutch vignette + danger audio at `≤2 HP`, and 0.42s diagonal `★ SUPER ART ★` cut-in banner with speed lines.
+  - **Fighter Mastery & Titles (`AchievementCatalog.gd`, `AchievementManager.gd`, `MenuProfile.gd`, `Multi.gd`):** Expanded to 24 achievements with per-class mastery ranks (`UNRANKED`→`GRANDMASTER`), 6 new titles, and equipped title badge in Online Lobby.
+  - **Endless Boss Rush Mode (`BossRushStore.gd`, `MenuBossRush.tscn`, `MenuBossRush.gd`, `CarouselHub.gd`, `GameOverScreen.gd`):** Escalating 12-Boss queue with `+2 HP` recovery + 3-pick Gear/Heal pitstop rewards and persistent best streak (`user://boss_rush.json`).
+  - **Builder Sparring Dummy & Deck Archetype Meter (`DeckStatsBar.gd`, `CustomFighterBuilder.gd`, `DeckEditScreen.gd`, `pausemenu.gd`):** 1-click `TEST IN ARENA` with instant draft restore + live Offence/Defence/Avg SP/Opener/GB/Parry archetype strip.
+  - **Interactive Clash Rule Breakdown & Combat Hotkeys (`MatchTelemetry.gd`, `BattleUI.gd`, `GameOverScreen.gd`, `BattleHandController.gd`):** Clickable rule explanations on Breadcrumb & Key Clashes + `1–8` / `Q` / `E` / `R` / `T` / `Space` combat hotkeys.
+  - **Rivalry Ledger & `TAPE1:` Replay Share Codes (`FightTapeStore.gd`, `FightTapeViewer.gd`, `MenuProfile.gd`):** Head-to-head W/L rivalry table + Base64 `TAPE1:` copy/paste replay sharing.
+  - **Web Release Polish (`CarouselHub.gd`, `export_presets.cfg`):** First-launch Dojo Basics vs Jump In prompt, top-bar `AUDIO: ON/OFF` mute toggle, and dark Web canvas styling.
+  - **Regression Tests:** Expanded `CombatRegressionSuite.gd` to **`116 PASSED / 0 FAILED`**.
 - [x] **8-Feature Visual, Tournament Cup & Online Upgrade Pass (Working Tree on `main`):**
   - **Full-Body Sprites in Menus & Victory Screens:** Added `Scripts/UI/FighterSpritePreview.gd` (live `AnimatedSprite2D` + idle/buff/ko poses + optional Boss aura + portrait fallback) and wired it into `MenuQuick`, `MenuArcade`, `Multi`, `VsScreen`, `GameOverScreen`, and `LeagueVictoryScreen`.
   - **Boss & Rival Visual Variants:** Added `Data/Shaders/fighter_aura.gdshader` (WebGL-safe rim glow + tint + animated pulse) and `FighterActor.resolve_variant_accent()` + `CPUParticles2D` aura wisps + Phase II surge for all 12 Boss modifiers and Rival matches.
@@ -44,9 +55,9 @@
   - Kept `.tres` filenames/UIDs intact and added `ACTION_NAME_TO_FILE` in `Scripts/ClassFactory.gd` so existing saves & custom fighters stay 100% compatible; synced `ID_TO_NAME_MAP`, Lv.6 presets, `TrialCatalog.gd`, `BalanceTelemetrySuite.gd`, and `CombatRegressionSuite.gd`.
 
 ## Known Issues & Blockers
-- **Console / Build Errors:** **None** (`ALL_ASSETS_CHECKED=142 LOAD_ERRORS=0`, `0` parse/runtime errors on Godot `4.7.2-stable`; `CombatRegressionSuite.tscn` passes **110 PASSED / 0 FAILED** including all 28 Dojo Trials; Web Export `EXPORT_EXIT=0`).
+- **Console / Build Errors:** **None** (`ALL_ASSETS_CHECKED=146 LOAD_ERRORS=0`, `0` parse/runtime errors on Godot `4.7.2-stable`; `CombatRegressionSuite.tscn` passes **116 PASSED / 0 FAILED** including all 28 Dojo Trials; Web Export `EXPORT_EXIT=0`).
   - *Minor headless-only Godot exit note:* Headless `--quit` occasionally logs `WARNING: 1 ObjectDB instance was leaked at exit` — harmless autoload teardown noise, not a gameplay bug.
-- **Uncommitted Work:** The 8-feature milestone is ready to commit and push to `origin/main`.
+- **Uncommitted Work:** The full 20-feature milestone is ready to commit and push to `origin/main`.
 
 ## Exact Next Steps (Resume on Other PC)
 1. **Commit & Sync Repo:** Commit the 8-feature milestone on `main` and `git push` (then `git pull origin main` on the other PC).
@@ -64,7 +75,7 @@
 ## Preserved Architectural Constraints
 - **Verification Commands (Godot 4.7.2-stable):**
   - Boot check: `Godot_v4.7.2-stable_win64.exe --headless --path . --quit`
-  - Regression suite (110 tests): `Godot_v4.7.2-stable_win64.exe --headless --path . Scenes/Tests/CombatRegressionSuite.tscn -- --quit-after-tests`
+  - Regression suite (116 tests): `Godot_v4.7.2-stable_win64.exe --headless --path . Scenes/Tests/CombatRegressionSuite.tscn -- --quit-after-tests`
   - Balance telemetry (1,200 matches): `Godot_v4.7.2-stable_win64.exe --headless --path . Scenes/Tests/BalanceTelemetrySuite.tscn -- --quit-after-tests`
 - Keep `MenuSettings.gd` Developer Tools accessible (collapsible side drawer, do not hide behind `OS.is_debug_build()`).
 - Keep Online Multiplayer (`Multi.gd`) preset-fighters only (no custom fighters).

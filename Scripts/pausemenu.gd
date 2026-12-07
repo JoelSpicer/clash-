@@ -163,6 +163,8 @@ func _on_main_menu_pressed() -> void:
 	if multiplayer.has_multiplayer_peer():
 		NetworkManager.cancel_connection()
 
+	var was_sparring: bool = RunManager.is_sparring_test
+	var saved_draft: Dictionary = RunManager.sparring_draft_data.duplicate(true) if was_sparring else {}
 	TutorialManager.clear_active_tutorial()
 	TrialManager.clear_active_trial()
 	RunManager.clear_active_run_state()
@@ -178,4 +180,8 @@ func _on_main_menu_pressed() -> void:
 	GameManager.p1_is_cpu = false
 	GameManager.p2_is_custom = false
 
-	SceneLoader.change_scene("res://Scenes/MainMenu.tscn")
+	if was_sparring:
+		RunManager.sparring_draft_data = saved_draft
+		SceneLoader.change_scene("res://Scenes/CustomFighterBuilder.tscn")
+	else:
+		SceneLoader.change_scene("res://Scenes/MainMenu.tscn")

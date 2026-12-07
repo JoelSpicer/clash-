@@ -112,7 +112,7 @@ static func record_match_winner(bracket: Dictionary, round_idx: int, match_idx: 
 
 	if round_idx + 1 < rounds.size():
 		var next_matches: Array = rounds[round_idx + 1] as Array
-		var target_m: int = int(match_idx / 2)
+		var target_m: int = floori(float(match_idx) / 2.0)
 		if target_m >= 0 and target_m < next_matches.size():
 			var next_md: Dictionary = next_matches[target_m] as Dictionary
 			if match_idx % 2 == 0:
@@ -121,6 +121,12 @@ static func record_match_winner(bracket: Dictionary, round_idx: int, match_idx: 
 				next_md["p2_idx"] = winner_idx
 	else:
 		bracket["champion_idx"] = winner_idx
+		var parts: Array = bracket.get("participants", []) as Array
+		if winner_idx >= 0 and winner_idx < parts.size():
+			var champ_slot: Dictionary = parts[winner_idx] as Dictionary
+			if bool(champ_slot.get("is_human", false)) and RunManager != null and RunManager.meta_data != null:
+				RunManager.meta_data.career_stats["cup_wins"] = int(RunManager.meta_data.career_stats.get("cup_wins", 0)) + 1
+				RunManager.check_achievements()
 	return bracket
 
 

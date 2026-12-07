@@ -72,6 +72,24 @@ func _build_ui() -> void:
 	_header_lbl.add_theme_color_override("font_color", Color.WHITE)
 	top_hb.add_child(_header_lbl)
 
+	var copy_btn: Button = Button.new()
+	copy_btn.text = "COPY TAPE CODE"
+	copy_btn.custom_minimum_size = Vector2(150, 36)
+	copy_btn.pressed.connect(func() -> void:
+		var code: String = FightTapeStore.encode_tape_code(_tape)
+		if code != "":
+			DisplayServer.clipboard_set(code)
+			AudioManager.play_sfx("ui_confirm")
+			copy_btn.text = "COPIED!"
+			var tw: Tween = create_tween()
+			tw.tween_interval(1.4)
+			tw.tween_callback(func() -> void:
+				if is_instance_valid(copy_btn):
+					copy_btn.text = "COPY TAPE CODE"
+			)
+	)
+	top_hb.add_child(copy_btn)
+
 	var close_btn: Button = Button.new()
 	close_btn.text = "CLOSE"
 	close_btn.custom_minimum_size = Vector2(100, 36)

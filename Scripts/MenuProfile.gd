@@ -162,10 +162,48 @@ func _build_ui() -> void:
 func _populate_fight_tapes(vbox: VBoxContainer) -> void:
 	for c: Node in vbox.get_children():
 		c.queue_free()
+
+	# Import TAPE1: share code bar
+	var imp_panel: PanelContainer = _make_panel(Color(0.08, 0.08, 0.11, 0.96), Color(0.35, 0.55, 0.78, 0.9))
+	imp_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vbox.add_child(imp_panel)
+	var imp_hb: HBoxContainer = HBoxContainer.new()
+	imp_hb.add_theme_constant_override("separation", 8)
+	imp_panel.add_child(imp_hb)
+
+	var imp_input: LineEdit = LineEdit.new()
+	imp_input.placeholder_text = "Paste a TAPE1:... replay code here to watch a friend's match"
+	imp_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	imp_hb.add_child(imp_input)
+
+	var imp_status: Label = Label.new()
+	imp_status.add_theme_font_size_override("font_size", 12)
+	imp_status.add_theme_color_override("font_color", Color(1.0, 0.5, 0.5))
+	imp_hb.add_child(imp_status)
+
+	var imp_btn: Button = Button.new()
+	imp_btn.text = "WATCH CODE"
+	imp_btn.custom_minimum_size = Vector2(124, 34)
+	imp_btn.pressed.connect(func() -> void:
+		var raw: String = imp_input.text.strip_edges()
+		if raw == "":
+			raw = DisplayServer.clipboard_get().strip_edges()
+			imp_input.text = raw
+		var dec: Dictionary = FightTapeStore.decode_tape_code(raw)
+		if bool(dec.get("ok", false)):
+			imp_status.text = ""
+			AudioManager.play_sfx("ui_confirm")
+			FightTapeViewer.open_in(self, dec["tape"] as Dictionary)
+		else:
+			AudioManager.play_sfx("error")
+			imp_status.text = str(dec.get("error", "Invalid code"))
+	)
+	imp_hb.add_child(imp_btn)
+
 	var tapes: Array[Dictionary] = FightTapeStore.load_tapes()
 	if tapes.is_empty():
 		var empty: Label = Label.new()
-		empty.text = "No Fight Tapes recorded yet. Finish a match to save its replay!"
+		empty.text = "No Fight Tapes recorded yet. Finish a match to save its replay, or paste a TAPE1: code above!"
 		empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		empty.add_theme_color_override("font_color", Color(0.7, 0.7, 0.7))
 		vbox.add_child(empty)
@@ -175,7 +213,7 @@ func _populate_fight_tapes(vbox: VBoxContainer) -> void:
 		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		vbox.add_child(row)
 		var hb: HBoxContainer = HBoxContainer.new()
-		hb.add_theme_constant_override("separation", 12)
+		hb.add_theme_constant_override("separation", 10)
 		row.add_child(hb)
 
 		var p1n: String = str(tape.get("p1_name", "P1"))
@@ -187,12 +225,25 @@ func _populate_fight_tapes(vbox: VBoxContainer) -> void:
 		var info: Label = Label.new()
 		info.text = "%s vs %s  ·  %s  ·  %d Clashes  ·  Winner: %s" % [p1n, p2n, str(tape.get("env", "Dojo")), c_count, win_str]
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		info.add_theme_font_size_override("font_size", 15)
+		info.add_theme_font_size_override("font_size", 14)
 		hb.add_child(info)
+
+		var copy_btn: Button = Button.new()
+		copy_btn.text = "COPY CODE"
+		copy_btn.custom_minimum_size = Vector2(110, 34)
+		var tape_for_copy: Dictionary = tape.duplicate(true)
+		copy_btn.pressed.connect(func() -> void:
+			var code: String = FightTapeStore.encode_tape_code(tape_for_copy)
+			if code != "":
+				DisplayServer.clipboard_set(code)
+				AudioManager.play_sfx("ui_confirm")
+				copy_btn.text = "COPIED!"
+		)
+		hb.add_child(copy_btn)
 
 		var watch_btn: Button = Button.new()
 		watch_btn.text = "WATCH TAPE"
-		watch_btn.custom_minimum_size = Vector2(130, 34)
+		watch_btn.custom_minimum_size = Vector2(124, 34)
 		var tape_copy: Dictionary = tape.duplicate(true)
 		watch_btn.pressed.connect(func() -> void:
 			AudioManager.play_sfx("ui_click")
@@ -280,6 +331,13 @@ func _populate_stats(meta: GlobalSaveData) -> void:
 		{ "k": "RIVALS / 2-TRAIT BOSSES", "v": "%d  /  %d" % [int(cs.get("rival_wins", 0)), int(cs.get("double_boss_wins", 0))], "c": Color.WHITE },
 		{ "k": "IRON GAUNTLET BEST", "v": "%d Streak (%d Wins)" % [int(GauntletStore.load_store().get("best_streak", 0)), int(GauntletStore.load_store().get("total_bouts_won", 0))], "c": Color.WHITE },
 		{ "k": "DAILY CHALLENGE STREAK", "v": "%d Current (%d Best)" % [int(DailyChallengeStore.load_store().get("daily_streak", 0)), int(DailyChallengeStore.load_store().get("best_daily_streak", 0))], "c": Color.WHITE },
+		{ "k": "BOSS RUSH / CUP TROPHIES", "v": "%d Bosses Best  ·  %d Cups" % [int(BossRushStore.load_store().get("best_streak", 0)), int(cs.get("cup_wins", 0))], "c": Color(1.0, 0.86, 0.35) },
+		{ "k": "CLASS MASTERY RANKS", "v": "H:%s (%d) · P:%s (%d)\nQ:%s (%d) · T:%s (%d)" % [
+			AchievementCatalogScript.get_class_mastery_rank(int(wbc.get("Heavy", 0))), int(wbc.get("Heavy", 0)),
+			AchievementCatalogScript.get_class_mastery_rank(int(wbc.get("Patient", 0))), int(wbc.get("Patient", 0)),
+			AchievementCatalogScript.get_class_mastery_rank(int(wbc.get("Quick", 0))), int(wbc.get("Quick", 0)),
+			AchievementCatalogScript.get_class_mastery_rank(int(wbc.get("Technical", 0))), int(wbc.get("Technical", 0)),
+		], "c": Color(0.62, 0.90, 1.0) },
 	]
 
 	for tile: Dictionary in tiles:
@@ -308,6 +366,35 @@ func _populate_stats(meta: GlobalSaveData) -> void:
 func _populate_history(meta: GlobalSaveData) -> void:
 	for c: Node in _history_vbox.get_children():
 		c.queue_free()
+
+	var rivalries: Array[Dictionary] = MatchTelemetryScript.build_rivalry_ledger(meta.match_history)
+	if not rivalries.is_empty():
+		var riv_panel: PanelContainer = _make_panel(Color(0.08, 0.08, 0.11, 0.96), Color(1.0, 0.78, 0.30, 0.85))
+		riv_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_history_vbox.add_child(riv_panel)
+		var rvb: VBoxContainer = VBoxContainer.new()
+		rvb.add_theme_constant_override("separation", 4)
+		riv_panel.add_child(rvb)
+
+		var rhdr: Label = Label.new()
+		rhdr.text = "HEAD-TO-HEAD RIVALRY LEDGER (TOP OPPONENTS)"
+		rhdr.add_theme_font_size_override("font_size", 13)
+		rhdr.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
+		rvb.add_child(rhdr)
+
+		var rchips: Array[String] = []
+		for i: int in range(mini(6, rivalries.size())):
+			var r: Dictionary = rivalries[i]
+			rchips.append("[b]%s[/b]: %dW-%dL (%.0f%%)" % [
+				str(r["opponent"]), int(r["wins"]), int(r["losses"]), float(r["win_rate"])
+			])
+		var rlbl: RichTextLabel = RichTextLabel.new()
+		rlbl.bbcode_enabled = true
+		rlbl.fit_content = true
+		rlbl.scroll_active = false
+		rlbl.add_theme_font_size_override("normal_font_size", 13)
+		rlbl.text = "   ·   ".join(rchips)
+		rvb.add_child(rlbl)
 
 	if meta.match_history.is_empty():
 		var empty: Label = Label.new()

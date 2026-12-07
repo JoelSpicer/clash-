@@ -215,7 +215,86 @@ static func get_all() -> Array[Dictionary]:
 			"stat_key": "",
 			"target": 1,
 		},
+		# --- CLASS MASTERY & SPECIAL MODES ---
+		{
+			"id": "heavy_master",
+			"name": "Juggernaut Mastery",
+			"description": "Win 5 matches playing as the Heavy class.",
+			"category": CATEGORY_COMBAT,
+			"token_reward": 10,
+			"title_reward": "Iron Wall",
+			"type": "class_wins",
+			"stat_key": "Heavy",
+			"target": 5,
+		},
+		{
+			"id": "patient_master",
+			"name": "Counter Mastery",
+			"description": "Win 5 matches playing as the Patient class.",
+			"category": CATEGORY_COMBAT,
+			"token_reward": 10,
+			"title_reward": "Parry Savant",
+			"type": "class_wins",
+			"stat_key": "Patient",
+			"target": 5,
+		},
+		{
+			"id": "quick_master",
+			"name": "Blitz Mastery",
+			"description": "Win 5 matches playing as the Quick class.",
+			"category": CATEGORY_COMBAT,
+			"token_reward": 10,
+			"title_reward": "Lightning Fist",
+			"type": "class_wins",
+			"stat_key": "Quick",
+			"target": 5,
+		},
+		{
+			"id": "technical_master",
+			"name": "Tactician Mastery",
+			"description": "Win 5 matches playing as the Technical class.",
+			"category": CATEGORY_COMBAT,
+			"token_reward": 10,
+			"title_reward": "Grand Tactician",
+			"type": "class_wins",
+			"stat_key": "Technical",
+			"target": 5,
+		},
+		{
+			"id": "cup_champion",
+			"name": "Tournament Cup Champion",
+			"description": "Win an 8-Fighter Tournament Cup.",
+			"category": CATEGORY_CHALLENGES,
+			"token_reward": 20,
+			"title_reward": "Cup Champion",
+			"type": "career_stat",
+			"stat_key": "cup_wins",
+			"target": 1,
+		},
+		{
+			"id": "boss_slayer",
+			"name": "Boss Slayer",
+			"description": "Defeat 5 consecutive bosses in Boss Rush.",
+			"category": CATEGORY_CHALLENGES,
+			"token_reward": 25,
+			"title_reward": "Boss Slayer",
+			"type": "career_stat",
+			"stat_key": "boss_rush_best_streak",
+			"target": 5,
+		},
 	]
+
+
+static func get_class_mastery_rank(wins: int) -> String:
+	if wins >= 25:
+		return "GRANDMASTER"
+	if wins >= 12:
+		return "MASTER"
+	if wins >= 5:
+		return "ADEPT"
+	if wins >= 1:
+		return "INITIATE"
+	return "UNRANKED"
 
 
 static func get_by_id(ach_id: String) -> Dictionary:

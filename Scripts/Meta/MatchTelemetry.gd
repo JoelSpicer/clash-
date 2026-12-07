@@ -280,8 +280,73 @@ static func format_timeline_bbcode(stats: Dictionary) -> String:
 		var state_str: String = " [color=#777777](HP %d-%d · Mom %d)[/color]" % [
 			int(entry.get("p1_hp", 0)), int(entry.get("p2_hp", 0)), int(entry.get("momentum", 0))
 		]
-		lines.append("%s  %s vs %s%s%s%s" % [prefix, p1c, p2c, dmg_str, ev_str, state_str])
+		lines.append("[url=%d]%s  %s vs %s%s%s%s[/url]" % [i, prefix, p1c, p2c, dmg_str, ev_str, state_str])
 	return "\n".join(lines)
+
+
+static func explain_clash_rule(entry: Dictionary) -> String:
+	var p1c: String = str(entry.get("p1_card", "?"))
+	var p2c: String = str(entry.get("p2_card", "?"))
+	var d1: int = int(entry.get("p1_dmg_taken", 0))
+	var d2: int = int(entry.get("p2_dmg_taken", 0))
+	var mom: int = int(entry.get("momentum", 0))
+	var evs: Array = entry.get("events", []) as Array
+	var ev_joined: String = " ".join(evs).to_upper()
+
+	var rule_line: String = ""
+	if ev_joined.find("GUARD BREAK") != -1:
+		rule_line = "Rule — Guard Break: Attacks with Guard Break shatter Block and deal full damage through defence."
+	elif ev_joined.find("PARRIED") != -1:
+		rule_line = "Rule — Parry: Parry stops Heavy/Momentum strikes (when Momentum < Fall Back) and steals Advantage."
+	elif ev_joined.find("WALL CRUSH") != -1:
+		rule_line = "Rule — Wall Crush: A defender pinned on their Wall takes bonus Wall Crush damage from forced pushback."
+	elif ev_joined.find("DODGED") != -1:
+		rule_line = "Rule — Dodge: Dodge cleanly evades incoming attacks whenever Dodge Value ≥ Attack SP Cost."
+	elif ev_joined.find("SUPER") != -1:
+		rule_line = "Rule — Super Art: Unlocked at Wall Advantage for high-impact swing damage."
+	elif d2 > 0 and d1 == 0:
+		rule_line = "Rule — Priority / Advantage: %s beat %s cleanly and dealt %d dmg (End Mom: %d)." % [p1c, p2c, d2, mom]
+	elif d1 > 0 and d2 == 0:
+		rule_line = "Rule — Priority / Advantage: %s beat %s cleanly and dealt %d dmg (End Mom: %d)." % [p2c, p1c, d1, mom]
+	elif d1 > 0 and d2 > 0:
+		rule_line = "Rule — Simultaneous Trade: Both fighters paid costs and exchanged hits (P1 -%d HP, P2 -%d HP)." % [d1, d2]
+	else:
+		rule_line = "Rule — Neutral / Stall: Neither fighter took HP damage — watch SP costs, Opening, and Momentum (%d)." % mom
+	return "[b]Clash #%d: %s vs %s[/b]\n[color=#cfe8ff]%s[/color]" % [int(entry.get("clash", 1)), p1c, p2c, rule_line]
+
+
+static func build_rivalry_ledger(history: Array) -> Array[Dictionary]:
+	var by_opp: Dictionary = {}
+	for item_v: Variant in history:
+		if not (item_v is Dictionary):
+			continue
+		var item: Dictionary = item_v as Dictionary
+		var opp: String = str(item.get("opponent", "Unknown")).strip_edges()
+		if opp == "":
+			opp = "Unknown"
+		if not by_opp.has(opp):
+			by_opp[opp] = { "opponent": opp, "wins": 0, "losses": 0, "total": 0 }
+		var rec: Dictionary = by_opp[opp] as Dictionary
+		rec["total"] = int(rec["total"]) + 1
+		if bool(item.get("won", false)):
+			rec["wins"] = int(rec["wins"]) + 1
+		else:
+			rec["losses"] = int(rec["losses"]) + 1
+
+	var out: Array[Dictionary] = []
+	for k: Variant in by_opp.keys():
+		var r: Dictionary = by_opp[k] as Dictionary
+		var tot: int = maxi(1, int(r["total"]))
+		r["win_rate"] = 100.0 * float(int(r["wins"])) / float(tot)
+		out.append(r)
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ta: int = int(a["total"])
+		var tb: int = int(b["total"])
+		if ta != tb:
+			return ta > tb
+		return int(a["wins"]) > int(b["wins"])
+	)
+	return out
 
 
 func _on_game_over(winner_id: int) -> void:

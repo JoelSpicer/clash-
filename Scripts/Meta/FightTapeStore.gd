@@ -3,6 +3,7 @@ extends RefCounted
 
 const SAVE_PATH: String = "user://fight_tapes.json"
 const MAX_TAPES: int = 5
+const TAPE_PREFIX: String = "TAPE1:"
 
 
 static func begin_tape(
@@ -117,3 +118,63 @@ static func load_tapes(path: String = SAVE_PATH) -> Array[Dictionary]:
 static func get_latest_tape(path: String = SAVE_PATH) -> Dictionary:
 	var tapes: Array[Dictionary] = load_tapes(path)
 	return tapes[0] if not tapes.is_empty() else {}
+
+
+static func encode_tape_code(tape: Dictionary) -> String:
+	if tape.is_empty():
+		return ""
+	var compact: Dictionary = {
+		"v": 1,
+		"env": str(tape.get("env", "Dojo")),
+		"total_mom": int(tape.get("total_mom", 6)),
+		"p1_name": str(tape.get("p1_name", "P1")),
+		"p1_class": str(tape.get("p1_class", "Heavy")),
+		"p1_max_hp": int(tape.get("p1_max_hp", 6)),
+		"p1_max_sp": int(tape.get("p1_max_sp", 4)),
+		"p2_name": str(tape.get("p2_name", "P2")),
+		"p2_class": str(tape.get("p2_class", "Heavy")),
+		"p2_max_hp": int(tape.get("p2_max_hp", 6)),
+		"p2_max_sp": int(tape.get("p2_max_sp", 4)),
+		"winner_id": int(tape.get("winner_id", 0)),
+		"turning_point_clash": int(tape.get("turning_point_clash", 0)),
+		"clashes": tape.get("clashes", []),
+	}
+	var raw_bytes: PackedByteArray = JSON.stringify(compact).to_utf8_buffer()
+	return TAPE_PREFIX + Marshalls.raw_to_base64(raw_bytes)
+
+
+static func decode_tape_code(raw_code: String) -> Dictionary:
+	var trimmed: String = raw_code.strip_edges()
+	if not trimmed.begins_with(TAPE_PREFIX):
+		return { "ok": false, "error": "Code must start with %s" % TAPE_PREFIX }
+	var b64: String = trimmed.substr(TAPE_PREFIX.length())
+	if b64.is_empty():
+		return { "ok": false, "error": "Empty replay payload." }
+	var bytes: PackedByteArray = Marshalls.base64_to_raw(b64)
+	if bytes.is_empty():
+		return { "ok": false, "error": "Invalid Base64 replay code." }
+	var parsed: Variant = JSON.parse_string(bytes.get_string_from_utf8())
+	if not (parsed is Dictionary):
+		return { "ok": false, "error": "Malformed replay JSON." }
+	var d: Dictionary = parsed as Dictionary
+	if not d.has("p1_name") or not d.has("p2_name") or not (d.get("clashes") is Array):
+		return { "ok": false, "error": "Replay is missing required match fields." }
+	var tape: Dictionary = {
+		"timestamp": "Imported",
+		"env": str(d.get("env", "Dojo")),
+		"total_mom": maxi(2, int(d.get("total_mom", 6))),
+		"p1_name": str(d.get("p1_name", "P1")),
+		"p1_class": str(d.get("p1_class", "Heavy")),
+		"p1_max_hp": maxi(1, int(d.get("p1_max_hp", 6))),
+		"p1_max_sp": maxi(1, int(d.get("p1_max_sp", 4))),
+		"p2_name": str(d.get("p2_name", "P2")),
+		"p2_class": str(d.get("p2_class", "Heavy")),
+		"p2_max_hp": maxi(1, int(d.get("p2_max_hp", 6))),
+		"p2_max_sp": maxi(1, int(d.get("p2_max_sp", 4))),
+		"winner_id": int(d.get("winner_id", 0)),
+		"turning_point_clash": int(d.get("turning_point_clash", 0)),
+		"clashes": (d.get("clashes", []) as Array).duplicate(true),
+	}
+	if int(tape["turning_point_clash"]) <= 0:
+		tape["turning_point_clash"] = compute_turning_point(tape)
+	return { "ok": true, "tape": tape }

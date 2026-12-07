@@ -203,7 +203,7 @@ func register_player_character(preset_path: String) -> void:
 		_loading_timeout.timeout.connect(_on_handshake_timeout)
 
 
-static func sanitize_room_code(raw: String) -> String:
+func sanitize_room_code(raw: String) -> String:
 	var cleaned: String = ""
 	var up: String = raw.strip_edges().to_upper()
 	for i: int in range(up.length()):
@@ -215,7 +215,7 @@ static func sanitize_room_code(raw: String) -> String:
 	return cleaned
 
 
-static func generate_room_code() -> String:
+func generate_room_code() -> String:
 	const ALPHABET: String = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 	var out: String = ""
 	for _i: int in range(4):

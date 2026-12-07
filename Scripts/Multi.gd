@@ -133,6 +133,15 @@ func _build_modern_lobby_layout() -> void:
 	left_hdr.add_theme_color_override("font_color", Color(0.70, 0.70, 0.70))
 	left_vb.add_child(left_hdr)
 
+	var active_title: String = RunManager.get_active_title() if RunManager != null else ""
+	if active_title != "":
+		var title_badge: Label = Label.new()
+		title_badge.text = "« %s »" % active_title.to_upper()
+		title_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		title_badge.add_theme_font_size_override("font_size", 13)
+		title_badge.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
+		left_vb.add_child(title_badge)
+
 	_preview_sprite = FighterSpritePreviewScript.new()
 	_preview_sprite.custom_minimum_size = Vector2(190, 200)
 	_preview_sprite.size_flags_horizontal = Control.SIZE_SHRINK_CENTER

@@ -33,6 +33,29 @@ var _outcome_detail: Label = null
 var _outcome_tween: Tween = null
 var _speed_lines_node: Control = null
 var _speed_lines_tween: Tween = null
+var _clutch_vignette: Control = null
+var _clutch_active: bool = false
+var _clutch_phase: float = 0.0
+var _super_banner: PanelContainer = null
+var _super_tween: Tween = null
+
+
+class _ClutchVignetteOverlay extends Control:
+	var intensity: float = 0.0
+
+	func _draw() -> void:
+		if intensity <= 0.005:
+			return
+		var sz: Vector2 = size
+		var bands: int = 5
+		for i: int in range(bands):
+			var thickness: float = 10.0 + float(i) * 14.0
+			var a: float = intensity * (1.0 - float(i) / float(bands)) * 0.28
+			var col: Color = Color(0.95, 0.08, 0.12, a)
+			draw_rect(Rect2(0.0, 0.0, sz.x, thickness), col, true)
+			draw_rect(Rect2(0.0, sz.y - thickness, sz.x, thickness), col, true)
+			draw_rect(Rect2(0.0, 0.0, thickness, sz.y), col, true)
+			draw_rect(Rect2(sz.x - thickness, 0.0, thickness, sz.y), col, true)
 
 
 class _SpeedLinesOverlay extends Control:
@@ -95,6 +118,97 @@ func setup(
 
 	_create_outcome_banner()
 	_create_speed_lines()
+	_create_clutch_vignette()
+
+
+func _create_clutch_vignette() -> void:
+	if host_layer == null or DisplayServer.get_name() == "headless":
+		return
+	var cv: _ClutchVignetteOverlay = _ClutchVignetteOverlay.new()
+	cv.name = "ClutchVignetteOverlay"
+	cv.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cv.z_index = 42
+	cv.visible = false
+	host_layer.add_child(cv)
+	_clutch_vignette = cv
+
+
+func update_clutch_state(p1_hp: int, p2_hp: int) -> void:
+	var low_hp: bool = (p1_hp > 0 and p1_hp <= 2) or (p2_hp > 0 and p2_hp <= 2)
+	_clutch_active = low_hp
+	if _clutch_vignette != null and is_instance_valid(_clutch_vignette):
+		_clutch_vignette.visible = low_hp
+		if not low_hp:
+			(_clutch_vignette as _ClutchVignetteOverlay).intensity = 0.0
+			_clutch_vignette.queue_redraw()
+	if AudioManager != null and AudioManager.has_method("set_danger_mode"):
+		AudioManager.set_danger_mode(low_hp)
+
+
+func play_super_cut_in(player_id: int, fighter_name: String, super_name: String, accent_color: Color) -> void:
+	if host_layer == null or DisplayServer.get_name() == "headless":
+		return
+	if _super_banner != null and is_instance_valid(_super_banner):
+		_super_banner.queue_free()
+	if _super_tween != null and _super_tween.is_valid():
+		_super_tween.kill()
+
+	var vp: Vector2 = host_layer.get_viewport().get_visible_rect().size
+	var panel: PanelContainer = PanelContainer.new()
+	panel.name = "SuperCutInBanner"
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.z_index = 75
+	panel.position = Vector2(-vp.x if player_id == 1 else vp.x, vp.y * 0.36)
+	panel.size = Vector2(vp.x, 86.0)
+
+	var st: StyleBoxFlat = StyleBoxFlat.new()
+	st.bg_color = Color(0.04, 0.04, 0.06, 0.92)
+	st.border_color = accent_color
+	st.border_width_top = 4
+	st.border_width_bottom = 4
+	st.content_margin_left = 28
+	st.content_margin_right = 28
+	st.content_margin_top = 8
+	st.content_margin_bottom = 8
+	panel.add_theme_stylebox_override("panel", st)
+	host_layer.add_child(panel)
+	_super_banner = panel
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(vb)
+
+	var tag: Label = Label.new()
+	tag.text = "★ SUPER ART — %s ★" % fighter_name.to_upper()
+	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tag.add_theme_font_size_override("font_size", 14)
+	tag.add_theme_color_override("font_color", accent_color)
+	vb.add_child(tag)
+
+	var title: Label = Label.new()
+	title.text = super_name.to_upper()
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 32)
+	title.add_theme_color_override("font_color", Color.WHITE)
+	title.add_theme_color_override("font_outline_color", Color.BLACK)
+	title.add_theme_constant_override("outline_size", 6)
+	vb.add_child(title)
+
+	play_speed_lines(0.55, 0.55)
+	apply_camera_impact(0.06, 10.0)
+
+	var spd: float = SettingsManager.get_combat_speed() if SettingsManager != null else 1.0
+	var tw: Tween = create_tween()
+	_super_tween = tw
+	tw.tween_property(panel, "position:x", 0.0, 0.14 / maxf(1.0, spd)).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.32 / maxf(1.0, spd))
+	tw.tween_property(panel, "position:x", vp.x if player_id == 1 else -vp.x, 0.16 / maxf(1.0, spd)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func() -> void:
+		if is_instance_valid(panel):
+			panel.queue_free()
+	)
 
 
 func _create_speed_lines() -> void:
@@ -230,6 +344,11 @@ func hide_clash_outcome_banner() -> void:
 
 func _process(delta: float) -> void:
 	var is_frozen: bool = (finisher_triggered and get_tree().paused)
+
+	if _clutch_active and _clutch_vignette != null and is_instance_valid(_clutch_vignette):
+		_clutch_phase += delta * 4.2
+		(_clutch_vignette as _ClutchVignetteOverlay).intensity = 0.52 + 0.48 * sin(_clutch_phase)
+		_clutch_vignette.queue_redraw()
 
 	if not is_frozen:
 		if shake_strength > 0.0:

@@ -103,7 +103,10 @@ var _spectator_bar: PanelContainer = null
 var _spectator_speed_btn: Button = null
 var _breadcrumb_panel: PanelContainer = null
 var _breadcrumb_label: RichTextLabel = null
+var _breadcrumb_explain_panel: PanelContainer = null
+var _breadcrumb_explain_label: RichTextLabel = null
 var _recent_clashes: Array[String] = []
+var _recent_clash_entries: Array[Dictionary] = []
 var _clash_counter: int = 0
 var _online_timer_panel: PanelContainer = null
 var _online_timer_bar: ProgressBar = null
@@ -242,6 +245,11 @@ func apply_camera_impact(zoom_amount: float, shake_amount: float) -> void:
 
 
 func play_clash_animation(p1_card: ActionData, p2_card: ActionData) -> void:
+	if _effects_ctrl:
+		if p1_card != null and p1_card.is_super and GameManager.p1_data != null:
+			_effects_ctrl.call("play_super_cut_in", 1, GameManager.p1_data.character_name, p1_card.display_name, Color(0.25, 0.85, 1.0))
+		elif p2_card != null and p2_card.is_super and GameManager.p2_data != null:
+			_effects_ctrl.call("play_super_cut_in", 2, GameManager.p2_data.character_name, p2_card.display_name, Color(1.0, 0.32, 0.25))
 	if _stage_ctrl:
 		_stage_ctrl.call("play_clash_choreography", p1_card, p2_card)
 	if _effects_ctrl:
@@ -391,7 +399,7 @@ func _update_constraint_strip(
 	max_cost: int,
 	can_use_super: bool,
 	opportunity_val: int,
-	is_feint_mode: bool
+	_is_feint_mode: bool
 ) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
@@ -711,6 +719,7 @@ func _check_opener_scout(player_id: int) -> void:
 func initialize_hud(p1_data: CharacterData, p2_data: CharacterData) -> void:
 	_boss_phase2_triggered = false
 	_recent_clashes.clear()
+	_recent_clash_entries.clear()
 	_clash_counter = 0
 	if _breadcrumb_panel == null:
 		_build_breadcrumb_pill()
@@ -733,6 +742,7 @@ func initialize_hud(p1_data: CharacterData, p2_data: CharacterData) -> void:
 	p1_hud.call("configure_visuals", false)
 	p2_hud.call("configure_visuals", true)
 	if _stage_ctrl:
+		_stage_ctrl.call("setup_arena_atmosphere", GameManager.current_environment_name)
 		_stage_ctrl.call("initialize_fighters", p1_data, p2_data)
 	update_momentum(GameManager.state.momentum)
 	if _tooltip_ctrl:
@@ -754,7 +764,7 @@ func _build_breadcrumb_pill() -> void:
 	_breadcrumb_panel.offset_right = 350.0
 	_breadcrumb_panel.offset_top = 86.0
 	_breadcrumb_panel.offset_bottom = 112.0
-	_breadcrumb_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_breadcrumb_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	_breadcrumb_panel.visible = false
 
 	var st: StyleBoxFlat = StyleBoxFlat.new()
@@ -773,26 +783,89 @@ func _build_breadcrumb_pill() -> void:
 	_breadcrumb_label.bbcode_enabled = true
 	_breadcrumb_label.fit_content = true
 	_breadcrumb_label.scroll_active = false
-	_breadcrumb_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_breadcrumb_label.meta_underlined = false
 	_breadcrumb_label.add_theme_font_size_override("normal_font_size", 11)
+	_breadcrumb_label.meta_clicked.connect(_on_breadcrumb_meta_clicked)
 	_breadcrumb_panel.add_child(_breadcrumb_label)
 
+	_breadcrumb_explain_panel = PanelContainer.new()
+	_breadcrumb_explain_panel.name = "ClashRuleExplainPanel"
+	_breadcrumb_explain_panel.anchor_left = 0.5
+	_breadcrumb_explain_panel.anchor_right = 0.5
+	_breadcrumb_explain_panel.anchor_top = 0.0
+	_breadcrumb_explain_panel.anchor_bottom = 0.0
+	_breadcrumb_explain_panel.offset_left = -310.0
+	_breadcrumb_explain_panel.offset_right = 310.0
+	_breadcrumb_explain_panel.offset_top = 116.0
+	_breadcrumb_explain_panel.offset_bottom = 172.0
+	_breadcrumb_explain_panel.visible = false
+	_breadcrumb_explain_panel.z_index = 65
+	var est: StyleBoxFlat = StyleBoxFlat.new()
+	est.bg_color = Color(0.05, 0.06, 0.09, 0.96)
+	est.border_color = Color(0.45, 0.78, 1.0, 0.95)
+	est.set_border_width_all(2)
+	est.set_corner_radius_all(6)
+	est.content_margin_left = 12
+	est.content_margin_right = 12
+	est.content_margin_top = 6
+	est.content_margin_bottom = 6
+	_breadcrumb_explain_panel.add_theme_stylebox_override("panel", est)
+	add_child(_breadcrumb_explain_panel)
 
-func _on_breadcrumb_clash_resolved(winner_id: int, p1_card: ActionData, p2_card: ActionData, _results: Dictionary) -> void:
+	_breadcrumb_explain_label = RichTextLabel.new()
+	_breadcrumb_explain_label.bbcode_enabled = true
+	_breadcrumb_explain_label.fit_content = true
+	_breadcrumb_explain_label.scroll_active = false
+	_breadcrumb_explain_label.add_theme_font_size_override("normal_font_size", 12)
+	_breadcrumb_explain_panel.add_child(_breadcrumb_explain_label)
+	_breadcrumb_explain_panel.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed:
+			_breadcrumb_explain_panel.visible = false
+	)
+
+
+func _on_breadcrumb_meta_clicked(meta: Variant) -> void:
+	var idx: int = int(str(meta))
+	if idx < 0 or idx >= _recent_clash_entries.size() or _breadcrumb_explain_panel == null:
+		return
+	var entry: Dictionary = _recent_clash_entries[idx]
+	_breadcrumb_explain_label.text = MatchTelemetry.explain_clash_rule(entry) + "  [color=#777777](click to dismiss)[/color]"
+	_breadcrumb_explain_panel.visible = true
+
+
+func _on_breadcrumb_clash_resolved(winner_id: int, p1_card: ActionData, p2_card: ActionData, results: Dictionary) -> void:
 	if _breadcrumb_panel == null or _breadcrumb_label == null:
 		return
+	if _breadcrumb_explain_panel != null:
+		_breadcrumb_explain_panel.visible = false
 	_clash_counter += 1
 	var p1_name: String = p1_card.display_name if p1_card != null else "?"
 	var p2_name: String = p2_card.display_name if p2_card != null else "?"
 	var c1: String = "#7fd8ff" if winner_id == 1 else "#99aabb"
 	var c2: String = "#ff8888" if winner_id == 2 else "#bb9999"
-	var chip: String = "[color=#777777]#%d[/color] [color=%s]%s[/color] [color=#666666]vs[/color] [color=%s]%s[/color]" % [
-		_clash_counter, c1, p1_name, c2, p2_name
-	]
-	_recent_clashes.append(chip)
-	while _recent_clashes.size() > 3:
-		_recent_clashes.pop_front()
-	_breadcrumb_label.text = "[center]" + "   [color=#555555]›[/color]   ".join(_recent_clashes) + "[/center]"
+	var entry: Dictionary = {
+		"clash": _clash_counter,
+		"p1_card": p1_name,
+		"p2_card": p2_name,
+		"p1_dmg_taken": int(results.get("p1_dmg", 0)),
+		"p2_dmg_taken": int(results.get("p2_dmg", 0)),
+		"momentum": GameManager.state.momentum,
+		"events": results.get("events", []) if results.has("events") else [],
+	}
+	_recent_clash_entries.append(entry)
+	while _recent_clash_entries.size() > 3:
+		_recent_clash_entries.pop_front()
+
+	_recent_clashes.clear()
+	for i: int in range(_recent_clash_entries.size()):
+		var e: Dictionary = _recent_clash_entries[i]
+		var n1: String = str(e["p1_card"])
+		var n2: String = str(e["p2_card"])
+		var chip: String = "[url=%d][color=#777777]#%d[/color] [color=%s]%s[/color] [color=#666666]vs[/color] [color=%s]%s[/color][/url]" % [
+			i, int(e["clash"]), c1, n1, c2, n2
+		]
+		_recent_clashes.append(chip)
+	_breadcrumb_label.text = "[center]" + "   [color=#555555]›[/color]   ".join(_recent_clashes) + "  [color=#666666](?)[/color][/center]"
 	_breadcrumb_panel.visible = true
 
 
@@ -883,6 +956,8 @@ func update_all_visuals(p1: CharacterData, p2: CharacterData, momentum: int) -> 
 	p1_hud.call("update_stats", p1, GameManager.state.p1_opportunity_stat, GameManager.state.p1_opening_stat, p1.patient_buff_active)
 	p2_hud.call("update_stats", p2, GameManager.state.p2_opportunity_stat, GameManager.state.p2_opening_stat, p2.patient_buff_active)
 	update_momentum(momentum)
+	if _effects_ctrl != null and p1 != null and p2 != null:
+		_effects_ctrl.call("update_clutch_state", p1.current_hp, p2.current_hp)
 
 
 func update_momentum(val: int) -> void:

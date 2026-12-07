@@ -6,11 +6,43 @@ const FighterActorScript = preload("res://Scripts/Battle/FighterActor.gd")
 var host_layer: CanvasLayer = null
 var p1_actor: FighterActor = null
 var p2_actor: FighterActor = null
+var _arena_fx_root: Node2D = null
+var _vfx_root: Node2D = null
+var _ring_flash_rect: ColorRect = null
+var _active_arena: String = "Ring"
+
+
+class _GeometricBurstVFX extends Node2D:
+	var sides: int = 6
+	var burst_color: Color = Color(1.0, 0.85, 0.25, 1.0)
+	var max_radius: float = 110.0
+	var line_width: float = 5.0
+	var progress: float = 0.0
+
+	func _draw() -> void:
+		var r: float = lerpf(16.0, max_radius, progress)
+		var alpha: float = clampf(1.0 - progress, 0.0, 1.0)
+		var col: Color = Color(burst_color.r, burst_color.g, burst_color.b, alpha)
+		var pts: PackedVector2Array = PackedVector2Array()
+		for i: int in range(sides + 1):
+			var ang: float = (TAU * float(i) / float(sides)) - PI * 0.5 + progress * 0.45
+			pts.append(Vector2(cos(ang), sin(ang)) * r)
+		draw_polyline(pts, col, maxf(1.0, line_width * (1.0 - progress * 0.5)), true)
+		var inner_pts: PackedVector2Array = PackedVector2Array()
+		for i: int in range(sides + 1):
+			var ang2: float = (TAU * float(i) / float(sides)) - PI * 0.5 - progress * 0.25
+			inner_pts.append(Vector2(cos(ang2), sin(ang2)) * (r * 0.62))
+		draw_polyline(inner_pts, Color(1.0, 1.0, 1.0, alpha * 0.7), maxf(1.0, line_width * 0.5), true)
 
 
 func setup(p_host_layer: CanvasLayer) -> void:
 	host_layer = p_host_layer
 	z_index = -50
+
+	_arena_fx_root = Node2D.new()
+	_arena_fx_root.name = "ArenaAtmosphereRoot"
+	_arena_fx_root.z_index = -10
+	add_child(_arena_fx_root)
 
 	p1_actor = FighterActorScript.new()
 	p1_actor.name = "P1_FighterActor"
@@ -19,6 +51,13 @@ func setup(p_host_layer: CanvasLayer) -> void:
 	p2_actor = FighterActorScript.new()
 	p2_actor.name = "P2_FighterActor"
 	add_child(p2_actor)
+
+	_vfx_root = Node2D.new()
+	_vfx_root.name = "ClashVFXRoot"
+	_vfx_root.z_index = 25
+	add_child(_vfx_root)
+
+	setup_arena_atmosphere(GameManager.current_environment_name if GameManager != null else "Ring")
 
 	if not GameManager.damage_dealt.is_connected(_on_damage_dealt):
 		GameManager.damage_dealt.connect(_on_damage_dealt)
@@ -113,17 +152,36 @@ func _on_damage_dealt(target_id: int, amount: int, is_blocked: bool) -> void:
 	if actor == null:
 		return
 	var knock_dir: float = -1.0 if target_id == 1 else 1.0
+	var torso: Vector2 = actor.get_torso_global_position()
 	if is_blocked:
 		actor.play_action(&"block", -knock_dir, 1.2)
+		_spawn_hit_sparks(torso, knock_dir, Color(0.55, 0.85, 1.0), 8, 220.0)
 	elif amount > 0:
-		actor.play_hit(knock_dir, amount >= 3)
-		if amount >= 3:
+		var is_heavy: bool = amount >= 3
+		actor.play_hit(knock_dir, is_heavy)
+		_spawn_hit_sparks(
+			torso,
+			knock_dir,
+			Color(1.0, 0.42, 0.15) if is_heavy else Color(1.0, 0.92, 0.65),
+			18 if is_heavy else 10,
+			420.0 if is_heavy else 260.0
+		)
+		if is_heavy:
 			trigger_hitstop(0.075 if amount >= 5 else 0.060)
+			_trigger_ring_crowd_flash()
 
 
-func _on_combat_callout(_target_id: int, text: String, _color: Color) -> void:
-	if text == "GUARD BREAK!" or text == "PARRIED!":
+func _on_combat_callout(target_id: int, text: String, _color: Color) -> void:
+	var actor: FighterActor = p1_actor if target_id == 1 else p2_actor
+	var pos: Vector2 = actor.get_torso_global_position() if actor != null else Vector2(640.0, 360.0)
+	if text == "GUARD BREAK!":
 		trigger_hitstop(0.065)
+		_spawn_geometric_burst(pos, 4, Color(0.35, 0.9, 1.0), 115.0, 6.0, 0.34)
+		_spawn_hit_sparks(pos, -1.0 if target_id == 1 else 1.0, Color(0.45, 0.92, 1.0), 16, 360.0)
+	elif text == "PARRIED!":
+		trigger_hitstop(0.065)
+		_spawn_geometric_burst(pos, 6, Color(1.0, 0.85, 0.2), 125.0, 6.5, 0.36)
+		_spawn_hit_sparks(pos, 1.0 if target_id == 1 else -1.0, Color(1.0, 0.9, 0.35), 14, 310.0)
 
 
 func _on_status_applied(target_id: int, status_name: String) -> void:
@@ -137,8 +195,160 @@ func _on_status_applied(target_id: int, status_name: String) -> void:
 func _on_wall_crush(target_id: int, _damage: int) -> void:
 	var actor: FighterActor = p1_actor if target_id == 1 else p2_actor
 	if actor != null:
-		actor.play_hit(-1.0 if target_id == 1 else 1.0, true)
+		var knock_dir: float = -1.0 if target_id == 1 else 1.0
+		actor.play_hit(knock_dir, true)
 		trigger_hitstop(0.085)
+		var pos: Vector2 = actor.get_torso_global_position()
+		_spawn_geometric_burst(pos, 8, Color(1.0, 0.25, 0.2), 165.0, 8.0, 0.42)
+		_spawn_hit_sparks(pos, -knock_dir, Color(1.0, 0.38, 0.22), 24, 480.0)
+		_trigger_ring_crowd_flash()
+
+
+func setup_arena_atmosphere(arena_name: String) -> void:
+	if _arena_fx_root == null or host_layer == null or DisplayServer.get_name() == "headless":
+		return
+	for ch: Node in _arena_fx_root.get_children():
+		ch.queue_free()
+	_ring_flash_rect = null
+
+	_active_arena = arena_name
+	var vp: Vector2 = host_layer.get_viewport().get_visible_rect().size
+	var key: String = arena_name.to_lower()
+
+	if key.find("dojo") != -1:
+		# Drifting sakura petals & sunlit dust motes
+		var petals: CPUParticles2D = CPUParticles2D.new()
+		petals.name = "DojoPetals"
+		petals.position = Vector2(vp.x * 0.5, -10.0)
+		petals.amount = 22
+		petals.lifetime = 6.5
+		petals.preprocess = 3.0
+		petals.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+		petals.emission_rect_extents = Vector2(vp.x * 0.55, 10.0)
+		petals.direction = Vector2(-0.35, 1.0)
+		petals.spread = 22.0
+		petals.gravity = Vector2(-6.0, 14.0)
+		petals.initial_velocity_min = 24.0
+		petals.initial_velocity_max = 52.0
+		petals.angular_velocity_min = -45.0
+		petals.angular_velocity_max = 45.0
+		petals.scale_amount_min = 3.5
+		petals.scale_amount_max = 6.5
+		petals.color = Color(1.0, 0.76, 0.84, 0.42)
+		_arena_fx_root.add_child(petals)
+	elif key.find("street") != -1:
+		# Slanted night rain streaks + subtle neon ambient bars
+		var rain: CPUParticles2D = CPUParticles2D.new()
+		rain.name = "StreetRain"
+		rain.position = Vector2(vp.x * 0.55, -20.0)
+		rain.amount = 48
+		rain.lifetime = 1.25
+		rain.preprocess = 1.0
+		rain.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+		rain.emission_rect_extents = Vector2(vp.x * 0.65, 10.0)
+		rain.direction = Vector2(-0.22, 1.0)
+		rain.spread = 4.0
+		rain.gravity = Vector2.ZERO
+		rain.initial_velocity_min = 520.0
+		rain.initial_velocity_max = 680.0
+		rain.scale_amount_min = 1.8
+		rain.scale_amount_max = 3.2
+		rain.color = Color(0.65, 0.84, 1.0, 0.28)
+		_arena_fx_root.add_child(rain)
+
+		var neon_l: ColorRect = ColorRect.new()
+		neon_l.position = Vector2(0.0, 0.0)
+		neon_l.size = Vector2(vp.x * 0.25, vp.y)
+		neon_l.color = Color(0.95, 0.15, 0.65, 0.05)
+		neon_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_arena_fx_root.add_child(neon_l)
+
+		var neon_r: ColorRect = ColorRect.new()
+		neon_r.position = Vector2(vp.x * 0.75, 0.0)
+		neon_r.size = Vector2(vp.x * 0.25, vp.y)
+		neon_r.color = Color(0.1, 0.85, 1.0, 0.05)
+		neon_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_arena_fx_root.add_child(neon_r)
+	else:
+		# Ring: dual overhead spotlight cones + crowd camera flash overlay
+		for idx: int in range(2):
+			var cone: Polygon2D = Polygon2D.new()
+			var top_x: float = vp.x * (0.28 if idx == 0 else 0.72)
+			var bot_l: float = vp.x * (0.10 if idx == 0 else 0.48)
+			var bot_r: float = vp.x * (0.52 if idx == 0 else 0.90)
+			cone.polygon = PackedVector2Array([
+				Vector2(top_x - 24.0, 0.0),
+				Vector2(top_x + 24.0, 0.0),
+				Vector2(bot_r, vp.y * 0.85),
+				Vector2(bot_l, vp.y * 0.85),
+			])
+			cone.color = Color(1.0, 0.96, 0.85, 0.045)
+			_arena_fx_root.add_child(cone)
+
+		_ring_flash_rect = ColorRect.new()
+		_ring_flash_rect.position = Vector2.ZERO
+		_ring_flash_rect.size = vp
+		_ring_flash_rect.color = Color(1.0, 1.0, 1.0, 0.0)
+		_ring_flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_arena_fx_root.add_child(_ring_flash_rect)
+
+
+func _trigger_ring_crowd_flash() -> void:
+	if _ring_flash_rect == null or not is_instance_valid(_ring_flash_rect):
+		return
+	_ring_flash_rect.color = Color(1.0, 0.98, 0.92, 0.14)
+	var tw: Tween = create_tween()
+	tw.tween_property(_ring_flash_rect, "color:a", 0.0, 0.22).set_ease(Tween.EASE_OUT)
+
+
+func _spawn_hit_sparks(world_pos: Vector2, dir_x: float, spark_color: Color, count: int, speed: float) -> void:
+	if _vfx_root == null or DisplayServer.get_name() == "headless":
+		return
+	var p: CPUParticles2D = CPUParticles2D.new()
+	p.position = world_pos
+	p.one_shot = true
+	p.explosiveness = 0.92
+	p.amount = count
+	p.lifetime = 0.32
+	p.direction = Vector2(dir_x, -0.35).normalized()
+	p.spread = 48.0
+	p.gravity = Vector2(0.0, 480.0)
+	p.initial_velocity_min = speed * 0.55
+	p.initial_velocity_max = speed
+	p.scale_amount_min = 3.0
+	p.scale_amount_max = 6.5
+	p.color = spark_color
+	_vfx_root.add_child(p)
+	p.emitting = true
+	var tw: Tween = create_tween()
+	tw.tween_interval(0.55)
+	tw.tween_callback(p.queue_free)
+
+
+func _spawn_geometric_burst(
+	world_pos: Vector2,
+	sides: int,
+	col: Color,
+	max_r: float,
+	width: float,
+	duration: float
+) -> void:
+	if _vfx_root == null or DisplayServer.get_name() == "headless":
+		return
+	var burst: _GeometricBurstVFX = _GeometricBurstVFX.new()
+	burst.position = world_pos
+	burst.sides = sides
+	burst.burst_color = col
+	burst.max_radius = max_r
+	burst.line_width = width
+	_vfx_root.add_child(burst)
+	var tw: Tween = create_tween()
+	tw.tween_method(func(t: float) -> void:
+		if is_instance_valid(burst):
+			burst.progress = t
+			burst.queue_redraw()
+	, 0.0, 1.0, duration).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(burst.queue_free)
 
 
 func _on_game_over(winner_id: int) -> void:

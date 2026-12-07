@@ -32,6 +32,10 @@ static func get_progress(ach: Dictionary, meta: GlobalSaveData, custom_fighter_c
 					if int((by_class as Dictionary)[cname]) > 0:
 						count += 1
 				cur = count
+		"class_wins":
+			var w_by_class: Variant = meta.career_stats.get("wins_by_class", {})
+			if w_by_class is Dictionary:
+				cur = int((w_by_class as Dictionary).get(key, 0))
 		"trials_count":
 			cur = meta.completed_trials.size()
 		"custom_fighters_count":

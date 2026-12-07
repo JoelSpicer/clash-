@@ -30,15 +30,19 @@ var _tut_tween: Tween = null
 var _cat_buttons: Array[Button] = []
 var _submode_box: HBoxContainer = null
 var _cat_last_slide: Array[int] = [0, 2, 5]
+var _mute_btn: Button = null
+var _onboarding_overlay: Control = null
+
+const ONBOARDING_FLAG_PATH: String = "user://onboarding_seen.flag"
 
 const HUB_CATEGORIES: Array[Dictionary] = [
-	{ "name": "PLAY", "indices": [0, 1, 3, 4, 10, 9] },
+	{ "name": "PLAY", "indices": [0, 1, 3, 4, 10, 11, 9] },
 	{ "name": "DOJO & CODEX", "indices": [2, 8] },
 	{ "name": "META & SETTINGS", "indices": [5, 6, 7] },
 ]
 const SLIDE_SHORT_NAMES: Array[String] = [
 	"CIRCUIT", "QUICK MATCH", "DOJO TRIALS", "IRON GAUNTLET", "DAILY",
-	"SHOP", "PROFILE", "SETTINGS", "COMPENDIUM", "ONLINE", "CUP"
+	"SHOP", "PROFILE", "SETTINGS", "COMPENDIUM", "ONLINE", "CUP", "BOSS RUSH"
 ]
 
 
@@ -125,6 +129,13 @@ func _ready() -> void:
 			"tut_title": "8-FIGHTER TOURNAMENT CUP",
 			"tut_text": "Build an 8-fighter single-elimination bracket from Premade and Custom fighters! Play your own matches, Spectate CPU vs CPU bouts live, or Fast-Sim to crown a Cup Champion.",
 		},
+		{
+			"title": "BOSS RUSH",
+			"scene_path": "res://Scenes/MenuBossRush.tscn",
+			"bg_path": "res://Art/Background/Street.png",
+			"tut_title": "ENDLESS BOSS RUSH",
+			"tut_text": "Face all 12 Circuit Bosses back-to-back with your favorite Premade or Custom fighter! Recover +2 HP and claim a Gear or Full Recovery pitstop reward after every boss.",
+		},
 	]
 	
 	btn_left.pressed.connect(func() -> void: _change_slide(-1))
@@ -153,6 +164,7 @@ func _ready() -> void:
 	
 	_setup_tutorial_ui()
 	_build_mode_strip()
+	_build_audio_mute_toggle()
 	if content_container:
 		content_container.offset_bottom = -82.0
 		content_container.clip_contents = true
@@ -170,8 +182,9 @@ func _ready() -> void:
 	_snap_background(start_idx)
 	_refresh_mode_strip()
 	
-	# Check for tutorial on the very first screen load
-	_check_and_show_tutorial(start_idx)
+	# Check for first-launch onboarding or tutorial on the very first screen load
+	if not _check_and_show_onboarding():
+		_check_and_show_tutorial(start_idx)
 
 func _process(delta: float) -> void:
 	# 1. Get current screen size and mouse position
@@ -601,3 +614,139 @@ func _hide_tutorial() -> void:
 	
 	# Wait for the animation to finish before hiding the node entirely
 	_tut_tween.chain().tween_callback(tut_overlay.hide)
+
+
+func _build_audio_mute_toggle() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var ui_layer: Node = get_node_or_null("UI_Layer")
+	if ui_layer == null:
+		return
+	_mute_btn = Button.new()
+	_mute_btn.name = "HubMuteToggle"
+	_mute_btn.anchor_left = 1.0
+	_mute_btn.anchor_right = 1.0
+	_mute_btn.anchor_top = 0.0
+	_mute_btn.anchor_bottom = 0.0
+	_mute_btn.offset_left = -168.0
+	_mute_btn.offset_right = -68.0
+	_mute_btn.offset_top = 12.0
+	_mute_btn.offset_bottom = 42.0
+	_mute_btn.tooltip_text = "Toggle Master Audio Mute (also unlocks browser audio)"
+	_mute_btn.add_theme_font_size_override("font_size", 12)
+	_mute_btn.pressed.connect(_on_toggle_mute)
+	ui_layer.add_child(_mute_btn)
+	_sync_mute_button()
+
+
+func _on_toggle_mute() -> void:
+	var muted: bool = not AudioServer.is_bus_mute(0)
+	AudioServer.set_bus_mute(0, muted)
+	_sync_mute_button()
+	if not muted:
+		AudioManager.play_sfx("ui_click")
+
+
+func _sync_mute_button() -> void:
+	if _mute_btn == null:
+		return
+	var muted: bool = AudioServer.is_bus_mute(0)
+	_mute_btn.text = "AUDIO: OFF" if muted else "AUDIO: ON"
+	_mute_btn.modulate = Color(1.0, 0.55, 0.55) if muted else Color(0.75, 0.96, 0.80)
+
+
+func _check_and_show_onboarding() -> bool:
+	if DisplayServer.get_name() == "headless":
+		return false
+	if FileAccess.file_exists(ONBOARDING_FLAG_PATH):
+		return false
+	if RunManager != null and RunManager.meta_data != null:
+		var matches: int = int(RunManager.meta_data.career_stats.get("matches", 0))
+		if matches > 0 or not RunManager.meta_data.completed_trials.is_empty():
+			_mark_onboarding_seen()
+			return false
+
+	var layer: CanvasLayer = CanvasLayer.new()
+	layer.name = "FirstLaunchOnboardingLayer"
+	layer.layer = 115
+	add_child(layer)
+
+	var bg: ColorRect = ColorRect.new()
+	bg.color = Color(0.0, 0.0, 0.0, 0.82)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(bg)
+	_onboarding_overlay = bg
+
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.add_child(center)
+
+	var panel: PanelContainer = PanelContainer.new()
+	panel.custom_minimum_size = Vector2(540, 270)
+	var st: StyleBoxFlat = StyleBoxFlat.new()
+	st.bg_color = Color(0.067, 0.067, 0.08, 0.98)
+	st.border_color = Color(0.45, 0.82, 1.0, 0.95)
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(6)
+	st.content_margin_left = 24
+	st.content_margin_right = 24
+	st.content_margin_top = 20
+	st.content_margin_bottom = 20
+	panel.add_theme_stylebox_override("panel", st)
+	center.add_child(panel)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 14)
+	panel.add_child(vb)
+
+	var title: Label = Label.new()
+	title.text = "WELCOME TO CLASH!"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 24)
+	title.add_theme_color_override("font_color", Color(1.0, 0.88, 0.40))
+	vb.add_child(title)
+
+	var body: Label = Label.new()
+	body.text = "CLASH is a simultaneous tactical fighter where reading Priority, Momentum, Parries, and Guard Breaks wins the match.\n\nWant a fast 3-minute Dojo Basics walkthrough, or jump straight into the modes?"
+	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_theme_font_size_override("font_size", 14)
+	body.add_theme_color_override("font_color", Color(0.88, 0.88, 0.90))
+	vb.add_child(body)
+
+	var hb: HBoxContainer = HBoxContainer.new()
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_theme_constant_override("separation", 14)
+	vb.add_child(hb)
+
+	var dojo_btn: Button = Button.new()
+	dojo_btn.text = "START 3-MIN DOJO BASICS"
+	dojo_btn.custom_minimum_size = Vector2(220, 44)
+	dojo_btn.pressed.connect(func() -> void:
+		AudioManager.play_sfx("ui_confirm")
+		_mark_onboarding_seen()
+		layer.queue_free()
+		_onboarding_overlay = null
+		_jump_to_slide(2)
+	)
+	hb.add_child(dojo_btn)
+
+	var skip_btn: Button = Button.new()
+	skip_btn.text = "JUMP STRAIGHT IN"
+	skip_btn.custom_minimum_size = Vector2(180, 44)
+	skip_btn.pressed.connect(func() -> void:
+		AudioManager.play_sfx("ui_click")
+		_mark_onboarding_seen()
+		layer.queue_free()
+		_onboarding_overlay = null
+	)
+	hb.add_child(skip_btn)
+	return true
+
+
+func _mark_onboarding_seen() -> void:
+	var f: FileAccess = FileAccess.open(ONBOARDING_FLAG_PATH, FileAccess.WRITE)
+	if f != null:
+		f.store_string("1")
+		f.close()

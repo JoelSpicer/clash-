@@ -56,6 +56,10 @@ var is_daily_mode: bool = false
 var daily_state: Dictionary = {}
 var active_daily_mutator: String = ""
 var is_cup_mode: bool = false
+var is_boss_rush_mode: bool = false
+var boss_rush_state: Dictionary = {}
+var is_sparring_test: bool = false
+var sparring_draft_data: Dictionary = {}
 
 
 func _ready() -> void:
@@ -112,6 +116,9 @@ func clear_active_run_state() -> void:
 	reward_tokens_granted = false
 	is_rival_match = false
 	is_boss_match = false
+	is_boss_rush_mode = false
+	boss_rush_state = {}
+	is_sparring_test = false
 	last_league_tokens_awarded = 0
 	next_fight_statuses.clear()
 	tournament_map.clear()

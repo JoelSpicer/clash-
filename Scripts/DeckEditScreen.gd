@@ -6,10 +6,12 @@ extends Control
 
 const CARD_DISPLAY_SCENE: PackedScene = preload("res://Scenes/CardDisplay.tscn")
 const OVERLAY_SCENE: PackedScene = preload("res://Scenes/RunStatusOverlay.tscn")
+const DeckStatsBarScript = preload("res://Scripts/UI/DeckStatsBar.gd")
 
 var _active_filter: String = "ALL"
 var _filter_buttons: Dictionary = {}
 var _summary_label: Label = null
+var _deck_stats_bar: DeckStatsBar = null
 
 
 func _ready() -> void:
@@ -66,6 +68,15 @@ func _build_filter_bar() -> void:
 	_summary_label.add_theme_color_override("font_color", Color(0.82, 0.82, 0.82))
 	bar.add_child(_summary_label)
 
+	_deck_stats_bar = DeckStatsBarScript.new()
+	_deck_stats_bar.anchor_left = 0.08
+	_deck_stats_bar.anchor_right = 0.92
+	_deck_stats_bar.anchor_top = 0.0
+	_deck_stats_bar.anchor_bottom = 0.0
+	_deck_stats_bar.offset_top = 80.0
+	_deck_stats_bar.offset_bottom = 110.0
+	add_child(_deck_stats_bar)
+
 
 func _on_smart_hand_pressed() -> void:
 	var player: CharacterData = RunManager.player_run_data
@@ -95,6 +106,8 @@ func _refresh_grid() -> void:
 	count_label.modulate = Color(0.7, 1.0, 0.7) if deck.size() == ClassFactory.HAND_LIMIT else Color.WHITE
 	_update_deck_summary(deck)
 	_update_deck_warnings(deck)
+	if _deck_stats_bar != null:
+		_deck_stats_bar.update_from_cards(deck)
 
 	for action: ActionData in unlocked:
 		if action == null:

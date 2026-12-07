@@ -1,6 +1,7 @@
 extends Control
 
 const CustomFighterStoreScript = preload("res://Scripts/Meta/CustomFighterStore.gd")
+const DeckStatsBarScript = preload("res://Scripts/UI/DeckStatsBar.gd")
 const CARD_DISPLAY_SCENE: PackedScene = preload("res://Scenes/CardDisplay.tscn")
 
 const CLASS_ORDER: Array[CharacterData.ClassType] = [
@@ -35,15 +36,26 @@ var _hand_count_lbl: Label
 var _warning_lbl: Label
 var _status_lbl: Label
 var _card_grid: GridContainer
+var _deck_stats_bar: DeckStatsBar = null
+var _sparring_opp_opt: OptionButton = null
+var _sparring_presets: Array[PresetCharacter] = []
 var _import_overlay: ColorRect = null
 var _import_input: LineEdit = null
 var _import_err_lbl: Label = null
 
 
 func _ready() -> void:
+	for res: Resource in ResourceCatalog.load_dir("res://Data/Presets/"):
+		if res is PresetCharacter:
+			_sparring_presets.append(res as PresetCharacter)
 	_build_ui()
 	_reload_saved_list()
-	if _saved_fighters.is_empty():
+	if not RunManager.sparring_draft_data.is_empty():
+		var draft: Dictionary = RunManager.sparring_draft_data.duplicate(true)
+		RunManager.sparring_draft_data = {}
+		_load_fighter_into_editor(draft)
+		_status_lbl.text = "Returned from Sparring — draft restored!"
+	elif _saved_fighters.is_empty():
 		_start_new_fighter()
 	else:
 		_load_fighter_into_editor(_saved_fighters[0])
@@ -86,9 +98,21 @@ func _build_ui() -> void:
 	header.add_theme_color_override("font_color", Color.WHITE)
 	top_hb.add_child(header)
 
+	_sparring_opp_opt = OptionButton.new()
+	_sparring_opp_opt.custom_minimum_size = Vector2(140, 42)
+	for pr: PresetCharacter in _sparring_presets:
+		_sparring_opp_opt.add_item("vs %s" % pr.character_name)
+	top_hb.add_child(_sparring_opp_opt)
+
+	var test_btn: Button = Button.new()
+	test_btn.text = "TEST IN ARENA"
+	test_btn.custom_minimum_size = Vector2(150, 42)
+	test_btn.pressed.connect(_on_test_in_arena_pressed)
+	top_hb.add_child(test_btn)
+
 	var save_btn: Button = Button.new()
 	save_btn.text = "SAVE FIGHTER"
-	save_btn.custom_minimum_size = Vector2(180, 42)
+	save_btn.custom_minimum_size = Vector2(150, 42)
 	save_btn.pressed.connect(_on_save_pressed)
 	top_hb.add_child(save_btn)
 
@@ -307,6 +331,9 @@ func _build_ui() -> void:
 			_refresh_card_pool()
 		)
 		filter_hb.add_child(fbtn)
+
+	_deck_stats_bar = DeckStatsBarScript.new()
+	right_vb.add_child(_deck_stats_bar)
 
 	var card_scroll: ScrollContainer = ScrollContainer.new()
 	card_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -584,6 +611,45 @@ func _update_deck_warnings() -> void:
 				warns.append("%s needs Opening %d" % [a.display_name, a.counter_value])
 	_warning_lbl.text = "⚠ " + " · ".join(warns) if not warns.is_empty() else "✓ Balanced Hand"
 	_warning_lbl.add_theme_color_override("font_color", Color(1.0, 0.78, 0.3) if not warns.is_empty() else Color(0.45, 0.95, 0.6))
+	if _deck_stats_bar != null:
+		_deck_stats_bar.update_from_cards(cards)
+
+
+func _on_test_in_arena_pressed() -> void:
+	if _selected_cards.is_empty():
+		_status_lbl.text = "Add at least 1 card before sparring!"
+		return
+	var draft: Dictionary = {
+		"id": _editing_id,
+		"name": _name_input.text.strip_edges() if _name_input.text.strip_edges() != "" else "Draft Fighter",
+		"class_type": int(_selected_class),
+		"point_tier": _selected_tier,
+		"bonus_hp": _bonus_hp,
+		"bonus_sp": _bonus_sp,
+		"is_sandbox": _is_sandbox,
+		"deck_cards": _selected_cards.duplicate(),
+	}
+	var p1: CharacterData = CustomFighterStoreScript.build_character_data(draft)
+	if p1 == null:
+		return
+	var opp_idx: int = clampi(_sparring_opp_opt.selected if _sparring_opp_opt != null else 0, 0, maxi(0, _sparring_presets.size() - 1))
+	var p2: CharacterData = ClassFactory.create_from_preset(_sparring_presets[opp_idx], true) if not _sparring_presets.is_empty() else ClassFactory.create_character(CharacterData.ClassType.HEAVY, "Sparring Dummy", true)
+
+	RunManager.clear_active_run_state()
+	RunManager.is_cup_mode = false
+	RunManager.is_boss_rush_mode = false
+	RunManager.is_sparring_test = true
+	RunManager.sparring_draft_data = draft
+
+	GameManager.next_match_p1_data = p1
+	GameManager.next_match_p2_data = p2
+	GameManager.p1_is_cpu = false
+	GameManager.p2_is_custom = false
+	GameManager.apply_environment_rules("Dojo")
+	AudioManager.play_location_music("Dojo")
+	GameManager.ai_difficulty = GameManager.Difficulty.MEDIUM
+	AudioManager.play_sfx("ui_confirm")
+	SceneLoader.change_scene("res://Scenes/CombatArena.tscn")
 
 
 func _refresh_card_pool() -> void:

@@ -11,6 +11,7 @@ extends Control
 const MatchTelemetryScript = preload("res://Scripts/Meta/MatchTelemetry.gd")
 const FighterSpritePreviewScript = preload("res://Scripts/UI/FighterSpritePreview.gd")
 const CupBracketStoreScript = preload("res://Scripts/Meta/CupBracketStore.gd")
+const BossRushStoreScript = preload("res://Scripts/Meta/BossRushStore.gd")
 
 var winner_data: CharacterData = null
 var _winner_sprite_preview: FighterSpritePreview = null
@@ -134,6 +135,18 @@ func setup(data: CharacterData, log_text: String = "") -> void:
 		title_label.text = "CUP BOUT COMPLETE!"
 		title_label.modulate = Color(1.0, 0.88, 0.40)
 		main_btn.text = "RETURN TO BRACKET"
+	elif RunManager.is_boss_rush_mode:
+		var p1_won_br: bool = (winner_data == GameManager.p1_data)
+		menu_btn.visible = false
+		title_label.text = "BOSS DEFEATED!" if p1_won_br else "BOSS RUSH ENDED"
+		title_label.modulate = Color(1.0, 0.85, 0.35) if p1_won_br else Color(1.0, 0.35, 0.35)
+		main_btn.text = "NEXT BOSS PITSTOP" if p1_won_br else "BACK TO BOSS RUSH"
+	elif RunManager.is_sparring_test:
+		title_label.text = "SPARRING COMPLETE"
+		title_label.modulate = Color(0.55, 0.92, 1.0)
+		main_btn.text = "SPARRING REMATCH"
+		menu_btn.text = "BACK TO BUILDER"
+		menu_btn.visible = true
 	else:
 		_setup_quick_match_mode()
 
@@ -339,6 +352,19 @@ func _on_main_action() -> void:
 		RunManager.return_to_carousel_slide = 10
 		get_tree().paused = false
 		SceneLoader.change_scene("res://Scenes/CarouselHub.tscn")
+	elif RunManager.is_boss_rush_mode:
+		var br_store: Dictionary = BossRushStoreScript.load_store()
+		var p1_won_br: bool = (winner_data == GameManager.p1_data)
+		if p1_won_br:
+			var rem_hp: int = GameManager.p1_data.current_hp if GameManager.p1_data != null else 1
+			var m_hp: int = GameManager.p1_data.max_hp if GameManager.p1_data != null else 6
+			BossRushStoreScript.record_boss_win(br_store, rem_hp, m_hp)
+		else:
+			BossRushStoreScript.record_boss_loss(br_store)
+		RunManager.clear_active_run_state()
+		RunManager.return_to_carousel_slide = 11
+		get_tree().paused = false
+		SceneLoader.change_scene("res://Scenes/CarouselHub.tscn")
 	else:
 		if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
 			var w_id: int = 1 if winner_data == GameManager.p1_data else 2
@@ -363,6 +389,10 @@ func _on_menu_pressed() -> void:
 
 	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
 		NetworkManager.request_server_reset.rpc_id(1)
+	elif RunManager.is_sparring_test:
+		RunManager.is_sparring_test = false
+		get_tree().paused = false
+		SceneLoader.change_scene("res://Scenes/CustomFighterBuilder.tscn")
 	else:
 		RunManager.clear_active_run_state()
 		get_tree().paused = false
@@ -417,17 +447,48 @@ func _build_timeline_window() -> void:
 
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.position = Vector2(20, 48)
-	scroll.size = Vector2(620, 350)
+	scroll.size = Vector2(620, 270)
 	timeline_popup.add_child(scroll)
 
 	timeline_label = RichTextLabel.new()
 	timeline_label.bbcode_enabled = true
+	timeline_label.meta_underlined = false
 	timeline_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	timeline_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	timeline_label.fit_content = true
 	timeline_label.add_theme_font_size_override("normal_font_size", 13)
 	timeline_label.text = "No timeline recorded."
 	scroll.add_child(timeline_label)
+
+	var explain_box: PanelContainer = PanelContainer.new()
+	explain_box.position = Vector2(20, 326)
+	explain_box.size = Vector2(620, 78)
+	var est: StyleBoxFlat = StyleBoxFlat.new()
+	est.bg_color = Color(0.05, 0.07, 0.11, 0.96)
+	est.border_color = Color(0.45, 0.78, 1.0, 0.85)
+	est.set_border_width_all(1)
+	est.set_corner_radius_all(5)
+	est.content_margin_left = 10
+	est.content_margin_right = 10
+	est.content_margin_top = 6
+	est.content_margin_bottom = 6
+	explain_box.add_theme_stylebox_override("panel", est)
+	timeline_popup.add_child(explain_box)
+
+	var explain_lbl: RichTextLabel = RichTextLabel.new()
+	explain_lbl.bbcode_enabled = true
+	explain_lbl.fit_content = true
+	explain_lbl.scroll_active = false
+	explain_lbl.add_theme_font_size_override("normal_font_size", 12)
+	explain_lbl.text = "[color=#8899aa]Click any clash row above to inspect the exact resolution rule.[/color]"
+	explain_box.add_child(explain_lbl)
+
+	timeline_label.meta_clicked.connect(func(meta: Variant) -> void:
+		var idx: int = int(str(meta))
+		var tl: Array = RunManager.last_match_summary.get("timeline", []) as Array
+		if idx >= 0 and idx < tl.size():
+			explain_lbl.text = MatchTelemetryScript.explain_clash_rule(tl[idx] as Dictionary)
+	)
 
 
 func _build_log_window() -> void:
