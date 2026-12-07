@@ -178,11 +178,13 @@ static func fast_sim_match(bracket: Dictionary, round_idx: int, match_idx: int) 
 	RunManager.is_arcade_mode = false
 	RunManager.is_gauntlet_mode = false
 	RunManager.is_daily_mode = false
+	GameManager.is_fast_simulating = true
 
 	var sim: CombatSimulator = CombatSimulatorScript.new()
 	var res: Dictionary = sim.simulate_match(f1, f2, diff, diff)
 	sim.dispose()
 
+	GameManager.is_fast_simulating = false
 	RunManager.is_arcade_mode = prev_arcade
 	RunManager.is_gauntlet_mode = prev_gauntlet
 	RunManager.is_daily_mode = prev_daily

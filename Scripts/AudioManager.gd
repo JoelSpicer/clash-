@@ -183,12 +183,20 @@ func stop_music(fade_duration: float = 2.0) -> void:
 
 
 func play_location_music(env_name: String) -> void:
+	var pinned: String = SettingsManager.get_pinned_battle_music() if SettingsManager != null and SettingsManager.has_method("get_pinned_battle_music") else "Auto"
 	var env_key: String = env_name.to_lower()
 	var target_key: String = "battle_theme"
-	match env_key:
-		"ring", "cage", "colosseum": target_key = "music_ring"
-		"dojo": target_key = "music_dojo"
-		"street", "subway", "rooftop": target_key = "music_street"
+	if pinned != "Auto" and pinned != "":
+		match pinned.to_lower():
+			"ring": target_key = "music_ring"
+			"dojo": target_key = "music_dojo"
+			"street": target_key = "music_street"
+			"menus": target_key = "menu_theme"
+	else:
+		match env_key:
+			"ring", "cage", "colosseum": target_key = "music_ring"
+			"dojo": target_key = "music_dojo"
+			"street", "subway", "rooftop": target_key = "music_street"
 	play_music(target_key, 2.0)
 	play_arena_ambience(env_key)
 

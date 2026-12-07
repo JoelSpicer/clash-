@@ -8,7 +8,8 @@ var settings_data: Dictionary = {
 	"audio": {
 		"Master": 1.0,
 		"Music": 1.0,
-		"SFX": 1.0
+		"SFX": 1.0,
+		"pinned_battle_music": "Auto"
 	},
 	"video": {
 		"fullscreen": false,
@@ -41,6 +42,7 @@ func load_settings() -> void:
 	settings_data.audio.Master = config.get_value("audio", "Master", 1.0)
 	settings_data.audio.Music = config.get_value("audio", "Music", 1.0)
 	settings_data.audio.SFX = config.get_value("audio", "SFX", 1.0)
+	settings_data.audio.pinned_battle_music = str(config.get_value("audio", "pinned_battle_music", "Auto"))
 	
 	# Load Video
 	settings_data.video.fullscreen = config.get_value("video", "fullscreen", false)
@@ -58,6 +60,7 @@ func save_settings() -> void:
 	config.set_value("audio", "Master", settings_data.audio.Master)
 	config.set_value("audio", "Music", settings_data.audio.Music)
 	config.set_value("audio", "SFX", settings_data.audio.SFX)
+	config.set_value("audio", "pinned_battle_music", settings_data.audio.pinned_battle_music)
 	
 	config.set_value("video", "fullscreen", settings_data.video.fullscreen)
 	config.set_value("video", "brightness", settings_data.video.brightness)
@@ -141,6 +144,15 @@ func is_high_contrast() -> bool:
 
 func is_colorblind_markers() -> bool:
 	return bool(settings_data.accessibility.get("colorblind_markers", false))
+
+
+func update_pinned_battle_music(track: String) -> void:
+	settings_data.audio.pinned_battle_music = track
+	save_settings()
+
+
+func get_pinned_battle_music() -> String:
+	return str(settings_data.audio.get("pinned_battle_music", "Auto"))
 
 # --- INTERNAL HELPERS ---
 

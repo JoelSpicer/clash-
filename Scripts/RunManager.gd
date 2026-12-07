@@ -62,6 +62,7 @@ var is_sparring_test: bool = false
 var sparring_draft_data: Dictionary = {}
 var is_training_mode: bool = false
 var training_config: Dictionary = {}
+var is_sealed_mode: bool = false
 
 
 func _ready() -> void:
@@ -123,6 +124,7 @@ func clear_active_run_state() -> void:
 	is_sparring_test = false
 	is_training_mode = false
 	training_config = {}
+	is_sealed_mode = false
 	last_league_tokens_awarded = 0
 	next_fight_statuses.clear()
 	tournament_map.clear()
@@ -560,6 +562,9 @@ func handle_league_victory() -> void:
 	leagues_completed += 1
 	pending_league_victory = true
 	print("League %d Complete! Entering Victory Lap..." % leagues_completed)
+	if player_run_data != null:
+		var sp_name: String = active_sponsor.sponsor_name if active_sponsor != null else ""
+		CircuitHistoryStore.record_run(player_run_data, leagues_completed, true, current_run_name, sp_name)
 
 	var base_bonus: int = 5 + ((leagues_completed - 1) * 2)
 	var prev_tokens: int = meta_data.circuit_tokens if meta_data else 0

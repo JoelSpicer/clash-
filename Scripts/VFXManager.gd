@@ -52,6 +52,8 @@ func _create_block_particles() -> GPUParticles2D:
 	tex.width = 128
 	tex.height = 128
 	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
 	var grad: Gradient = Gradient.new()
 	grad.remove_point(0)
 	grad.add_point(0.5, Color(1, 1, 1, 0))
@@ -190,7 +192,7 @@ func _get_target_pos(id: int) -> Vector2:
 
 
 func _spawn_vfx(particle_node: GPUParticles2D, pos: Vector2) -> void:
-	if DisplayServer.get_name() == "headless":
+	if DisplayServer.get_name() == "headless" or GameManager.is_fast_simulating:
 		particle_node.free()
 		return
 	particle_node.position = pos
@@ -295,6 +297,8 @@ func _create_parry_ring() -> GPUParticles2D:
 	tex.width = 160
 	tex.height = 160
 	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
 	var grad: Gradient = Gradient.new()
 	grad.remove_point(0)
 	grad.add_point(0.58, Color(1, 1, 1, 0))

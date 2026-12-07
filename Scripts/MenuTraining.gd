@@ -52,10 +52,10 @@ func _make_card(border: Color = Color(0.267, 0.267, 0.267, 1.0)) -> PanelContain
 	s.border_color = border
 	s.set_border_width_all(2)
 	s.set_corner_radius_all(4)
-	s.content_margin_left = 16
-	s.content_margin_right = 16
-	s.content_margin_top = 12
-	s.content_margin_bottom = 12
+	s.content_margin_left = 14
+	s.content_margin_right = 14
+	s.content_margin_top = 8
+	s.content_margin_bottom = 8
 	p.add_theme_stylebox_override("panel", s)
 	return p
 
@@ -63,66 +63,67 @@ func _make_card(border: Color = Color(0.267, 0.267, 0.267, 1.0)) -> PanelContain
 func _build_ui() -> void:
 	var margin: MarginContainer = MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 28)
-	margin.add_theme_constant_override("margin_right", 28)
-	margin.add_theme_constant_override("margin_top", 56)
-	margin.add_theme_constant_override("margin_bottom", 14)
+	margin.add_theme_constant_override("margin_left", 20)
+	margin.add_theme_constant_override("margin_right", 20)
+	margin.add_theme_constant_override("margin_top", 46)
+	margin.add_theme_constant_override("margin_bottom", 8)
 	add_child(margin)
 
 	var root_vb: VBoxContainer = VBoxContainer.new()
 	root_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root_vb.add_theme_constant_override("separation", 12)
+	root_vb.add_theme_constant_override("separation", 8)
 	margin.add_child(root_vb)
 
 	var body: HBoxContainer = HBoxContainer.new()
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", 16)
+	body.add_theme_constant_override("separation", 14)
 	root_vb.add_child(body)
 
 	# Left: Fighter Previews
 	var left: PanelContainer = _make_card(Color(0.35, 0.85, 1.0, 0.9))
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left.clip_contents = true
 	body.add_child(left)
 
 	var lvb: VBoxContainer = VBoxContainer.new()
 	lvb.alignment = BoxContainer.ALIGNMENT_CENTER
-	lvb.add_theme_constant_override("separation", 12)
+	lvb.add_theme_constant_override("separation", 8)
 	left.add_child(lvb)
 
 	var hdr: Label = Label.new()
 	hdr.text = "TRAINING ROOM / LAB"
 	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hdr.add_theme_font_size_override("font_size", 22)
+	hdr.add_theme_font_size_override("font_size", 20)
 	hdr.add_theme_color_override("font_color", Color(0.45, 0.90, 1.0))
 	lvb.add_child(hdr)
 
 	var prev_hb: HBoxContainer = HBoxContainer.new()
 	prev_hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	prev_hb.add_theme_constant_override("separation", 26)
+	prev_hb.add_theme_constant_override("separation", 22)
 	lvb.add_child(prev_hb)
 
 	_p1_sprite = FighterSpritePreviewScript.new()
-	_p1_sprite.custom_minimum_size = Vector2(160, 175)
+	_p1_sprite.custom_minimum_size = Vector2(140, 150)
 	prev_hb.add_child(_p1_sprite)
 
 	var vs_lbl: Label = Label.new()
 	vs_lbl.text = "VS"
-	vs_lbl.add_theme_font_size_override("font_size", 24)
+	vs_lbl.add_theme_font_size_override("font_size", 22)
 	vs_lbl.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
 	prev_hb.add_child(vs_lbl)
 
 	_p2_sprite = FighterSpritePreviewScript.new()
-	_p2_sprite.custom_minimum_size = Vector2(160, 175)
+	_p2_sprite.custom_minimum_size = Vector2(140, 150)
 	prev_hb.add_child(_p2_sprite)
 
 	var desc: Label = Label.new()
 	desc.text = "Test combos, Guard Breaks, Parries, Wall Crushes, and Supers with live Dummy controls, HP/SP Auto-Refill, Momentum Pinning, and a real-time Clash Math Inspector."
 	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.add_theme_font_size_override("font_size", 13)
+	desc.add_theme_font_size_override("font_size", 12)
 	desc.add_theme_color_override("font_color", Color(0.84, 0.84, 0.84))
 	lvb.add_child(desc)
 
@@ -130,10 +131,11 @@ func _build_ui() -> void:
 	var right: PanelContainer = _make_card()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right.clip_contents = true
 	body.add_child(right)
 
 	var rvb: VBoxContainer = VBoxContainer.new()
-	rvb.add_theme_constant_override("separation", 10)
+	rvb.add_theme_constant_override("separation", 5)
 	right.add_child(rvb)
 
 	var rhdr: Label = Label.new()
@@ -170,8 +172,8 @@ func _build_ui() -> void:
 
 	var go_btn: Button = Button.new()
 	go_btn.text = "ENTER TRAINING LAB"
-	go_btn.custom_minimum_size = Vector2(0, 48)
-	go_btn.add_theme_font_size_override("font_size", 16)
+	go_btn.custom_minimum_size = Vector2(0, 38)
+	go_btn.add_theme_font_size_override("font_size", 15)
 	go_btn.pressed.connect(_on_enter_lab)
 	rvb.add_child(go_btn)
 
@@ -179,10 +181,14 @@ func _build_ui() -> void:
 func _add_picker(parent: VBoxContainer, lbl_text: String) -> OptionButton:
 	var l: Label = Label.new()
 	l.text = lbl_text
-	l.add_theme_font_size_override("font_size", 12)
+	l.add_theme_font_size_override("font_size", 11)
 	l.add_theme_color_override("font_color", Color(0.75, 0.75, 0.75))
 	parent.add_child(l)
 	var opt: OptionButton = OptionButton.new()
+	opt.custom_minimum_size = Vector2(140, 28)
+	opt.fit_to_longest_item = false
+	opt.clip_text = true
+	opt.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	parent.add_child(opt)
 	return opt
 

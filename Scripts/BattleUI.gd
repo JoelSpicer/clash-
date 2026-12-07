@@ -108,6 +108,8 @@ var _breadcrumb_explain_label: RichTextLabel = null
 var _recent_clashes: Array[String] = []
 var _recent_clash_entries: Array[Dictionary] = []
 var _clash_counter: int = 0
+var _p1_hit_streak: int = 0
+var _p2_hit_streak: int = 0
 var _online_timer_panel: PanelContainer = null
 var _online_timer_bar: ProgressBar = null
 var _online_timer_lbl: Label = null
@@ -721,6 +723,8 @@ func initialize_hud(p1_data: CharacterData, p2_data: CharacterData) -> void:
 	_recent_clashes.clear()
 	_recent_clash_entries.clear()
 	_clash_counter = 0
+	_p1_hit_streak = 0
+	_p2_hit_streak = 0
 	if _breadcrumb_panel == null:
 		_build_breadcrumb_pill()
 	if _breadcrumb_panel != null:
@@ -770,10 +774,12 @@ func _build_breadcrumb_pill() -> void:
 	_breadcrumb_panel.anchor_right = 0.5
 	_breadcrumb_panel.anchor_top = 0.0
 	_breadcrumb_panel.anchor_bottom = 0.0
-	_breadcrumb_panel.offset_left = -350.0
-	_breadcrumb_panel.offset_right = 350.0
+	_breadcrumb_panel.offset_left = -205.0
+	_breadcrumb_panel.offset_right = 205.0
 	_breadcrumb_panel.offset_top = 86.0
-	_breadcrumb_panel.offset_bottom = 112.0
+	_breadcrumb_panel.offset_bottom = 110.0
+	_breadcrumb_panel.clip_contents = true
+	_breadcrumb_panel.z_index = 0
 	_breadcrumb_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	_breadcrumb_panel.visible = false
 
@@ -781,20 +787,25 @@ func _build_breadcrumb_pill() -> void:
 	st.bg_color = Color(0.05, 0.05, 0.07, 0.84)
 	st.border_color = Color(0.32, 0.34, 0.40, 0.85)
 	st.set_border_width_all(1)
-	st.set_corner_radius_all(12)
-	st.content_margin_left = 12
-	st.content_margin_right = 12
+	st.set_corner_radius_all(10)
+	st.content_margin_left = 8
+	st.content_margin_right = 8
 	st.content_margin_top = 2
 	st.content_margin_bottom = 2
 	_breadcrumb_panel.add_theme_stylebox_override("panel", st)
 	add_child(_breadcrumb_panel)
+	if inspect_popup != null:
+		inspect_popup.z_index = 80
+	if env_popup != null:
+		env_popup.z_index = 80
 
 	_breadcrumb_label = RichTextLabel.new()
 	_breadcrumb_label.bbcode_enabled = true
 	_breadcrumb_label.fit_content = true
 	_breadcrumb_label.scroll_active = false
+	_breadcrumb_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_breadcrumb_label.meta_underlined = false
-	_breadcrumb_label.add_theme_font_size_override("normal_font_size", 11)
+	_breadcrumb_label.add_theme_font_size_override("normal_font_size", 10)
 	_breadcrumb_label.meta_clicked.connect(_on_breadcrumb_meta_clicked)
 	_breadcrumb_panel.add_child(_breadcrumb_label)
 
@@ -871,12 +882,17 @@ func _on_breadcrumb_clash_resolved(winner_id: int, p1_card: ActionData, p2_card:
 		var e: Dictionary = _recent_clash_entries[i]
 		var n1: String = str(e["p1_card"])
 		var n2: String = str(e["p2_card"])
-		var chip: String = "[url=%d][color=#777777]#%d[/color] [color=%s]%s[/color] [color=#666666]vs[/color] [color=%s]%s[/color][/url]" % [
+		if n1.length() > 9:
+			n1 = n1.substr(0, 8) + "…"
+		if n2.length() > 9:
+			n2 = n2.substr(0, 8) + "…"
+		var chip: String = "[url=%d][color=#777777]#%d[/color] [color=%s]%s[/color]/[color=%s]%s[/color][/url]" % [
 			i, int(e["clash"]), c1, n1, c2, n2
 		]
 		_recent_clashes.append(chip)
-	_breadcrumb_label.text = "[center]" + "   [color=#555555]›[/color]   ".join(_recent_clashes) + "  [color=#666666](?)[/color][/center]"
-	_breadcrumb_panel.visible = true
+	_breadcrumb_label.text = "[center]" + " [color=#555555]›[/color] ".join(_recent_clashes) + "[/center]"
+	var popup_open: bool = (inspect_popup != null and inspect_popup.visible) or (env_popup != null and env_popup.visible)
+	_breadcrumb_panel.visible = not popup_open
 
 
 func _build_online_hud_strip() -> void:
@@ -1248,6 +1264,18 @@ func _on_damage_dealt(target_id: int, amount: int, is_blocked: bool) -> void:
 		_effects_ctrl.call("spawn_floating_text", target_id, "BLOCKED", Color.GRAY, dmg_y_off)
 		AudioManager.play_combo_hit_sfx("block", hit_idx)
 	else:
+		if amount > 0:
+			var attacker_id: int = 2 if target_id == 1 else 1
+			if attacker_id == 1:
+				_p1_hit_streak += 1
+				_p2_hit_streak = 0
+				if _effects_ctrl:
+					_effects_ctrl.call("play_combo_badge", 1, _p1_hit_streak, false)
+			else:
+				_p2_hit_streak += 1
+				_p1_hit_streak = 0
+				if _effects_ctrl:
+					_effects_ctrl.call("play_combo_badge", 2, _p2_hit_streak, false)
 		_effects_ctrl.call("spawn_floating_text", target_id, "-" + str(amount), Color.RED, dmg_y_off)
 		if amount >= 5:
 			AudioManager.play_combo_hit_sfx("hit_heavy", hit_idx)
@@ -1322,6 +1350,10 @@ func _on_combat_callout(target_id: int, text: String, color: Color) -> void:
 			hud_node.call("play_dodge_animation")
 		elif (text == "PARRIED!" or text == "REVERSAL!") and hud_node.has_method("play_parry_animation"):
 			hud_node.call("play_parry_animation")
+	if text == "PARRIED!" or text == "GUARD BREAK!":
+		var reader_id: int = target_id if text == "PARRIED!" else (2 if target_id == 1 else 1)
+		if _effects_ctrl:
+			_effects_ctrl.call("play_combo_badge", reader_id, 2, true)
 
 
 func _on_clash_outcome_banner(headline: String, detail: String, accent: Color) -> void:

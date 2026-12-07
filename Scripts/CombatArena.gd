@@ -481,8 +481,12 @@ func _check_server_funnel() -> void:
 		if match_state.p2_locked_card != null and not server_received_inputs.has("2"):
 			server_received_inputs["2"] = { "card": "__LOCKED__", "extra": {} }
 
-		client_execute_turn.rpc(server_received_inputs.duplicate())
+		var payload: Dictionary = server_received_inputs.duplicate()
 		server_received_inputs.clear()
+		if multiplayer.has_multiplayer_peer() and multiplayer.get_peers().size() > 0:
+			client_execute_turn.rpc(payload)
+		else:
+			client_execute_turn(payload)
 
 
 @rpc("authority", "call_local", "reliable")
@@ -584,7 +588,7 @@ func _pick_training_dummy_card(character: CharacterData, constraints: Dictionary
 		var found: ActionData = _find_card_by_name(character, target_name)
 		if found != null:
 			return found
-		var from_lib: ActionData = ClassFactory.get_action_by_name(target_name)
+		var from_lib: ActionData = ClassFactory.find_action_resource(target_name)
 		if from_lib != null:
 			return from_lib
 	return GameManager.get_struggle_action(ActionData.Type.DEFENCE)

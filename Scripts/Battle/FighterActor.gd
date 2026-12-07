@@ -183,6 +183,8 @@ func setup(character: CharacterData, p_is_player_2: bool) -> void:
 		sprite.position = Vector2(0.0, -TARGET_HEIGHT_PX * 0.48)
 		sprite.self_modulate = Color.WHITE
 		_apply_variant_shader(sprite, has_variant, accent)
+		if not has_variant and character != null:
+			_apply_player_palette(sprite, character.class_type)
 	else:
 		sprite.visible = false
 		fallback_sprite.visible = true
@@ -212,6 +214,22 @@ func _apply_variant_shader(target: CanvasItem, enabled: bool, accent: Color) -> 
 		target.material = mat
 	else:
 		target.material = null
+
+
+func _apply_player_palette(target: CanvasItem, class_type: CharacterData.ClassType) -> void:
+	if target == null or DisplayServer.get_name() == "headless":
+		return
+	var pal: Dictionary = PaletteCatalog.get_equipped_palette(class_type)
+	if str(pal.get("id", "default")) == "default":
+		return
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = AURA_SHADER
+	mat.set_shader_parameter("rim_color", PaletteCatalog.to_color(pal.get("rim", []) as Array))
+	mat.set_shader_parameter("tint_color", PaletteCatalog.to_color(pal.get("tint", []) as Array))
+	mat.set_shader_parameter("rim_strength", float(pal.get("rim_strength", 0.85)))
+	mat.set_shader_parameter("tint_mix", float(pal.get("tint_mix", 0.30)))
+	mat.set_shader_parameter("pulse_speed", 2.4)
+	target.material = mat
 
 
 func trigger_phase2_aura() -> void:

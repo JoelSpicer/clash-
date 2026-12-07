@@ -7,10 +7,18 @@ extends Control
 @onready var item_desc_label: RichTextLabel = $MarginContainer/HBoxContainer/RightPanel/ItemDesc
 @onready var buy_btn: Button = $MarginContainer/HBoxContainer/RightPanel/BuyButton
 
+const FighterSpritePreviewScript = preload("res://Scripts/UI/FighterSpritePreview.gd")
+
 @export var resource_catalog: Array[Resource] = []
 
 var selected_index: int = -1
 var _item_buttons: Array[Button] = []
+var _palette_mode: bool = false
+var _selected_palette_idx: int = -1
+var _palette_class: CharacterData.ClassType = CharacterData.ClassType.HEAVY
+var _mode_toggle_btn: Button = null
+var _palette_class_opt: OptionButton = null
+var _palette_preview: FighterSpritePreview = null
 
 
 func _ready() -> void:
@@ -85,8 +93,36 @@ func _apply_modern_panel_chrome() -> void:
 			token_label.add_theme_font_size_override("font_size", 14)
 			token_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
 
+		_mode_toggle_btn = Button.new()
+		_mode_toggle_btn.text = "PALETTES"
+		_mode_toggle_btn.custom_minimum_size = Vector2(96, 28)
+		_mode_toggle_btn.pressed.connect(func() -> void:
+			_palette_mode = not _palette_mode
+			_mode_toggle_btn.text = "UNLOCKS" if _palette_mode else "PALETTES"
+			if _palette_class_opt != null:
+				_palette_class_opt.visible = _palette_mode
+			selected_index = -1
+			_selected_palette_idx = -1
+			AudioManager.play_sfx("ui_click")
+			_refresh_ui()
+		)
+		left_hdr.add_child(_mode_toggle_btn)
+
 		left_panel.add_child(left_hdr)
 		left_panel.move_child(left_hdr, 0)
+
+		_palette_class_opt = OptionButton.new()
+		_palette_class_opt.visible = false
+		_palette_class_opt.add_item("Equip for: Heavy", int(CharacterData.ClassType.HEAVY))
+		_palette_class_opt.add_item("Equip for: Patient", int(CharacterData.ClassType.PATIENT))
+		_palette_class_opt.add_item("Equip for: Quick", int(CharacterData.ClassType.QUICK))
+		_palette_class_opt.add_item("Equip for: Technical", int(CharacterData.ClassType.TECHNICAL))
+		_palette_class_opt.item_selected.connect(func(idx: int) -> void:
+			_palette_class = _palette_class_opt.get_item_id(idx) as CharacterData.ClassType
+			_refresh_ui()
+		)
+		left_panel.add_child(_palette_class_opt)
+		left_panel.move_child(_palette_class_opt, 1)
 
 		var sep_l: HSeparator = HSeparator.new()
 		left_panel.add_child(sep_l)
@@ -122,6 +158,12 @@ func _apply_modern_panel_chrome() -> void:
 		if item_icon != null:
 			item_icon.custom_minimum_size = Vector2(140, 140)
 			item_icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			_palette_preview = FighterSpritePreviewScript.new()
+			_palette_preview.custom_minimum_size = Vector2(150, 150)
+			_palette_preview.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			_palette_preview.visible = false
+			right_panel.add_child(_palette_preview)
+			right_panel.move_child(_palette_preview, item_icon.get_index() + 1)
 		if item_name_label != null:
 			item_name_label.add_theme_font_size_override("font_size", 24)
 		if buy_btn != null:
@@ -137,6 +179,35 @@ func _refresh_ui() -> void:
 		inventory_list.remove_child(child)
 		child.queue_free()
 	_item_buttons.clear()
+
+	if _palette_mode:
+		if item_icon != null:
+			item_icon.visible = false
+		if _palette_preview != null:
+			_palette_preview.visible = true
+		var eq_id: String = PaletteCatalog.get_equipped_palette_id(_palette_class)
+		for i: int in range(PaletteCatalog.PALETTES.size()):
+			var pal: Dictionary = PaletteCatalog.PALETTES[i]
+			var pid: String = str(pal["id"])
+			var owned: bool = PaletteCatalog.is_unlocked(pid)
+			var is_eq: bool = (pid == eq_id)
+			var btn: Button = Button.new()
+			btn.custom_minimum_size = Vector2(0, 44)
+			btn.text = "%s [%s]" % [str(pal["name"]), "EQUIPPED" if is_eq else ("OWNED" if owned else "%dT" % int(pal["cost"]))]
+			btn.focus_mode = Control.FOCUS_ALL
+			var cap_i: int = i
+			btn.pressed.connect(func() -> void: _select_palette(cap_i, true))
+			inventory_list.add_child(btn)
+			_item_buttons.append(btn)
+		if _selected_palette_idx < 0 or _selected_palette_idx >= PaletteCatalog.PALETTES.size():
+			_selected_palette_idx = 0
+		_select_palette(_selected_palette_idx, false)
+		return
+
+	if item_icon != null:
+		item_icon.visible = true
+	if _palette_preview != null:
+		_palette_preview.visible = false
 
 	var first_unowned_idx: int = -1
 	for i: int in range(resource_catalog.size()):
@@ -260,7 +331,50 @@ func _select_item(index: int, play_sfx: bool = true) -> void:
 		buy_btn.text = "INSUFFICIENT FUNDS"
 
 
+func _select_palette(index: int, play_sfx: bool = true) -> void:
+	if index < 0 or index >= PaletteCatalog.PALETTES.size() or RunManager.meta_data == null:
+		return
+	if play_sfx:
+		AudioManager.play_sfx("ui_click")
+	_selected_palette_idx = index
+	var pal: Dictionary = PaletteCatalog.PALETTES[index]
+	var pid: String = str(pal["id"])
+	item_name_label.text = str(pal["name"])
+	item_desc_label.text = str(pal.get("desc", ""))
+	if _palette_preview != null:
+		var preview_col: Color = PaletteCatalog.to_color(pal.get("rim", []) as Array)
+		_palette_preview.set_class_sprite(_palette_class, false, &"idle", null, preview_col)
+	var owned: bool = PaletteCatalog.is_unlocked(pid)
+	var is_eq: bool = (pid == PaletteCatalog.get_equipped_palette_id(_palette_class))
+	if is_eq:
+		buy_btn.disabled = true
+		buy_btn.text = "EQUIPPED"
+	elif owned:
+		buy_btn.disabled = false
+		buy_btn.text = "EQUIP PALETTE"
+	elif RunManager.meta_data.circuit_tokens >= int(pal["cost"]):
+		buy_btn.disabled = false
+		buy_btn.text = "UNLOCK PALETTE (%dT)" % int(pal["cost"])
+	else:
+		buy_btn.disabled = true
+		buy_btn.text = "INSUFFICIENT FUNDS"
+
+
 func _on_buy_pressed() -> void:
+	if _palette_mode:
+		if _selected_palette_idx < 0 or _selected_palette_idx >= PaletteCatalog.PALETTES.size() or RunManager.meta_data == null:
+			return
+		var pal: Dictionary = PaletteCatalog.PALETTES[_selected_palette_idx]
+		var pid: String = str(pal["id"])
+		if not PaletteCatalog.is_unlocked(pid):
+			if PaletteCatalog.unlock_palette(pid, RunManager.meta_data):
+				PaletteCatalog.equip_palette(_palette_class, pid)
+				AudioManager.play_sfx("ui_confirm")
+		else:
+			PaletteCatalog.equip_palette(_palette_class, pid)
+			AudioManager.play_sfx("ui_confirm")
+		_refresh_ui()
+		return
 	if selected_index < 0 or selected_index >= resource_catalog.size() or RunManager.meta_data == null:
 		return
 	var res: Resource = resource_catalog[selected_index]

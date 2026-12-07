@@ -158,6 +158,84 @@ func _build_ui() -> void:
 	tape_pad.add_child(tape_vbox)
 	_populate_fight_tapes(tape_vbox)
 
+	# --- TAB 5: HALL OF FAME (PAST CIRCUIT RUNS) ---
+	var hof_tab: ScrollContainer = ScrollContainer.new()
+	hof_tab.name = "Hall of Fame"
+	hof_tab.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_tabs.add_child(hof_tab)
+
+	var hof_pad: MarginContainer = MarginContainer.new()
+	hof_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hof_pad.add_theme_constant_override("margin_left", 16)
+	hof_pad.add_theme_constant_override("margin_right", 16)
+	hof_pad.add_theme_constant_override("margin_top", 14)
+	hof_pad.add_theme_constant_override("margin_bottom", 14)
+	hof_tab.add_child(hof_pad)
+
+	var hof_vbox: VBoxContainer = VBoxContainer.new()
+	hof_vbox.name = "HallOfFameVBox"
+	hof_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hof_vbox.add_theme_constant_override("separation", 8)
+	hof_pad.add_child(hof_vbox)
+	_populate_hall_of_fame(hof_vbox)
+
+
+func _populate_hall_of_fame(vbox: VBoxContainer) -> void:
+	for c: Node in vbox.get_children():
+		c.queue_free()
+	var runs: Array[Dictionary] = CircuitHistoryStore.load_runs()
+	if runs.is_empty():
+		var empty: Label = Label.new()
+		empty.text = "No finished Circuit runs recorded yet. Complete or fall in a Circuit League to enshrine your build!"
+		empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		empty.add_theme_color_override("font_color", Color(0.7, 0.7, 0.7))
+		vbox.add_child(empty)
+		return
+	for entry: Dictionary in runs:
+		var won: bool = bool(entry.get("won", false))
+		var row: PanelContainer = _make_panel(
+			Color(0.08, 0.09, 0.08, 0.96) if won else Color(0.09, 0.08, 0.08, 0.95),
+			Color(1.0, 0.85, 0.35, 0.85) if won else Color(0.45, 0.30, 0.30, 0.9)
+		)
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vbox.add_child(row)
+		var hb: HBoxContainer = HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 10)
+		row.add_child(hb)
+
+		var badge: String = "★ CHAMPION" if won else "FALLEN"
+		var sp_str: String = (" · Sponsor: %s" % str(entry.get("sponsor", ""))) if str(entry.get("sponsor", "")) != "" else ""
+		var info: Label = Label.new()
+		info.text = "[%s] %s (%s) · League %d · HP %d / SP %d%s" % [
+			badge,
+			str(entry.get("character_name", "Challenger")),
+			str(entry.get("class_name", "Heavy")),
+			int(entry.get("leagues_won", 0)),
+			int(entry.get("max_hp", 5)),
+			int(entry.get("max_sp", 4)),
+			sp_str,
+		]
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.clip_text = true
+		info.add_theme_font_size_override("font_size", 13)
+		hb.add_child(info)
+
+		var clone_btn: Button = Button.new()
+		clone_btn.text = "CLONE TO CUSTOM"
+		clone_btn.custom_minimum_size = Vector2(150, 32)
+		var cap_entry: Dictionary = entry.duplicate(true)
+		clone_btn.pressed.connect(func() -> void:
+			var saved: Dictionary = CircuitHistoryStore.clone_run_to_custom_fighter(cap_entry)
+			if not saved.is_empty():
+				AudioManager.play_sfx("ui_confirm")
+				clone_btn.text = "CLONED!"
+				clone_btn.disabled = true
+			else:
+				AudioManager.play_sfx("error")
+		)
+		hb.add_child(clone_btn)
+
 
 func _populate_fight_tapes(vbox: VBoxContainer) -> void:
 	for c: Node in vbox.get_children():
@@ -271,6 +349,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif ke.keycode == KEY_4:
 		_tabs.current_tab = 3
+		get_viewport().set_input_as_handled()
+	elif ke.keycode == KEY_5 and _tabs.get_tab_count() > 4:
+		_tabs.current_tab = 4
 		get_viewport().set_input_as_handled()
 
 

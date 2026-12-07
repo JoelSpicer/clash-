@@ -9,7 +9,7 @@ func _ready() -> void:
 
 
 func _on_damage(_target: int, amount: int, is_blocked: bool) -> void:
-	if is_blocked:
+	if is_blocked or GameManager.is_fast_simulating:
 		return
 
 	if amount >= 3:
@@ -19,7 +19,7 @@ func _on_damage(_target: int, amount: int, is_blocked: bool) -> void:
 
 
 func stop_frame(duration: float) -> void:
-	if DisplayServer.get_name() == "headless":
+	if DisplayServer.get_name() == "headless" or GameManager.is_fast_simulating:
 		return
 	if multiplayer.has_multiplayer_peer() and multiplayer.get_peers().size() > 0:
 		return

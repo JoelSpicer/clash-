@@ -57,6 +57,7 @@ func toggle_inspect() -> void:
 	if not inspect_popup or not inspect_btn:
 		return
 	inspect_popup.visible = not inspect_popup.visible
+	_sync_breadcrumb_visibility()
 	if inspect_popup.visible:
 		inspect_btn.text = "CLOSE INSPECT"
 		populate_enemy_deck()
@@ -68,6 +69,7 @@ func toggle_env_popup() -> void:
 	if not env_popup:
 		return
 	env_popup.visible = not env_popup.visible
+	_sync_breadcrumb_visibility()
 	if env_popup.visible:
 		if env_title:
 			env_title.text = "ENVIRONMENT: " + GameManager.current_environment_name.to_upper()
@@ -77,6 +79,18 @@ func toggle_env_popup() -> void:
 			if not haz.is_empty():
 				txt += "[color=#ffd966][b]LEAGUE 2+ HAZARD — %s:[/b][/color] %s\n" % [str(haz["name"]), str(haz["desc"])]
 			env_details.text = txt
+
+
+func _sync_breadcrumb_visibility() -> void:
+	if overlay_parent == null:
+		return
+	var any_open: bool = (inspect_popup != null and inspect_popup.visible) or (env_popup != null and env_popup.visible)
+	var bc: Control = overlay_parent.get_node_or_null("ClashBreadcrumbPill") as Control
+	if bc != null and any_open:
+		bc.visible = false
+	var exp: Control = overlay_parent.get_node_or_null("ClashRuleExplainPanel") as Control
+	if exp != null and any_open:
+		exp.visible = false
 
 
 func open_compendium() -> void:

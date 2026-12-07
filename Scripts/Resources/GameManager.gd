@@ -73,6 +73,8 @@ var p1_data: CharacterData
 var p2_data: CharacterData
 
 var rival_intro_override: String = ""
+var is_fast_simulating: bool = false
+var selected_ai_personality: String = "Auto"
 
 # --- NETWORK VARS ---
 var p1_network_id: int = 0
@@ -105,6 +107,7 @@ func start_combat(p1: CharacterData, p2: CharacterData) -> void:
 func reset_combat() -> void:
 	_match_epoch += 1
 	current_state = State.SETUP
+	AIAdaptive.reset_habits()
 	if RunManager and RunManager.has_method("notify_match_started"):
 		RunManager.notify_match_started()
 
@@ -342,6 +345,7 @@ func resolve_clash() -> void:
 	if state.p1_action_queue != null:
 		state.p1_last_action_name = state.p1_action_queue.display_name
 		state.p1_last_cost = state.p1_action_queue.cost
+		AIAdaptive.record_opponent_card(1, state.p1_action_queue)
 	else:
 		state.p1_last_action_name = ""
 		state.p1_last_cost = 0
@@ -349,6 +353,7 @@ func resolve_clash() -> void:
 	if state.p2_action_queue != null:
 		state.p2_last_action_name = state.p2_action_queue.display_name
 		state.p2_last_cost = state.p2_action_queue.cost
+		AIAdaptive.record_opponent_card(2, state.p2_action_queue)
 	else:
 		state.p2_last_action_name = ""
 		state.p2_last_cost = 0
@@ -1053,7 +1058,7 @@ func _handle_death(winner_id: int) -> void:
 			emit_signal("combat_log_updated", ">> Victory Sustain! Recovered " + str(heal_amt) + " HP.")
 			print("Victory Heal: +%d HP" % heal_amt)
 
-	if not current_fight_tape.is_empty():
+	if not is_fast_simulating and not current_fight_tape.is_empty():
 		last_completed_fight_tape = FightTapeStoreScript.finish_and_save_tape(current_fight_tape, game_winner)
 		current_fight_tape = {}
 
@@ -1309,7 +1314,7 @@ func _load_backgrounds() -> void:
 		print("ERROR: Could not find 'res://Art/Background/' folder.")
 
 func _update_dynamic_music() -> void:
-	if p1_data.max_hp <= 0: return
+	if is_fast_simulating or p1_data == null or p1_data.max_hp <= 0: return
 	
 	var hp_percent: float = float(p1_data.current_hp) / float(p1_data.max_hp)
 	
@@ -1328,8 +1333,8 @@ func _update_dynamic_music() -> void:
 ### ==============================================================================
 
 func broadcast_state_snapshot() -> void:
-	# Only the authoritative headless server (or the host, if P2P) is allowed to broadcast truth
-	if not multiplayer.is_server():
+	# Only the authoritative headless server (or the host, if P2P) with connected peers broadcasts truth
+	if is_fast_simulating or not multiplayer.has_multiplayer_peer() or not multiplayer.is_server() or multiplayer.get_peers().is_empty():
 		return
 		
 	var snapshot: Dictionary = {

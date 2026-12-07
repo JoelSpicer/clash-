@@ -108,6 +108,19 @@ func _apply_aura_shader() -> void:
 		mat.set_shader_parameter("tint_mix", 0.18)
 		mat.set_shader_parameter("pulse_speed", 3.4)
 		_sprite.material = mat
+	elif DisplayServer.get_name() != "headless":
+		var pal: Dictionary = PaletteCatalog.get_equipped_palette(_current_class)
+		if str(pal.get("id", "default")) != "default":
+			var pmat: ShaderMaterial = ShaderMaterial.new()
+			pmat.shader = AURA_SHADER
+			pmat.set_shader_parameter("rim_color", PaletteCatalog.to_color(pal.get("rim", []) as Array))
+			pmat.set_shader_parameter("tint_color", PaletteCatalog.to_color(pal.get("tint", []) as Array))
+			pmat.set_shader_parameter("rim_strength", float(pal.get("rim_strength", 0.85)))
+			pmat.set_shader_parameter("tint_mix", float(pal.get("tint_mix", 0.30)))
+			pmat.set_shader_parameter("pulse_speed", 2.2)
+			_sprite.material = pmat
+		else:
+			_sprite.material = null
 	else:
 		_sprite.material = null
 

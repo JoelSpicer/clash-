@@ -3,6 +3,7 @@ extends Control
 const PRESETS_DIR: String = "res://Data/Presets/"
 const ARENA_OPTIONS: Array[String] = ["Random", "Cage", "Ring", "Subway", "Dojo", "Rooftop", "Street", "Colosseum"]
 const DIFFICULTY_LABELS: Array[String] = ["Very Easy", "Easy", "Medium", "Hard", "Very Hard"]
+const AI_STYLE_OPTIONS: Array[String] = ["Auto", "Balanced", "Aggressive", "Defensive", "Trickster", "Adaptive"]
 const CustomFighterStoreScript = preload("res://Scripts/Meta/CustomFighterStore.gd")
 const FighterSpritePreviewScript = preload("res://Scripts/UI/FighterSpritePreview.gd")
 
@@ -25,6 +26,7 @@ var roster_entries: Array[Dictionary] = []
 var builder_btn: Button = null
 var _p1_sprite_preview: FighterSpritePreview = null
 var _p2_sprite_preview: FighterSpritePreview = null
+var _ai_style_opt: OptionButton = null
 
 
 func _ready() -> void:
@@ -136,6 +138,18 @@ func _setup_match_options() -> void:
 		difficulty_option.add_item(d_name)
 	difficulty_option.selected = clampi(int(GameManager.ai_difficulty), 0, DIFFICULTY_LABELS.size() - 1)
 
+	if _ai_style_opt == null and vs_column != null and difficulty_option != null:
+		_ai_style_opt = OptionButton.new()
+		_ai_style_opt.name = "AIStyleOption"
+		_ai_style_opt.fit_to_longest_item = false
+		_ai_style_opt.clip_text = true
+		_ai_style_opt.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		for st_name: String in AI_STYLE_OPTIONS:
+			_ai_style_opt.add_item("AI: %s" % st_name)
+		_ai_style_opt.selected = maxi(0, AI_STYLE_OPTIONS.find(GameManager.selected_ai_personality))
+		vs_column.add_child(_ai_style_opt)
+		vs_column.move_child(_ai_style_opt, difficulty_option.get_index() + 1)
+
 
 func _build_roster_fighter(idx: int) -> CharacterData:
 	if idx < 0 or idx >= roster_entries.size():
@@ -202,16 +216,19 @@ func _update_p2_mode_visuals() -> void:
 		p2_mode_btn.modulate = Color(0.55, 0.85, 1.0)
 		diff_label.visible = true
 		difficulty_option.visible = true
+		if _ai_style_opt != null: _ai_style_opt.visible = true
 	elif GameManager.p2_is_custom:
 		p2_mode_btn.text = "MODE: P1 vs P2 (LOCAL)"
 		p2_mode_btn.modulate = Color(0.55, 1.0, 0.65)
 		diff_label.visible = false
 		difficulty_option.visible = false
+		if _ai_style_opt != null: _ai_style_opt.visible = false
 	else:
 		p2_mode_btn.text = "MODE: PLAYER vs CPU"
 		p2_mode_btn.modulate = Color.WHITE
 		diff_label.visible = true
 		difficulty_option.visible = true
+		if _ai_style_opt != null: _ai_style_opt.visible = true
 
 
 func _on_fight_pressed() -> void:
@@ -244,6 +261,15 @@ func _on_fight_pressed() -> void:
 		printerr("MenuQuick: Failed to build fighters.")
 		fight_btn.disabled = false
 		return
+
+	if _ai_style_opt != null:
+		var style_str: String = AI_STYLE_OPTIONS[clampi(_ai_style_opt.selected, 0, AI_STYLE_OPTIONS.size() - 1)]
+		GameManager.selected_ai_personality = style_str
+		var explicit_ai: AIBehavior = ClassFactory.create_ai_profile_by_name(style_str)
+		if explicit_ai != null:
+			p2.ai_profile = explicit_ai
+			if GameManager.p1_is_cpu:
+				p1.ai_profile = ClassFactory.create_ai_profile_by_name(style_str)
 
 	GameManager.next_match_p1_data = p1
 	GameManager.next_match_p2_data = p2

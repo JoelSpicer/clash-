@@ -1158,6 +1158,80 @@ func _test_new_feature_suite() -> void:
 	SettingsManager.update_accessibility("colorblind_markers", prev_cb)
 	_check("SettingsManager Accessibility flags toggle and restore cleanly", acc_ok)
 
+	# 15. PaletteCatalog unlock, equip, and fallback
+	var tmp_pal_path: String = "user://__regression_palettes.json"
+	if FileAccess.file_exists(tmp_pal_path):
+		DirAccess.remove_absolute(tmp_pal_path)
+	var pal_meta: GlobalSaveData = GlobalSaveData.new()
+	pal_meta.circuit_tokens = 30
+	var unlocked_ok: bool = PaletteCatalog.unlock_palette("cyber_neon", pal_meta, tmp_pal_path)
+	var eq_ok: bool = PaletteCatalog.equip_palette(CharacterData.ClassType.QUICK, "cyber_neon", tmp_pal_path)
+	var active_pal: Dictionary = PaletteCatalog.get_equipped_palette(CharacterData.ClassType.QUICK, tmp_pal_path)
+	_check("PaletteCatalog unlocks, equips per class, and deducts tokens cleanly",
+		unlocked_ok and eq_ok and pal_meta.circuit_tokens == 10 and str(active_pal.get("id", "")) == "cyber_neon",
+		"tokens=%d active=%s" % [pal_meta.circuit_tokens, str(active_pal)])
+	if FileAccess.file_exists(tmp_pal_path):
+		DirAccess.remove_absolute(tmp_pal_path)
+
+	# 16. CircuitHistoryStore record + clone_run_to_custom_fighter roundtrip
+	var tmp_hof_path: String = "user://__regression_hof.json"
+	if FileAccess.file_exists(tmp_hof_path):
+		DirAccess.remove_absolute(tmp_hof_path)
+	var champ_f: CharacterData = _make_fighter("Circuit Champ", CharacterData.ClassType.HEAVY, 7, 5)
+	champ_f.deck = [_action("Basic Light"), _action("Basic Block"), _action("Drop Kick")]
+	var hof_entry: Dictionary = CircuitHistoryStore.record_run(champ_f, 1, true, "Test Run", "Iron Co", tmp_hof_path)
+	var cloned: Dictionary = CircuitHistoryStore.clone_run_to_custom_fighter(hof_entry)
+	var cloned_id: String = str(cloned.get("id", ""))
+	var cloned_ok: bool = cloned_id != "" and str(cloned.get("name", "")).find("(Clone)") != -1
+	_check("CircuitHistoryStore records runs & clones Champion cleanly to Custom Roster",
+		cloned_ok and int(hof_entry.get("leagues_won", 0)) == 1,
+		"cloned=%s" % str(cloned))
+	if cloned_id != "":
+		CustomFighterStoreScript.delete_fighter(cloned_id)
+	if FileAccess.file_exists(tmp_hof_path):
+		DirAccess.remove_absolute(tmp_hof_path)
+
+	# 17. AIAdaptive habit tracking & scoring bonus
+	AIAdaptive.reset_habits()
+	var blk: ActionData = _action("Basic Block")
+	AIAdaptive.record_opponent_card(1, blk)
+	AIAdaptive.record_opponent_card(1, blk)
+	AIAdaptive.record_opponent_card(1, blk)
+	var adaptive_ai: AIAdaptive = AIAdaptive.new()
+	var p_me: CharacterData = _make_fighter("Bot", CharacterData.ClassType.TECHNICAL, 6, 4)
+	var p_opp: CharacterData = _make_fighter("Spammer", CharacterData.ClassType.HEAVY, 6, 4)
+	var gb_card: ActionData = _action("Basic Technical")
+	var normal_card: ActionData = _action("Basic Light")
+	GameManager.start_combat(p_opp, p_me)
+	AIAdaptive.record_opponent_card(1, blk)
+	AIAdaptive.record_opponent_card(1, blk)
+	AIAdaptive.record_opponent_card(1, blk)
+	var s_gb: float = adaptive_ai.score_action(gb_card, p_me, p_opp, 2)
+	var s_lg: float = adaptive_ai.score_action(normal_card, p_me, p_opp, 2)
+	_check("AIAdaptive boosts Guard Break score when opponent spams Block",
+		s_gb > s_lg, "gb=%.1f light=%.1f" % [s_gb, s_lg])
+
+	# 18. SealedDraftStore 8-card + 1-gear draft completion & fighter hydration
+	var tmp_sd_path: String = "user://__regression_sealed.json"
+	if FileAccess.file_exists(tmp_sd_path):
+		DirAccess.remove_absolute(tmp_sd_path)
+	var sd: Dictionary = SealedDraftStore.create_draft("1p_gauntlet", CharacterData.ClassType.QUICK, CharacterData.ClassType.HEAVY, "Dojo", 2, tmp_sd_path)
+	for _pick: int in range(9):
+		sd = SealedDraftStore.pick_offer(sd, 0, tmp_sd_path)
+	var sd_fighter: CharacterData = SealedDraftStore.build_drafted_fighter(sd, 1)
+	_check("SealedDraftStore completes 8-card + 1-gear draft & builds valid fighter",
+		str(sd.get("phase", "")) == "ready" and sd_fighter != null and sd_fighter.deck.size() == 8 and not sd_fighter.equipment.is_empty(),
+		"phase=%s deck=%d eq=%d" % [str(sd.get("phase", "")), sd_fighter.deck.size() if sd_fighter != null else -1, sd_fighter.equipment.size() if sd_fighter != null else -1])
+	if FileAccess.file_exists(tmp_sd_path):
+		DirAccess.remove_absolute(tmp_sd_path)
+
+	# 19. SettingsManager pinned_battle_music persistence
+	var prev_pin: String = SettingsManager.get_pinned_battle_music()
+	SettingsManager.update_pinned_battle_music("Street")
+	var pin_ok: bool = SettingsManager.get_pinned_battle_music() == "Street"
+	SettingsManager.update_pinned_battle_music(prev_pin)
+	_check("SettingsManager persists pinned_battle_music cleanly", pin_ok)
+
 
 func _test_all_28_dojo_trials() -> void:
 	var cases: Array[Dictionary] = [

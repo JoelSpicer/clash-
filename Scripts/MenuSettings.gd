@@ -69,10 +69,10 @@ func _make_dark_card(min_width: float = 300.0) -> PanelContainer:
 	st.border_color = Color(0.267, 0.267, 0.267, 1.0)
 	st.set_border_width_all(2)
 	st.set_corner_radius_all(4)
-	st.content_margin_left = 18
-	st.content_margin_right = 18
-	st.content_margin_top = 14
-	st.content_margin_bottom = 14
+	st.content_margin_left = 14
+	st.content_margin_right = 14
+	st.content_margin_top = 8
+	st.content_margin_bottom = 8
 	panel.add_theme_stylebox_override("panel", st)
 	return panel
 
@@ -80,7 +80,7 @@ func _make_dark_card(min_width: float = 300.0) -> PanelContainer:
 func _make_card_section(title_text: String, min_width: float) -> Dictionary:
 	var card: PanelContainer = _make_dark_card(min_width)
 	var content: VBoxContainer = VBoxContainer.new()
-	content.add_theme_constant_override("separation", 8)
+	content.add_theme_constant_override("separation", 5)
 	card.add_child(content)
 
 	var hdr: Label = Label.new()
@@ -100,10 +100,10 @@ func _setup_combat_speed_and_dev_drawer() -> void:
 	if center == null or vb == null:
 		return
 
-	center.offset_left = 28.0
-	center.offset_right = -28.0
-	center.offset_top = 56.0
-	center.offset_bottom = -14.0
+	center.offset_left = 24.0
+	center.offset_right = -24.0
+	center.offset_top = 42.0
+	center.offset_bottom = -8.0
 
 	var side_hb: HBoxContainer = HBoxContainer.new()
 	side_hb.name = "SettingsColumns"
@@ -126,6 +126,45 @@ func _setup_combat_speed_and_dev_drawer() -> void:
 	for n: Control in audio_nodes:
 		if n != null:
 			n.reparent(audio_vb)
+
+	audio_vb.add_child(HSeparator.new())
+	var juk_hdr: Label = Label.new()
+	juk_hdr.text = "SOUNDTRACK JUKEBOX"
+	juk_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	juk_hdr.add_theme_font_size_override("font_size", 13)
+	juk_hdr.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
+	audio_vb.add_child(juk_hdr)
+
+	var juk_hb: HBoxContainer = HBoxContainer.new()
+	juk_hb.add_theme_constant_override("separation", 6)
+	audio_vb.add_child(juk_hb)
+
+	var tracks: Array[String] = ["Auto", "Ring", "Dojo", "Street", "Menus"]
+	var juk_opt: OptionButton = OptionButton.new()
+	juk_opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	juk_opt.custom_minimum_size = Vector2(120, 28)
+	juk_opt.fit_to_longest_item = false
+	juk_opt.clip_text = true
+	for tr: String in tracks:
+		juk_opt.add_item("Theme: %s" % tr)
+	juk_opt.selected = maxi(0, tracks.find(SettingsManager.get_pinned_battle_music()))
+	juk_opt.item_selected.connect(func(idx: int) -> void:
+		SettingsManager.update_pinned_battle_music(tracks[clampi(idx, 0, tracks.size() - 1)])
+	)
+	juk_hb.add_child(juk_opt)
+
+	var prev_btn: Button = Button.new()
+	prev_btn.text = "▶ PREVIEW"
+	prev_btn.custom_minimum_size = Vector2(88, 28)
+	prev_btn.add_theme_font_size_override("font_size", 11)
+	prev_btn.pressed.connect(func() -> void:
+		var sel: String = tracks[clampi(juk_opt.selected, 0, tracks.size() - 1)]
+		if sel == "Auto" or sel == "Menus":
+			AudioManager.play_music("menu_theme", 0.4)
+		else:
+			AudioManager.play_location_music(sel)
+	)
+	juk_hb.add_child(prev_btn)
 
 	# Column 2: Video & Gameplay
 	var video_sec: Dictionary = _make_card_section("VIDEO & GAMEPLAY", 310.0)
@@ -165,6 +204,8 @@ func _setup_combat_speed_and_dev_drawer() -> void:
 		var cb: CheckButton = CheckButton.new()
 		var akey: String = str(acc_pair[0])
 		cb.text = str(acc_pair[1])
+		cb.custom_minimum_size = Vector2(0, 24)
+		cb.add_theme_font_size_override("font_size", 12)
 		cb.button_pressed = bool(SettingsManager.settings_data.accessibility.get(akey, false))
 		cb.toggled.connect(func(on: bool) -> void:
 			SettingsManager.update_accessibility(akey, on)
@@ -182,19 +223,35 @@ func _setup_combat_speed_and_dev_drawer() -> void:
 	_dev_panel = dev_sec["card"] as PanelContainer
 	_dev_panel.name = "DevToolsSidePanel"
 	var dev_vb: VBoxContainer = dev_sec["vbox"] as VBoxContainer
-	dev_vb.add_theme_constant_override("separation", 6)
+	dev_vb.add_theme_constant_override("separation", 4)
 	side_hb.add_child(_dev_panel)
 
+	if token_label != null:
+		token_label.reparent(dev_vb)
+		token_label.visible = true
+
+	var tok_row: HBoxContainer = HBoxContainer.new()
+	tok_row.add_theme_constant_override("separation", 6)
+	dev_vb.add_child(tok_row)
+	for tb: Button in [add_tokens_btn, minus_tokens_btn]:
+		if tb != null:
+			tb.reparent(tok_row)
+			tb.visible = true
+			tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			tb.custom_minimum_size = Vector2(0, 30)
+			tb.add_theme_font_size_override("font_size", 12)
+
 	var dev_nodes: Array[Control] = [
-		token_label, add_tokens_btn, minus_tokens_btn, reset_tokens_btn,
-		reset_tutorials_btn, reset_trials_btn, wipe_save_btn,
+		reset_tokens_btn, reset_tutorials_btn, reset_trials_btn, wipe_save_btn,
 	]
 	for n: Control in dev_nodes:
 		if n != null:
 			n.reparent(dev_vb)
 			n.visible = true
 			if n is Button:
-				(n as Button).add_theme_font_size_override("font_size", 13)
+				var btn: Button = n as Button
+				btn.custom_minimum_size = Vector2(0, 30)
+				btn.add_theme_font_size_override("font_size", 12)
 
 	# Hide now-empty legacy single-column container
 	vb.visible = false

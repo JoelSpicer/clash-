@@ -81,38 +81,42 @@ func _build_ui() -> void:
 
 	# --- TOP BAR ---
 	var top_hb: HBoxContainer = HBoxContainer.new()
-	top_hb.add_theme_constant_override("separation", 16)
+	top_hb.add_theme_constant_override("separation", 10)
 	root_vb.add_child(top_hb)
 
 	var back_btn: Button = Button.new()
-	back_btn.text = "← BACK TO QUICK MATCH"
-	back_btn.custom_minimum_size = Vector2(220, 42)
+	back_btn.text = "← BACK"
+	back_btn.custom_minimum_size = Vector2(110, 38)
 	back_btn.pressed.connect(_on_back_pressed)
 	top_hb.add_child(back_btn)
 
 	var header: Label = Label.new()
-	header.text = "CUSTOM FIGHTER BUILDER (QUICK MATCH & LOCAL 2P)"
+	header.text = "CUSTOM FIGHTER BUILDER"
 	header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.clip_text = true
 	header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	header.add_theme_font_size_override("font_size", 24)
+	header.add_theme_font_size_override("font_size", 20)
 	header.add_theme_color_override("font_color", Color.WHITE)
 	top_hb.add_child(header)
 
 	_sparring_opp_opt = OptionButton.new()
-	_sparring_opp_opt.custom_minimum_size = Vector2(140, 42)
+	_sparring_opp_opt.custom_minimum_size = Vector2(150, 38)
+	_sparring_opp_opt.fit_to_longest_item = false
+	_sparring_opp_opt.clip_text = true
+	_sparring_opp_opt.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	for pr: PresetCharacter in _sparring_presets:
 		_sparring_opp_opt.add_item("vs %s" % pr.character_name)
 	top_hb.add_child(_sparring_opp_opt)
 
 	var test_btn: Button = Button.new()
 	test_btn.text = "TEST IN ARENA"
-	test_btn.custom_minimum_size = Vector2(150, 42)
+	test_btn.custom_minimum_size = Vector2(130, 38)
 	test_btn.pressed.connect(_on_test_in_arena_pressed)
 	top_hb.add_child(test_btn)
 
 	var save_btn: Button = Button.new()
 	save_btn.text = "SAVE FIGHTER"
-	save_btn.custom_minimum_size = Vector2(150, 42)
+	save_btn.custom_minimum_size = Vector2(130, 38)
 	save_btn.pressed.connect(_on_save_pressed)
 	top_hb.add_child(save_btn)
 
@@ -124,8 +128,9 @@ func _build_ui() -> void:
 
 	# 1. LEFT COLUMN: SAVED ROSTER
 	var left_panel: PanelContainer = _make_panel(Color(0.067, 0.067, 0.067, 0.96), Color(0.267, 0.267, 0.267, 1.0))
-	left_panel.custom_minimum_size = Vector2(220, 0)
+	left_panel.custom_minimum_size = Vector2(200, 0)
 	left_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left_panel.clip_contents = true
 	body_hb.add_child(left_panel)
 
 	var left_vb: VBoxContainer = VBoxContainer.new()
@@ -189,8 +194,9 @@ func _build_ui() -> void:
 
 	# 2. CENTER COLUMN: IDENTITY, POINT-BUY STATS & SANDBOX
 	var mid_panel: PanelContainer = _make_panel(Color(0.067, 0.067, 0.067, 0.96), Color(0.267, 0.267, 0.267, 1.0))
-	mid_panel.custom_minimum_size = Vector2(310, 0)
+	mid_panel.custom_minimum_size = Vector2(280, 0)
 	mid_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	mid_panel.clip_contents = true
 	body_hb.add_child(mid_panel)
 
 	var mid_scroll: ScrollContainer = ScrollContainer.new()
@@ -303,6 +309,7 @@ func _build_ui() -> void:
 	var right_panel: PanelContainer = _make_panel(Color(0.067, 0.067, 0.067, 0.96), Color(0.267, 0.267, 0.267, 1.0))
 	right_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right_panel.clip_contents = true
 	body_hb.add_child(right_panel)
 
 	var right_vb: VBoxContainer = VBoxContainer.new()
@@ -310,21 +317,21 @@ func _build_ui() -> void:
 	right_panel.add_child(right_vb)
 
 	var filter_hb: HBoxContainer = HBoxContainer.new()
-	filter_hb.add_theme_constant_override("separation", 10)
+	filter_hb.add_theme_constant_override("separation", 6)
 	right_vb.add_child(filter_hb)
 
 	var pool_lbl: Label = Label.new()
 	pool_lbl.text = "ACTIONS (MAX 8)"
 	pool_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pool_lbl.clip_text = true
-	pool_lbl.add_theme_font_size_override("font_size", 15)
+	pool_lbl.add_theme_font_size_override("font_size", 14)
 	pool_lbl.add_theme_color_override("font_color", Color.WHITE)
 	filter_hb.add_child(pool_lbl)
 
 	for pair: Array in [["ALL", 0], ["OFFENCE", 1], ["DEFENCE", 2]]:
 		var fbtn: Button = Button.new()
 		fbtn.text = str(pair[0])
-		fbtn.custom_minimum_size = Vector2(74, 32)
+		fbtn.custom_minimum_size = Vector2(68, 30)
 		var fidx: int = int(pair[1])
 		fbtn.pressed.connect(func() -> void:
 			_card_filter = fidx

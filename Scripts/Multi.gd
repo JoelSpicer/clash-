@@ -57,10 +57,10 @@ func _make_dark_panel() -> PanelContainer:
 	s.border_color = Color(0.267, 0.267, 0.267, 1.0)
 	s.set_border_width_all(2)
 	s.set_corner_radius_all(4)
-	s.content_margin_left = 18
-	s.content_margin_right = 18
-	s.content_margin_top = 14
-	s.content_margin_bottom = 14
+	s.content_margin_left = 16
+	s.content_margin_right = 16
+	s.content_margin_top = 10
+	s.content_margin_bottom = 10
 	p.add_theme_stylebox_override("panel", s)
 	return p
 
@@ -78,16 +78,16 @@ func _build_modern_lobby_layout() -> void:
 	var margin: MarginContainer = MarginContainer.new()
 	margin.name = "LobbyMargin"
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 36)
-	margin.add_theme_constant_override("margin_right", 36)
-	margin.add_theme_constant_override("margin_top", 64)
-	margin.add_theme_constant_override("margin_bottom", 16)
+	margin.add_theme_constant_override("margin_left", 16)
+	margin.add_theme_constant_override("margin_right", 16)
+	margin.add_theme_constant_override("margin_top", 8)
+	margin.add_theme_constant_override("margin_bottom", 8)
 	add_child(margin)
 
 	var root_vb: VBoxContainer = VBoxContainer.new()
 	root_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root_vb.add_theme_constant_override("separation", 12)
+	root_vb.add_theme_constant_override("separation", 8)
 	margin.add_child(root_vb)
 
 	# Header bar
@@ -119,11 +119,12 @@ func _build_modern_lobby_layout() -> void:
 	var left_panel: PanelContainer = _make_dark_panel()
 	left_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left_panel.clip_contents = true
 	body_hb.add_child(left_panel)
 
 	var left_vb: VBoxContainer = VBoxContainer.new()
 	left_vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	left_vb.add_theme_constant_override("separation", 10)
+	left_vb.add_theme_constant_override("separation", 6)
 	left_panel.add_child(left_vb)
 
 	var left_hdr: Label = Label.new()
@@ -143,7 +144,7 @@ func _build_modern_lobby_layout() -> void:
 		left_vb.add_child(title_badge)
 
 	_preview_sprite = FighterSpritePreviewScript.new()
-	_preview_sprite.custom_minimum_size = Vector2(190, 200)
+	_preview_sprite.custom_minimum_size = Vector2(150, 160)
 	_preview_sprite.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	left_vb.add_child(_preview_sprite)
 
@@ -168,11 +169,12 @@ func _build_modern_lobby_layout() -> void:
 	var right_panel: PanelContainer = _make_dark_panel()
 	right_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right_panel.clip_contents = true
 	body_hb.add_child(right_panel)
 
 	var right_vb: VBoxContainer = VBoxContainer.new()
 	right_vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	right_vb.add_theme_constant_override("separation", 14)
+	right_vb.add_theme_constant_override("separation", 8)
 	right_panel.add_child(right_vb)
 
 	var pick_lbl: Label = Label.new()
@@ -183,7 +185,10 @@ func _build_modern_lobby_layout() -> void:
 	right_vb.add_child(pick_lbl)
 
 	character_dropdown.reparent(right_vb)
-	character_dropdown.custom_minimum_size = Vector2(280, 42)
+	character_dropdown.custom_minimum_size = Vector2(260, 34)
+	character_dropdown.fit_to_longest_item = false
+	character_dropdown.clip_text = true
+	character_dropdown.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	character_dropdown.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 
 	# Private Room Code row
@@ -195,13 +200,13 @@ func _build_modern_lobby_layout() -> void:
 	_room_input = LineEdit.new()
 	_room_input.placeholder_text = "PUBLIC (OR 4-CHAR ROOM)"
 	_room_input.max_length = 4
-	_room_input.custom_minimum_size = Vector2(184, 36)
+	_room_input.custom_minimum_size = Vector2(180, 32)
 	_room_input.text = NetworkManager.pending_room_code
 	room_row.add_child(_room_input)
 
 	_gen_room_btn = Button.new()
 	_gen_room_btn.text = "NEW CODE"
-	_gen_room_btn.custom_minimum_size = Vector2(88, 36)
+	_gen_room_btn.custom_minimum_size = Vector2(88, 32)
 	_gen_room_btn.pressed.connect(func() -> void:
 		var code: String = NetworkManager.generate_room_code()
 		_room_input.text = code
@@ -232,7 +237,7 @@ func _build_modern_lobby_layout() -> void:
 	opt_row.add_child(_bo3_toggle)
 
 	join_button.reparent(right_vb)
-	join_button.custom_minimum_size = Vector2(280, 56)
+	join_button.custom_minimum_size = Vector2(260, 42)
 	join_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 
 	status_label = Label.new()

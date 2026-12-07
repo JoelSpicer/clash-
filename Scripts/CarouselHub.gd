@@ -36,13 +36,13 @@ var _onboarding_overlay: Control = null
 const ONBOARDING_FLAG_PATH: String = "user://onboarding_seen.flag"
 
 const HUB_CATEGORIES: Array[Dictionary] = [
-	{ "name": "PLAY", "indices": [0, 1, 3, 4, 10, 11, 9] },
+	{ "name": "PLAY", "indices": [0, 1, 3, 4, 10, 11, 13, 9] },
 	{ "name": "DOJO & CODEX", "indices": [2, 12, 8] },
 	{ "name": "META & SETTINGS", "indices": [5, 6, 7] },
 ]
 const SLIDE_SHORT_NAMES: Array[String] = [
 	"CIRCUIT", "QUICK MATCH", "DOJO TRIALS", "IRON GAUNTLET", "DAILY",
-	"SHOP", "PROFILE", "SETTINGS", "COMPENDIUM", "ONLINE", "CUP", "BOSS RUSH", "TRAINING LAB"
+	"SHOP", "PROFILE", "SETTINGS", "COMPENDIUM", "ONLINE", "CUP", "BOSS RUSH", "TRAINING LAB", "SEALED DRAFT"
 ]
 
 
@@ -142,6 +142,13 @@ func _ready() -> void:
 			"bg_path": "res://Art/Background/Dojo.png",
 			"tut_title": "TRAINING ROOM / LAB",
 			"tut_text": "Practice combos, Parries, Guard Breaks, Wall Crushes, and Supers against a customizable Dummy with Auto-Refill HP/SP, Momentum Pinning, and a live Clash Math Inspector.",
+		},
+		{
+			"title": "SEALED DRAFT",
+			"scene_path": "res://Scenes/MenuSealedDraft.tscn",
+			"bg_path": "res://Art/Background/LockerRoom.png",
+			"tut_title": "SEALED DRAFT SHOWDOWN",
+			"tut_text": "Draft an 8-card fighter from scratch (1 of 3 random cards × 8 rounds, plus 1 Equipment) and battle in a 5-bout 1P gauntlet or 2P alternating couch draft duel!",
 		},
 	]
 	

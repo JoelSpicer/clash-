@@ -381,6 +381,22 @@ func _build_fighter_side(
 		tr_lbl.add_theme_color_override("font_color", Color(0.76, 0.76, 0.76))
 		vbox.add_child(tr_lbl)
 
+	if data != null and not data.deck.is_empty():
+		var scout: Dictionary = DeckStatsBar.analyze_deck(data.deck)
+		var sc_lbl: Label = Label.new()
+		sc_lbl.text = "SCOUT: %s · Avg SP %.1f · GB×%d · Parry×%d" % [
+			str(scout.get("archetype", "BALANCED")),
+			float(scout.get("avg_cost", 0.0)),
+			int(scout.get("guard_breaks", 0)),
+			int(scout.get("parries", 0)),
+		]
+		sc_lbl.horizontal_alignment = align
+		sc_lbl.clip_text = true
+		sc_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		sc_lbl.add_theme_font_size_override("font_size", 11)
+		sc_lbl.add_theme_color_override("font_color", Color(0.55, 0.88, 1.0))
+		vbox.add_child(sc_lbl)
+
 	return { "bubble_panel": bubble_panel, "bubble_lbl": bubble_lbl }
 
 

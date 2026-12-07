@@ -91,6 +91,16 @@ func pick_random_ai_profile() -> AIBehavior:
 		return null
 	return AI_PRESETS.pick_random()
 
+
+static func create_ai_profile_by_name(style_name: String) -> AIBehavior:
+	match style_name:
+		"Balanced": return preload("res://Data/AI/AIBalanced.tres")
+		"Aggressive": return preload("res://Data/AI/AIAggressive.tres")
+		"Defensive": return preload("res://Data/AI/AIDefensive.tres")
+		"Trickster": return preload("res://Data/AI/AITrickster.tres")
+		"Adaptive": return preload("res://Scripts/Resources/AIAdaptive.gd").new()
+	return null
+
 func _load_bot_names() -> void:
 	var file_path: String = "res://Data/enemy_names.txt"
 	if FileAccess.file_exists(file_path):

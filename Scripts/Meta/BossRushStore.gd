@@ -119,7 +119,7 @@ static func build_player_fighter(store: Dictionary) -> CharacterData:
 				p.max_sp += eq.bonus_max_sp
 	# Apply bonus drafted cards (replace lowest-cost non-basic or append up to 8)
 	for cname: Variant in (run.get("bonus_card_names", []) as Array):
-		var act: ActionData = ClassFactory.get_action_by_name(str(cname))
+		var act: ActionData = ClassFactory.find_action_resource(str(cname))
 		if act != null:
 			var already: bool = false
 			for existing: ActionData in p.deck:

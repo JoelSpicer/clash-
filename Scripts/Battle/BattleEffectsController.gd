@@ -211,6 +211,36 @@ func play_super_cut_in(player_id: int, fighter_name: String, super_name: String,
 	)
 
 
+func play_combo_badge(player_id: int, streak: int, is_perfect_read: bool = false) -> void:
+	if host_layer == null or DisplayServer.get_name() == "headless":
+		return
+	if streak < 2 and not is_perfect_read:
+		return
+	var vp: Vector2 = host_layer.get_viewport().get_visible_rect().size
+	var lbl: Label = Label.new()
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl.z_index = 62
+	var accent: Color = Color(1.0, 0.85, 0.28) if is_perfect_read else (Color(0.45, 0.90, 1.0) if player_id == 1 else Color(1.0, 0.48, 0.40))
+	lbl.text = "★ PERFECT READ! ★" if is_perfect_read else ("%d HIT COMBO!" % streak)
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if player_id == 1 else HORIZONTAL_ALIGNMENT_RIGHT
+	lbl.add_theme_font_size_override("font_size", 24 if is_perfect_read else 22)
+	lbl.add_theme_color_override("font_color", accent)
+	lbl.add_theme_color_override("font_outline_color", Color.BLACK)
+	lbl.add_theme_constant_override("outline_size", 5)
+	lbl.position = Vector2(36.0, vp.y * 0.25) if player_id == 1 else Vector2(vp.x - 276.0, vp.y * 0.25)
+	lbl.size = Vector2(240.0, 38.0)
+	host_layer.add_child(lbl)
+
+	lbl.pivot_offset = lbl.size * 0.5
+	lbl.scale = Vector2(0.7, 0.7) if (SettingsManager == null or not SettingsManager.is_reduce_motion()) else Vector2.ONE
+	var tw: Tween = create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(lbl, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(lbl, "position:y", lbl.position.y - 18.0, 0.85).set_ease(Tween.EASE_OUT)
+	tw.chain().tween_property(lbl, "modulate:a", 0.0, 0.25)
+	tw.chain().tween_callback(lbl.queue_free)
+
+
 func _create_speed_lines() -> void:
 	if host_layer == null or DisplayServer.get_name() == "headless":
 		return

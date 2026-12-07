@@ -13,6 +13,7 @@ const SCENES_TO_SMOKE: Array[String] = [
 	"res://Scenes/MenuCup.tscn",
 	"res://Scenes/MenuBossRush.tscn",
 	"res://Scenes/MenuTraining.tscn",
+	"res://Scenes/MenuSealedDraft.tscn",
 	"res://Scenes/ShopTerminal.tscn",
 	"res://Scenes/MenuProfile.tscn",
 	"res://Scenes/MenuSettings.tscn",
@@ -25,6 +26,33 @@ const SCENES_TO_SMOKE: Array[String] = [
 	"res://Scenes/EventRoom.tscn",
 	"res://Scenes/DeckEditScreen.tscn",
 	"res://Scenes/CombatArena.tscn",
+]
+
+const HUB_LAYOUT_SCENES: Array[String] = [
+	"res://Scenes/MenuArcade.tscn",
+	"res://Scenes/MenuQuick.tscn",
+	"res://Scenes/MenuDojoTrials.tscn",
+	"res://Scenes/MenuGauntlet.tscn",
+	"res://Scenes/MenuDailyChallenge.tscn",
+	"res://Scenes/ShopTerminal.tscn",
+	"res://Scenes/MenuProfile.tscn",
+	"res://Scenes/MenuSettings.tscn",
+	"res://Scenes/compendium.tscn",
+	"res://Scenes/Multi.tscn",
+	"res://Scenes/MenuCup.tscn",
+	"res://Scenes/MenuBossRush.tscn",
+	"res://Scenes/MenuTraining.tscn",
+	"res://Scenes/MenuSealedDraft.tscn",
+]
+
+const FULL_LAYOUT_SCENES: Array[String] = [
+	"res://Scenes/MainMenu.tscn",
+	"res://Scenes/CustomFighterBuilder.tscn",
+	"res://Scenes/VsScreen.tscn",
+	"res://Scenes/GameOverScreen.tscn",
+	"res://Scenes/LeagueVictoryScreen.tscn",
+	"res://Scenes/EventRoom.tscn",
+	"res://Scenes/DeckEditScreen.tscn",
 ]
 
 var _passed: int = 0
@@ -104,7 +132,70 @@ func _run_all() -> void:
 		await get_tree().process_frame
 		_check("Smoke mount & teardown %s" % spath.get_file(), alive)
 
+	# 5. Layout-bounds overflow audit across all 20 menus
+	var vp_size: Vector2 = get_viewport().get_visible_rect().size
+	var hub_bounds: Rect2 = Rect2(61.0, 75.0, vp_size.x - 126.0, vp_size.y - 157.0)
+	for spath: String in HUB_LAYOUT_SCENES:
+		await _check_scene_bounds(spath, hub_bounds, p1)
+	var full_bounds: Rect2 = Rect2(Vector2.ZERO, vp_size)
+	for spath: String in FULL_LAYOUT_SCENES:
+		await _check_scene_bounds(spath, full_bounds, p1)
+
 	RunManager.clear_active_run_state()
 	print("SMOKE SUMMARY: %d PASSED / %d FAILED" % [_passed, _failed])
 	if OS.get_cmdline_user_args().has("--quit-after-tests") or OS.get_cmdline_args().has("--quit-after-tests"):
 		get_tree().quit(0 if _failed == 0 else 1)
+
+
+func _check_scene_bounds(spath: String, bounds: Rect2, p1: CharacterData) -> void:
+	var packed: PackedScene = load(spath) as PackedScene
+	if packed == null:
+		_check("Layout bounds %s" % spath.get_file(), false, "failed to load")
+		return
+	var host: Control = Control.new()
+	host.position = bounds.position
+	host.size = bounds.size
+	add_child(host)
+	var inst: Node = packed.instantiate()
+	host.add_child(inst)
+	if inst is Control:
+		(inst as Control).set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if spath.ends_with("GameOverScreen.tscn") and inst.has_method("setup"):
+		inst.call("setup", p1, "Smoke log")
+		await get_tree().process_frame
+		await get_tree().process_frame
+	elif spath.ends_with("VsScreen.tscn"):
+		await get_tree().create_timer(0.48).timeout
+	elif spath.ends_with("MenuSettings.tscn") and inst.has_method("_on_toggle_dev_tools"):
+		inst.call("_on_toggle_dev_tools")
+		await get_tree().process_frame
+		await get_tree().process_frame
+	var issues: Array[String] = []
+	_walk_bounds_check(inst, bounds, issues, false)
+	host.queue_free()
+	await get_tree().process_frame
+	_check("Layout bounds %s" % spath.get_file(), issues.is_empty(), ", ".join(issues))
+
+
+func _walk_bounds_check(node: Node, bounds: Rect2, issues: Array[String], in_scroll: bool) -> void:
+	if node is Control:
+		var c: Control = node as Control
+		if not c.visible:
+			return
+		var nm: String = c.name.to_lower()
+		if nm.find("background") != -1 or nm.find("backdrop") != -1 or nm.find("fader") != -1 or nm.find("vignette") != -1 or nm.find("overlay") != -1:
+			return
+		if not in_scroll and (c is Button or c is OptionButton or c is PanelContainer or c is LineEdit or c is CheckButton or c is CheckBox or c is TabContainer):
+			var r: Rect2 = c.get_global_rect()
+			if r.size.x > 1.0 and r.size.y > 1.0:
+				var dx_r: float = r.end.x - bounds.end.x
+				var dy_b: float = r.end.y - bounds.end.y
+				var dx_l: float = bounds.position.x - r.position.x
+				var dy_t: float = bounds.position.y - r.position.y
+				if dx_r > 4.0 or dy_b > 4.0 or dx_l > 4.0 or dy_t > 4.0:
+					issues.append("%s(%s)" % [c.name, str(r)])
+	var next_scroll: bool = in_scroll or (node is ScrollContainer)
+	for ch: Node in node.get_children():
+		_walk_bounds_check(ch, bounds, issues, next_scroll)

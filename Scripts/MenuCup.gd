@@ -72,8 +72,8 @@ func _make_card() -> PanelContainer:
 func _build_shell() -> void:
 	var margin: MarginContainer = MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 28)
-	margin.add_theme_constant_override("margin_right", 28)
+	margin.add_theme_constant_override("margin_left", 18)
+	margin.add_theme_constant_override("margin_right", 18)
 	margin.add_theme_constant_override("margin_top", 56)
 	margin.add_theme_constant_override("margin_bottom", 14)
 	add_child(margin)
@@ -118,7 +118,8 @@ func _build_setup_view() -> void:
 	var left_card: PanelContainer = _make_card()
 	left_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left_card.size_flags_stretch_ratio = 1.7
+	left_card.size_flags_stretch_ratio = 1.65
+	left_card.clip_contents = true
 	body.add_child(left_card)
 
 	var lvb: VBoxContainer = VBoxContainer.new()
@@ -158,7 +159,10 @@ func _build_setup_view() -> void:
 
 		var opt: OptionButton = OptionButton.new()
 		opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		opt.custom_minimum_size = Vector2(110, 30)
+		opt.fit_to_longest_item = false
 		opt.clip_text = true
+		opt.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		for r_entry: Dictionary in _roster:
 			opt.add_item(str(r_entry["label"]))
 		if not _roster.is_empty():
@@ -185,6 +189,7 @@ func _build_setup_view() -> void:
 	right_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right_card.size_flags_stretch_ratio = 0.85
+	right_card.clip_contents = true
 	body.add_child(right_card)
 
 	var rvb: VBoxContainer = VBoxContainer.new()
@@ -209,13 +214,27 @@ func _build_setup_view() -> void:
 	rvb.add_child(_arena_opt)
 
 	var diff_lbl: Label = Label.new()
-	diff_lbl.text = "CPU Difficulty:"
+	diff_lbl.text = "CPU Difficulty / AI:"
 	rvb.add_child(diff_lbl)
 	_diff_opt = OptionButton.new()
+	_diff_opt.fit_to_longest_item = false
+	_diff_opt.clip_text = true
 	for dl: String in DIFF_LABELS:
 		_diff_opt.add_item(dl)
 	_diff_opt.selected = clampi(int(GameManager.ai_difficulty), 0, DIFF_LABELS.size() - 1)
 	rvb.add_child(_diff_opt)
+
+	var ai_opt: OptionButton = OptionButton.new()
+	ai_opt.fit_to_longest_item = false
+	ai_opt.clip_text = true
+	for st_n: String in ["Auto", "Balanced", "Aggressive", "Defensive", "Trickster", "Adaptive"]:
+		ai_opt.add_item("AI Style: %s" % st_n)
+	ai_opt.selected = clampi(["Auto", "Balanced", "Aggressive", "Defensive", "Trickster", "Adaptive"].find(GameManager.selected_ai_personality), 0, 5)
+	ai_opt.item_selected.connect(func(idx: int) -> void:
+		var styles: Array[String] = ["Auto", "Balanced", "Aggressive", "Defensive", "Trickster", "Adaptive"]
+		GameManager.selected_ai_personality = styles[clampi(idx, 0, styles.size() - 1)]
+	)
+	rvb.add_child(ai_opt)
 
 	var rand_btn: Button = Button.new()
 	rand_btn.text = "SHUFFLE SEEDS"
@@ -294,7 +313,7 @@ func _build_bracket_view() -> void:
 	var cols: HBoxContainer = HBoxContainer.new()
 	cols.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	cols.add_theme_constant_override("separation", 12)
+	cols.add_theme_constant_override("separation", 8)
 	vb.add_child(cols)
 
 	var rounds: Array = _bracket.get("rounds", []) as Array
@@ -302,6 +321,7 @@ func _build_bracket_view() -> void:
 		var col_card: PanelContainer = _make_card()
 		col_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		col_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		col_card.clip_contents = true
 		cols.add_child(col_card)
 
 		var cvb: VBoxContainer = VBoxContainer.new()
@@ -327,6 +347,7 @@ func _build_bracket_view() -> void:
 	var champ_card: PanelContainer = _make_card()
 	champ_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	champ_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	champ_card.clip_contents = true
 	cols.add_child(champ_card)
 
 	var ch_vb: VBoxContainer = VBoxContainer.new()
@@ -498,7 +519,15 @@ func _launch_cup_match(next_m: Dictionary) -> void:
 	GameManager.apply_environment_rules(env_name)
 	AudioManager.play_location_music(env_name)
 
-	GameManager.next_match_p1_data = CupBracketStoreScript.build_participant_fighter(p1_slot)
-	GameManager.next_match_p2_data = CupBracketStoreScript.build_participant_fighter(p2_slot)
+	var cup_p1: CharacterData = CupBracketStoreScript.build_participant_fighter(p1_slot)
+	var cup_p2: CharacterData = CupBracketStoreScript.build_participant_fighter(p2_slot)
+	var cup_ai: AIBehavior = ClassFactory.create_ai_profile_by_name(GameManager.selected_ai_personality)
+	if cup_ai != null:
+		if cup_p1 != null and not p1_human:
+			cup_p1.ai_profile = ClassFactory.create_ai_profile_by_name(GameManager.selected_ai_personality)
+		if cup_p2 != null and not p2_human:
+			cup_p2.ai_profile = ClassFactory.create_ai_profile_by_name(GameManager.selected_ai_personality)
+	GameManager.next_match_p1_data = cup_p1
+	GameManager.next_match_p2_data = cup_p2
 	AudioManager.play_sfx("ui_confirm")
 	SceneLoader.change_scene("res://Scenes/VsScreen.tscn")

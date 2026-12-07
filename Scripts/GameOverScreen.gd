@@ -12,6 +12,7 @@ const MatchTelemetryScript = preload("res://Scripts/Meta/MatchTelemetry.gd")
 const FighterSpritePreviewScript = preload("res://Scripts/UI/FighterSpritePreview.gd")
 const CupBracketStoreScript = preload("res://Scripts/Meta/CupBracketStore.gd")
 const BossRushStoreScript = preload("res://Scripts/Meta/BossRushStore.gd")
+const SealedDraftStoreScript = preload("res://Scripts/Meta/SealedDraftStore.gd")
 
 var winner_data: CharacterData = null
 var _winner_sprite_preview: FighterSpritePreview = null
@@ -141,6 +142,12 @@ func setup(data: CharacterData, log_text: String = "") -> void:
 		title_label.text = "BOSS DEFEATED!" if p1_won_br else "BOSS RUSH ENDED"
 		title_label.modulate = Color(1.0, 0.85, 0.35) if p1_won_br else Color(1.0, 0.35, 0.35)
 		main_btn.text = "NEXT BOSS PITSTOP" if p1_won_br else "BACK TO BOSS RUSH"
+	elif RunManager.is_sealed_mode:
+		var p1_won_sd: bool = (winner_data == GameManager.p1_data)
+		menu_btn.visible = false
+		title_label.text = "SEALED BOUT WON!" if p1_won_sd else "SEALED RUN ENDED"
+		title_label.modulate = Color(0.55, 0.92, 1.0) if p1_won_sd else Color(1.0, 0.45, 0.45)
+		main_btn.text = "RETURN TO SEALED DRAFT"
 	elif RunManager.is_sparring_test:
 		title_label.text = "SPARRING COMPLETE"
 		title_label.modulate = Color(0.55, 0.92, 1.0)
@@ -300,6 +307,8 @@ func _on_main_action() -> void:
 		if player_won:
 			RunManager.handle_win()
 		else:
+			var sp_n: String = RunManager.active_sponsor.sponsor_name if RunManager.active_sponsor != null else ""
+			CircuitHistoryStore.record_run(RunManager.player_run_data, RunManager.leagues_completed, false, RunManager.current_run_name, sp_n)
 			RunManager.handle_loss()
 			get_tree().paused = false
 			SceneLoader.change_scene("res://Scenes/MainMenu.tscn")
@@ -365,6 +374,16 @@ func _on_main_action() -> void:
 			BossRushStoreScript.record_boss_loss(br_store)
 		RunManager.clear_active_run_state()
 		RunManager.return_to_carousel_slide = 11
+		get_tree().paused = false
+		SceneLoader.change_scene("res://Scenes/CarouselHub.tscn")
+	elif RunManager.is_sealed_mode:
+		var sd_draft: Dictionary = SealedDraftStoreScript.load_draft()
+		var p1_won_sd: bool = (winner_data == GameManager.p1_data)
+		SealedDraftStoreScript.record_bout_result(sd_draft, p1_won_sd)
+		GameManager.p1_is_cpu = false
+		GameManager.p2_is_custom = false
+		RunManager.clear_active_run_state()
+		RunManager.return_to_carousel_slide = 13
 		get_tree().paused = false
 		SceneLoader.change_scene("res://Scenes/CarouselHub.tscn")
 	else:
