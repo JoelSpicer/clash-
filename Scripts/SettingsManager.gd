@@ -17,6 +17,11 @@ var settings_data: Dictionary = {
 	},
 	"gameplay": {
 		"combat_speed": 1.0
+	},
+	"accessibility": {
+		"reduce_motion": false,
+		"high_contrast_text": false,
+		"colorblind_markers": false
 	}
 }
 
@@ -42,6 +47,9 @@ func load_settings() -> void:
 	settings_data.video.brightness = config.get_value("video", "brightness", 0.0)
 	settings_data.video.contrast = config.get_value("video", "contrast", 1.0)
 	settings_data.gameplay.combat_speed = clampf(float(config.get_value("gameplay", "combat_speed", 1.0)), 1.0, 2.0)
+	settings_data.accessibility.reduce_motion = bool(config.get_value("accessibility", "reduce_motion", false))
+	settings_data.accessibility.high_contrast_text = bool(config.get_value("accessibility", "high_contrast_text", false))
+	settings_data.accessibility.colorblind_markers = bool(config.get_value("accessibility", "colorblind_markers", false))
 	
 	apply_all_settings()
 
@@ -55,6 +63,9 @@ func save_settings() -> void:
 	config.set_value("video", "brightness", settings_data.video.brightness)
 	config.set_value("video", "contrast", settings_data.video.contrast)
 	config.set_value("gameplay", "combat_speed", settings_data.gameplay.combat_speed)
+	config.set_value("accessibility", "reduce_motion", settings_data.accessibility.reduce_motion)
+	config.set_value("accessibility", "high_contrast_text", settings_data.accessibility.high_contrast_text)
+	config.set_value("accessibility", "colorblind_markers", settings_data.accessibility.colorblind_markers)
 	
 	config.save(SAVE_PATH)
 
@@ -112,6 +123,24 @@ func update_combat_speed(mult: float) -> void:
 
 func get_combat_speed() -> float:
 	return clampf(float(settings_data.gameplay.get("combat_speed", 1.0)), 1.0, 2.0)
+
+
+func update_accessibility(key: String, enabled: bool) -> void:
+	if settings_data.accessibility.has(key):
+		settings_data.accessibility[key] = enabled
+	save_settings()
+
+
+func is_reduce_motion() -> bool:
+	return bool(settings_data.accessibility.get("reduce_motion", false))
+
+
+func is_high_contrast() -> bool:
+	return bool(settings_data.accessibility.get("high_contrast_text", false))
+
+
+func is_colorblind_markers() -> bool:
+	return bool(settings_data.accessibility.get("colorblind_markers", false))
 
 # --- INTERNAL HELPERS ---
 

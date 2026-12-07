@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="EquipmentData" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/EquipmentData.gd" id="1_eq"]
+
+[resource]
+script = ExtResource("1_eq")
+synergy_keywords = Array[String](["Sustain", "Circuit"])
+item_name = "Second Wind Vial"
+description = "+1 Max HP and restore +2 HP automatically after every Circuit win."
+bonus_max_hp = 1
+heal_on_win = 2

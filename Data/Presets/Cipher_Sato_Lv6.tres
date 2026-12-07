@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PresetCharacter" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/PresetCharacter.gd" id="1_cs6"]
+
+[resource]
+script = ExtResource("1_cs6")
+character_name = "Cipher Sato"
+class_type = 3
+level = 6
+description = "Stamina-choke tactician combining Guard Break, Grab/Throw chains, and Tiring Parries."
+extra_skills = Array[String](["Adept Tech", "Master Tech", "Twist Arm", "Grab", "Throw", "Leg Sweep", "Breakout", "Tiring Parry"])

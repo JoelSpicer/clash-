@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="EquipmentData" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/EquipmentData.gd" id="1_eq"]
+
+[resource]
+script = ExtResource("1_eq")
+synergy_keywords = Array[String](["Circuit", "Technical"])
+item_name = "High-Roller Dice"
+description = "+2 Reward Rerolls and +1 Starting Opportunity every match."
+starting_opportunity = 1
+starting_rerolls = 2

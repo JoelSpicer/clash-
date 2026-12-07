@@ -186,9 +186,9 @@ func play_location_music(env_name: String) -> void:
 	var env_key: String = env_name.to_lower()
 	var target_key: String = "battle_theme"
 	match env_key:
-		"ring": target_key = "music_ring"
+		"ring", "cage", "colosseum": target_key = "music_ring"
 		"dojo": target_key = "music_dojo"
-		"street": target_key = "music_street"
+		"street", "subway", "rooftop": target_key = "music_street"
 	play_music(target_key, 2.0)
 	play_arena_ambience(env_key)
 
@@ -196,7 +196,11 @@ func play_location_music(env_name: String) -> void:
 func play_arena_ambience(env_key: String) -> void:
 	if DisplayServer.get_name() == "headless" or _ambience_player == null:
 		return
-	var norm_key: String = env_key if env_key in ["ring", "dojo", "street"] else "ring"
+	var norm_key: String = "ring"
+	match env_key:
+		"dojo": norm_key = "dojo"
+		"street", "subway", "rooftop": norm_key = "street"
+		_: norm_key = "ring"
 	if not _ambience_streams.has(norm_key):
 		_ambience_streams[norm_key] = _build_ambience_wav(norm_key)
 	var stream: AudioStreamWAV = _ambience_streams[norm_key] as AudioStreamWAV

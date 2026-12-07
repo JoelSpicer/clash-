@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PresetCharacter" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/PresetCharacter.gd" id="1_vr6"]
+
+[resource]
+script = ExtResource("1_vr6")
+character_name = "Volt Reyes"
+class_type = 2
+level = 6
+description = "Relentless flurry specialist who chains evasive dodges into 100 Hand Slap bursts."
+extra_skills = Array[String](["One Two", "Adept Light", "Master Light", "Flying Kick", "Perfect Strike", "Vital Strike", "Quick Dodge", "Precise Strike"])

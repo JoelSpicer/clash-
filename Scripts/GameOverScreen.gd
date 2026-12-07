@@ -152,6 +152,8 @@ func setup(data: CharacterData, log_text: String = "") -> void:
 
 	_populate_summary_panel()
 	call_deferred("_fit_panel_to_content")
+	if main_btn != null and main_btn.visible and not main_btn.disabled:
+		main_btn.call_deferred("grab_focus")
 
 
 func _fit_panel_to_content() -> void:

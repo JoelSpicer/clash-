@@ -1118,6 +1118,46 @@ func _test_new_feature_suite() -> void:
 		and (dec_tape.get("clashes", []) as Array).size() == 1,
 		"code_ok=%s dec=%s" % [str(tape_code.begins_with(FightTapeStore.TAPE_PREFIX)), str(tape_dec)])
 
+	# 11. All 7 Arenas apply exact momentum lengths (4, 6, 6, 8, 8, 10, 12) & League 2+ Hazards
+	var arena_moms: Dictionary = { "Cage": 4, "Ring": 6, "Subway": 6, "Dojo": 8, "Rooftop": 8, "Street": 10, "Colosseum": 12 }
+	var arenas_ok: bool = true
+	for an: String in arena_moms.keys():
+		GameManager.apply_environment_rules(an)
+		if GameManager.TOTAL_MOMENTUM_SLOTS != int(arena_moms[an]) or GameManager.get_arena_hazard_info(an).is_empty():
+			arenas_ok = false
+			break
+	GameManager.apply_environment_rules("Dojo")
+	_check("All 7 arenas apply exact momentum lengths (4..12) and League 2+ hazard definitions",
+		arenas_ok and GameManager.ALL_ARENAS.size() == 7,
+		"count=%d" % GameManager.ALL_ARENAS.size())
+
+	# 12. Circuit 2.0 EventRoom expanded to 16 encounters & 25+ Equipment resources
+	var ev2_script: Script = load("res://Scripts/EventRoom.gd") as Script
+	var ev2_ids: Array = ev2_script.get("EVENT_IDS") if ev2_script != null else []
+	var eq_count: int = ResourceCatalog.load_dir("res://Data/Equipment/").size()
+	_check("Circuit 2.0 registers 16 EventRoom encounters and 25+ Equipment items",
+		ev2_ids.size() >= 16 and eq_count >= 25,
+		"events=%d eq=%d" % [ev2_ids.size(), eq_count])
+
+	# 13. Boss intro & Phase II barks resolve distinctly across modifiers
+	var bui_script: GDScript = load("res://Scripts/BattleUI.gd") as GDScript
+	var b1_intro: String = str(bui_script.call("get_boss_bark", "THE GRANDMASTER", false)) if bui_script != null else ""
+	var b1_p2: String = str(bui_script.call("get_boss_bark", "THE GRANDMASTER", true)) if bui_script != null else ""
+	var b2_intro: String = str(bui_script.call("get_boss_bark", "THE BERSERKER", false)) if bui_script != null else ""
+	_check("Boss intro & Phase II signature barks resolve distinctly per modifier",
+		b1_intro != "" and b1_p2 != "" and b1_intro != b1_p2 and b1_intro != b2_intro,
+		"b1=%s / %s" % [b1_intro, b1_p2])
+
+	# 14. SettingsManager Accessibility toggles persist & read cleanly
+	var prev_rm: bool = SettingsManager.is_reduce_motion()
+	var prev_cb: bool = SettingsManager.is_colorblind_markers()
+	SettingsManager.update_accessibility("reduce_motion", true)
+	SettingsManager.update_accessibility("colorblind_markers", true)
+	var acc_ok: bool = SettingsManager.is_reduce_motion() and SettingsManager.is_colorblind_markers()
+	SettingsManager.update_accessibility("reduce_motion", prev_rm)
+	SettingsManager.update_accessibility("colorblind_markers", prev_cb)
+	_check("SettingsManager Accessibility flags toggle and restore cleanly", acc_ok)
+
 
 func _test_all_28_dojo_trials() -> void:
 	var cases: Array[Dictionary] = [

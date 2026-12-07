@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="EquipmentData" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/EquipmentData.gd" id="1_eq"]
+
+[resource]
+script = ExtResource("1_eq")
+synergy_keywords = Array[String](["Heavy", "Wall Crush"])
+item_name = "Cage Brawler Wraps"
+description = "+1 Damage on attacks and +1 bonus Wall Crush damage."
+damage_modifier = 1
+wall_crush_damage_bonus = 1

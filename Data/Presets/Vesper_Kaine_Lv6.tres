@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PresetCharacter" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/PresetCharacter.gd" id="1_vk6"]
+
+[resource]
+script = ExtResource("1_vk6")
+character_name = "Vesper Kaine"
+class_type = 1
+level = 6
+description = "Master of Opening traps, multi-layered Parries, and surgical Patient Bide punishes."
+extra_skills = Array[String](["Resounding Parry", "Resounding Counter", "Parry Follow-Up", "Advancing Parry", "Inner Peace", "Step Up", "Adept Positioning", "Go with the Flow"])

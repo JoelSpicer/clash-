@@ -5,7 +5,7 @@ const CustomFighterStoreScript = preload("res://Scripts/Meta/CustomFighterStore.
 const FighterSpritePreviewScript = preload("res://Scripts/UI/FighterSpritePreview.gd")
 
 const PRESETS_DIR: String = "res://Data/Presets/"
-const ARENA_OPTIONS: Array[String] = ["Random", "Ring", "Dojo", "Street"]
+const ARENA_OPTIONS: Array[String] = ["Random", "Cage", "Ring", "Subway", "Dojo", "Rooftop", "Street", "Colosseum"]
 const DIFF_LABELS: Array[String] = ["Very Easy", "Easy", "Medium", "Hard", "Very Hard"]
 const ROUND_NAMES: Array[String] = ["QUARTERFINALS", "SEMIFINALS", "GRAND FINAL"]
 
@@ -494,8 +494,7 @@ func _launch_cup_match(next_m: Dictionary) -> void:
 
 	var env_name: String = str(_bracket.get("arena", "Random"))
 	if env_name == "Random":
-		var pool: Array[String] = ["Ring", "Dojo", "Street"]
-		env_name = pool.pick_random()
+		env_name = GameManager.ALL_ARENAS.pick_random()
 	GameManager.apply_environment_rules(env_name)
 	AudioManager.play_location_music(env_name)
 

@@ -72,7 +72,11 @@ func toggle_env_popup() -> void:
 		if env_title:
 			env_title.text = "ENVIRONMENT: " + GameManager.current_environment_name.to_upper()
 		if env_details:
-			env_details.text = "[b]Momentum Tracker:[/b] " + str(GameManager.TOTAL_MOMENTUM_SLOTS) + " Slots\n"
+			var txt: String = "[b]Momentum Tracker:[/b] " + str(GameManager.TOTAL_MOMENTUM_SLOTS) + " Slots\n"
+			var haz: Dictionary = GameManager.get_active_arena_hazard()
+			if not haz.is_empty():
+				txt += "[color=#ffd966][b]LEAGUE 2+ HAZARD — %s:[/b][/color] %s\n" % [str(haz["name"]), str(haz["desc"])]
+			env_details.text = txt
 
 
 func open_compendium() -> void:

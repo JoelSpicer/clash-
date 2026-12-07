@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PresetCharacter" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/PresetCharacter.gd" id="1_vr1"]
+
+[resource]
+script = ExtResource("1_vr1")
+character_name = "Volt Reyes (Lv.1)"
+class_type = 2
+level = 1
+description = "Hyper-kinetic rushdown striker weaving 0-cost dodges into rapid flurry combos."
+extra_skills = Array[String](["One Two", "Quick Dodge"])

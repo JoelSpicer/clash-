@@ -60,6 +60,8 @@ var is_boss_rush_mode: bool = false
 var boss_rush_state: Dictionary = {}
 var is_sparring_test: bool = false
 var sparring_draft_data: Dictionary = {}
+var is_training_mode: bool = false
+var training_config: Dictionary = {}
 
 
 func _ready() -> void:
@@ -119,6 +121,8 @@ func clear_active_run_state() -> void:
 	is_boss_rush_mode = false
 	boss_rush_state = {}
 	is_sparring_test = false
+	is_training_mode = false
+	training_config = {}
 	last_league_tokens_awarded = 0
 	next_fight_statuses.clear()
 	tournament_map.clear()
@@ -644,7 +648,7 @@ func start_map_fight(node_data: MapNodeData) -> void:
 	GameManager.next_match_p1_data = player_run_data
 	GameManager.next_match_p2_data = enemy_copy
 
-	var envs: Array[String] = ["Ring", "Dojo", "Street"]
+	var envs: Array[String] = GameManager.ALL_ARENAS
 	var selected_env: String = envs.pick_random()
 	GameManager.apply_environment_rules(selected_env)
 

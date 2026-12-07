@@ -11,6 +11,12 @@ const EVENT_IDS: Array[String] = [
 	"dojo_shrine",
 	"street_sparring",
 	"ring_announcer",
+	"underground_cage",
+	"subway_busker",
+	"rooftop_meditation",
+	"colosseum_scout",
+	"nutritionist_van",
+	"veteran_cornerman",
 ]
 
 @onready var title_label: Label = $VBoxContainer/TitleLabel
@@ -159,6 +165,48 @@ func _load_event(id: String) -> void:
 			btn_a.text = "[TOKENS / RISK] CUT A HEEL PROMO — +3 Circuit Tokens & +1 Reroll, start next fight Injured"
 			btn_b.text = "[HEAL] THANK THE FANS — Restore 3 HP and +1 Circuit Token"
 			btn_c.text = "[STAT] STAY LOCKED IN — +1 Max HP"
+
+		"underground_cage":
+			title_label.text = "UNDERGROUND CAGE EXHIBITION"
+			desc_label.text = "A promoter slips you a pass to an unsanctioned 4-slot steel cage bout behind the arena."
+			btn_a.text = "[GEAR / RISK] STEP IN THE CAGE — Lose 2 HP, gain random Equipment"
+			btn_b.text = "[TOKENS] CALL THE BOUT — Gain +2 Circuit Tokens"
+			btn_c.text = "[SAFE] WATCH FROM THE RAILS — Gain +1 Reward Reroll"
+
+		"subway_busker":
+			title_label.text = "MIDNIGHT SUBWAY BUSKER"
+			desc_label.text = "On the late train back to the hotel, a retired champion plays a hypnotic rhythm that steadies your breathing."
+			btn_a.text = "[STAT] MATCH THE RHYTHM — +1 Max SP (lose 1 HP)"
+			btn_b.text = "[HEAL] REST ON THE BENCH — Restore +3 HP"
+			btn_c.text = "[TOKENS] TIP THE BUSKER — Gain +2 Rerolls"
+
+		"rooftop_meditation":
+			title_label.text = "ROOFTOP STORM MEDITATION"
+			desc_label.text = "Rain lashes the helipad above the gym. Standing your ground in the gale tests your stance."
+			btn_a.text = "[STAT] ENDURE THE GALE — +2 Max HP, start next fight Injured"
+			btn_b.text = "[HEAL] CATCH YOUR BREATH — Restore +2 HP and +1 Reroll"
+			btn_c.text = "[TOKENS] SCOUT THE SKYLINE — Gain +2 Circuit Tokens"
+
+		"colosseum_scout":
+			title_label.text = "COLOSSEUM TALENT SCOUT"
+			desc_label.text = "A championship scout offers a contract bonus if you demonstrate your gear and composure."
+			btn_a.text = "[GEAR] ACCEPT GEAR GRANT — Gain random Equipment (lose 2 HP)"
+			btn_b.text = "[TOKENS] SIGN APPEARANCE FEE — Gain +3 Circuit Tokens"
+			btn_c.text = "[HEAL] USE VIP LOUNGE — Restore to Full HP"
+
+		"nutritionist_van":
+			title_label.text = "PRO NUTRITIONIST VAN"
+			desc_label.text = "A sleek recovery van is parked outside the locker room offering tailored fighter blends."
+			btn_a.text = "[HEAL] RECOVERY SHAKE — Restore +4 HP"
+			btn_b.text = "[STAT] ENDURANCE PROTOCOL — +1 Max HP & +1 Reroll (lose 1 HP)"
+			btn_c.text = "[STAT] STAMINA BLEND — +1 Max SP (lose 1 HP)"
+
+		"veteran_cornerman":
+			title_label.text = "VETERAN CORNERMAN"
+			desc_label.text = "A grizzled cutman wraps your hands and shares notes on the bracket's toughest bosses."
+			btn_a.text = "[REROLLS] STUDY BOSS TAPES — Gain +2 Reward Rerolls & +1 Circuit Token"
+			btn_b.text = "[STAT] IRON WRAP TECHNIQUE — +1 Max HP"
+			btn_c.text = "[HEAL] ICE & TAPE — Restore +3 HP"
 
 
 func _on_option_selected(choice: int) -> void:
@@ -340,6 +388,94 @@ func _on_option_selected(choice: int) -> void:
 					p1.max_hp += 1
 					p1.current_hp = mini(p1.current_hp + 1, p1.max_hp)
 					outcome = "All business. Gained [color=#66ff99]+1 Max HP[/color] (%d/%d)." % [p1.current_hp, p1.max_hp]
+
+		"underground_cage":
+			match choice:
+				1:
+					p1.current_hp = maxi(1, p1.current_hp - 2)
+					outcome = _grant_random_equipment_or_tokens(p1, 3)
+				2:
+					RunManager.add_circuit_tokens(2)
+					outcome = "Sharp ringside commentary! Gained [color=#ffcc44]+2 Circuit Tokens[/color]."
+				3:
+					RunManager.current_rerolls += 1
+					outcome = "You picked up a few cage tricks. Gained [color=#66ccff]+1 Reward Reroll[/color]."
+
+		"subway_busker":
+			match choice:
+				1:
+					p1.max_sp += 1
+					p1.current_sp = p1.max_sp
+					p1.current_hp = maxi(1, p1.current_hp - 1)
+					outcome = "Your tempo locks in! Gained [color=#66ccff]+1 Max SP[/color] (now %d, HP %d/%d)." % [p1.max_sp, p1.current_hp, p1.max_hp]
+				2:
+					var before: int = p1.current_hp
+					p1.current_hp = mini(p1.current_hp + 3, p1.max_hp)
+					outcome = "A calm midnight ride. Restored [color=#66ff99]+%d HP[/color] (%d/%d)." % [p1.current_hp - before, p1.current_hp, p1.max_hp]
+				3:
+					RunManager.current_rerolls += 2
+					outcome = "Good karma pays off! Gained [color=#66ccff]+2 Reward Rerolls[/color]."
+
+		"rooftop_meditation":
+			match choice:
+				1:
+					p1.max_hp += 2
+					p1.current_hp = mini(p1.current_hp + 2, p1.max_hp)
+					RunManager.next_fight_statuses.append("Injured")
+					outcome = "You outlasted the storm! Gained [color=#66ff99]+2 Max HP[/color], but start next fight [color=#ff7777]Injured[/color]."
+				2:
+					var before: int = p1.current_hp
+					p1.current_hp = mini(p1.current_hp + 2, p1.max_hp)
+					RunManager.current_rerolls += 1
+					outcome = "Cool air clears your head. Restored [color=#66ff99]+%d HP[/color] & [color=#66ccff]+1 Reroll[/color]." % (p1.current_hp - before)
+				3:
+					RunManager.add_circuit_tokens(2)
+					outcome = "Spotted a sponsor drone overhead! Gained [color=#ffcc44]+2 Circuit Tokens[/color]."
+
+		"colosseum_scout":
+			match choice:
+				1:
+					p1.current_hp = maxi(1, p1.current_hp - 2)
+					outcome = _grant_random_equipment_or_tokens(p1, 4)
+				2:
+					RunManager.add_circuit_tokens(3)
+					outcome = "Contract inked! Gained [color=#ffcc44]+3 Circuit Tokens[/color]."
+				3:
+					var before: int = p1.current_hp
+					p1.current_hp = p1.max_hp
+					outcome = "Full VIP recovery! Restored [color=#66ff99]+%d HP[/color] (Full HP %d/%d)." % [p1.current_hp - before, p1.current_hp, p1.max_hp]
+
+		"nutritionist_van":
+			match choice:
+				1:
+					var before: int = p1.current_hp
+					p1.current_hp = mini(p1.current_hp + 4, p1.max_hp)
+					outcome = "Top-shelf recovery! Restored [color=#66ff99]+%d HP[/color] (%d/%d)." % [p1.current_hp - before, p1.current_hp, p1.max_hp]
+				2:
+					p1.max_hp += 1
+					p1.current_hp = maxi(1, p1.current_hp - 1)
+					RunManager.current_rerolls += 1
+					outcome = "Endurance upgraded! Gained [color=#66ff99]+1 Max HP[/color] & [color=#66ccff]+1 Reroll[/color]."
+				3:
+					p1.max_sp += 1
+					p1.current_sp = p1.max_sp
+					p1.current_hp = maxi(1, p1.current_hp - 1)
+					outcome = "Stamina surged! Gained [color=#66ccff]+1 Max SP[/color] (now %d)." % p1.max_sp
+
+		"veteran_cornerman":
+			match choice:
+				1:
+					RunManager.current_rerolls += 2
+					RunManager.add_circuit_tokens(1)
+					outcome = "Crystal-clear scouting! Gained [color=#66ccff]+2 Rerolls[/color] & [color=#ffcc44]+1 Circuit Token[/color]."
+				2:
+					p1.max_hp += 1
+					p1.current_hp = mini(p1.current_hp + 1, p1.max_hp)
+					outcome = "Rock-solid wraps! Gained [color=#66ff99]+1 Max HP[/color] (%d/%d)." % [p1.current_hp, p1.max_hp]
+				3:
+					var before: int = p1.current_hp
+					p1.current_hp = mini(p1.current_hp + 3, p1.max_hp)
+					outcome = "Swelling gone. Restored [color=#66ff99]+%d HP[/color] (%d/%d)." % [p1.current_hp - before, p1.current_hp, p1.max_hp]
 
 	RunManager.check_danger_state()
 	# Mark node completed BEFORE saving so pausing/reloading on the outcome screen cannot farm the event

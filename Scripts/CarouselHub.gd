@@ -37,12 +37,12 @@ const ONBOARDING_FLAG_PATH: String = "user://onboarding_seen.flag"
 
 const HUB_CATEGORIES: Array[Dictionary] = [
 	{ "name": "PLAY", "indices": [0, 1, 3, 4, 10, 11, 9] },
-	{ "name": "DOJO & CODEX", "indices": [2, 8] },
+	{ "name": "DOJO & CODEX", "indices": [2, 12, 8] },
 	{ "name": "META & SETTINGS", "indices": [5, 6, 7] },
 ]
 const SLIDE_SHORT_NAMES: Array[String] = [
 	"CIRCUIT", "QUICK MATCH", "DOJO TRIALS", "IRON GAUNTLET", "DAILY",
-	"SHOP", "PROFILE", "SETTINGS", "COMPENDIUM", "ONLINE", "CUP", "BOSS RUSH"
+	"SHOP", "PROFILE", "SETTINGS", "COMPENDIUM", "ONLINE", "CUP", "BOSS RUSH", "TRAINING LAB"
 ]
 
 
@@ -135,6 +135,13 @@ func _ready() -> void:
 			"bg_path": "res://Art/Background/Street.png",
 			"tut_title": "ENDLESS BOSS RUSH",
 			"tut_text": "Face all 12 Circuit Bosses back-to-back with your favorite Premade or Custom fighter! Recover +2 HP and claim a Gear or Full Recovery pitstop reward after every boss.",
+		},
+		{
+			"title": "TRAINING LAB",
+			"scene_path": "res://Scenes/MenuTraining.tscn",
+			"bg_path": "res://Art/Background/Dojo.png",
+			"tut_title": "TRAINING ROOM / LAB",
+			"tut_text": "Practice combos, Parries, Guard Breaks, Wall Crushes, and Supers against a customizable Dummy with Auto-Refill HP/SP, Momentum Pinning, and a live Clash Math Inspector.",
 		},
 	]
 	

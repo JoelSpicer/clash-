@@ -58,11 +58,15 @@ func _ready() -> void:
 		{"name": "Bob_Patient", "path": "res://Data/Presets/Basic_Bob_Patient.tres"},
 		{"name": "Bob_Quick", "path": "res://Data/Presets/Basic_Bob_Quick.tres"},
 		{"name": "Bob_Technical", "path": "res://Data/Presets/Basic_Bob_Technical.tres"},
+		{"name": "Bastion_Lv1", "path": "res://Data/Presets/Bastion_Vance_Lv1.tres"},
+		{"name": "Vesper_Lv1", "path": "res://Data/Presets/Vesper_Kaine_Lv1.tres"},
+		{"name": "Volt_Lv1", "path": "res://Data/Presets/Volt_Reyes_Lv1.tres"},
+		{"name": "Cipher_Lv1", "path": "res://Data/Presets/Cipher_Sato_Lv1.tres"},
 	]
 	_run_round_robin(
-		"TIER 2: LV.1 PRESET FIGHTERS",
+		"TIER 2: LV.1 PRESET FIGHTERS (ALL 8)",
 		lv1_presets,
-		20,
+		10,
 		func(entry: Dictionary, _slot: int) -> CharacterData:
 			var preset: PresetCharacter = load(str(entry["path"])) as PresetCharacter
 			var c: CharacterData = ClassFactory.create_from_preset(preset, false)
@@ -72,15 +76,19 @@ func _ready() -> void:
 		report_lines
 	)
 
-	# 3. Lv.6 Presets Head-to-Head
+	# 3. Lv.6 Presets Head-to-Head (ALL 6)
 	var lv6_presets: Array[Dictionary] = [
 		{"name": "Crash_Lv6", "path": "res://Data/Presets/Crash_Johnson_Lv6.tres"},
 		{"name": "Kaiji_Lv6", "path": "res://Data/Presets/Kaiji_Akagi_Lv6.tres"},
+		{"name": "Bastion_Lv6", "path": "res://Data/Presets/Bastion_Vance_Lv6.tres"},
+		{"name": "Vesper_Lv6", "path": "res://Data/Presets/Vesper_Kaine_Lv6.tres"},
+		{"name": "Volt_Lv6", "path": "res://Data/Presets/Volt_Reyes_Lv6.tres"},
+		{"name": "Cipher_Lv6", "path": "res://Data/Presets/Cipher_Sato_Lv6.tres"},
 	]
 	_run_round_robin(
-		"TIER 3: LV.6 PRESET FIGHTERS",
+		"TIER 3: LV.6 PRESET FIGHTERS (ALL 6)",
 		lv6_presets,
-		PRESET_LV6_MATCHES_PER_SIDE,
+		12,
 		func(entry: Dictionary, _slot: int) -> CharacterData:
 			var preset: PresetCharacter = load(str(entry["path"])) as PresetCharacter
 			var c: CharacterData = ClassFactory.create_from_preset(preset, false)

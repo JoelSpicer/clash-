@@ -149,6 +149,28 @@ func _setup_combat_speed_and_dev_drawer() -> void:
 	_speed_btn.pressed.connect(_on_cycle_combat_speed)
 	video_vb.add_child(_speed_btn)
 
+	video_vb.add_child(HSeparator.new())
+	var acc_hdr: Label = Label.new()
+	acc_hdr.text = "ACCESSIBILITY"
+	acc_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	acc_hdr.add_theme_font_size_override("font_size", 13)
+	acc_hdr.add_theme_color_override("font_color", Color(0.65, 0.88, 1.0))
+	video_vb.add_child(acc_hdr)
+
+	for acc_pair: Array in [
+		["reduce_motion", "Reduce Screen Shake & Flash"],
+		["high_contrast_text", "High-Contrast Card Text"],
+		["colorblind_markers", "Colorblind Momentum Markers"],
+	]:
+		var cb: CheckButton = CheckButton.new()
+		var akey: String = str(acc_pair[0])
+		cb.text = str(acc_pair[1])
+		cb.button_pressed = bool(SettingsManager.settings_data.accessibility.get(akey, false))
+		cb.toggled.connect(func(on: bool) -> void:
+			SettingsManager.update_accessibility(akey, on)
+		)
+		video_vb.add_child(cb)
+
 	_dev_toggle_btn = Button.new()
 	_dev_toggle_btn.name = "DevToolsToggleBtn"
 	_dev_toggle_btn.text = "DEVELOPER TOOLS ▸"

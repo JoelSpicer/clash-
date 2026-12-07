@@ -144,6 +144,7 @@ func _toggle_pause() -> void:
 	visible = new_state
 	if new_state:
 		_sync_quick_settings()
+		FocusHelper.grab_first_focusable(self)
 
 	# Never freeze the SceneTree during an active online match
 	if _is_online_match():

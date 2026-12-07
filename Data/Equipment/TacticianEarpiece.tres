@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="EquipmentData" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/EquipmentData.gd" id="1_eq"]
+
+[resource]
+script = ExtResource("1_eq")
+synergy_keywords = Array[String](["Technical", "Draft"])
+item_name = "Tactician Earpiece"
+description = "+1 Starting Opportunity and +1 extra card choice when drafting."
+starting_opportunity = 1
+extra_draft_options = 1

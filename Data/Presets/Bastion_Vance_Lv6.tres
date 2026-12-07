@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PresetCharacter" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/PresetCharacter.gd" id="1_bv6"]
+
+[resource]
+script = ExtResource("1_bv6")
+character_name = "Bastion Vance"
+class_type = 0
+level = 6
+description = "Wall-crush juggernaut built around Crushing Block, Redirect, and relentless forward drives."
+extra_skills = Array[String](["Shoulder Charge", "Drive Forward", "Roundhouse Kick", "Create Space", "Crushing Block", "Cross Counter", "Adept Heavy", "Immovable Stance"])

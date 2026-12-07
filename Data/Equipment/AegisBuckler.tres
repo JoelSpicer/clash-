@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="EquipmentData" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/EquipmentData.gd" id="1_eq"]
+
+[resource]
+script = ExtResource("1_eq")
+synergy_keywords = Array[String](["Patient", "Block"])
+item_name = "Aegis Forearm Guard"
+description = "Start every match with +2 Barrier and gain +1 Block on defensive cards."
+starting_barrier = 2
+block_modifier = 1

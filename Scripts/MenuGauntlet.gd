@@ -350,7 +350,7 @@ func _launch_next_bout() -> void:
 	RunManager.gauntlet_state = _store
 	RunManager.maintain_hp_enabled = true
 
-	var envs: Array[String] = ["Ring", "Dojo", "Street"]
+	var envs: Array[String] = GameManager.ALL_ARENAS
 	GameManager.apply_environment_rules(envs[(bout_num - 1) % envs.size()])
 	GameManager.ai_difficulty = diff as GameManager.Difficulty
 	GameManager.next_match_p1_data = p1

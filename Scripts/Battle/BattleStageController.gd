@@ -236,41 +236,97 @@ func setup_arena_atmosphere(arena_name: String) -> void:
 		petals.scale_amount_max = 6.5
 		petals.color = Color(1.0, 0.76, 0.84, 0.42)
 		_arena_fx_root.add_child(petals)
-	elif key.find("street") != -1:
+	elif key.find("street") != -1 or key.find("rooftop") != -1:
 		# Slanted night rain streaks + subtle neon ambient bars
 		var rain: CPUParticles2D = CPUParticles2D.new()
 		rain.name = "StreetRain"
 		rain.position = Vector2(vp.x * 0.55, -20.0)
-		rain.amount = 48
+		rain.amount = 60 if key.find("rooftop") != -1 else 48
 		rain.lifetime = 1.25
 		rain.preprocess = 1.0
 		rain.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
 		rain.emission_rect_extents = Vector2(vp.x * 0.65, 10.0)
-		rain.direction = Vector2(-0.22, 1.0)
+		rain.direction = Vector2(-0.28 if key.find("rooftop") != -1 else -0.22, 1.0)
 		rain.spread = 4.0
 		rain.gravity = Vector2.ZERO
 		rain.initial_velocity_min = 520.0
-		rain.initial_velocity_max = 680.0
+		rain.initial_velocity_max = 720.0
 		rain.scale_amount_min = 1.8
 		rain.scale_amount_max = 3.2
-		rain.color = Color(0.65, 0.84, 1.0, 0.28)
+		rain.color = Color(0.65, 0.84, 1.0, 0.30)
 		_arena_fx_root.add_child(rain)
 
 		var neon_l: ColorRect = ColorRect.new()
 		neon_l.position = Vector2(0.0, 0.0)
 		neon_l.size = Vector2(vp.x * 0.25, vp.y)
-		neon_l.color = Color(0.95, 0.15, 0.65, 0.05)
+		neon_l.color = Color(0.95, 0.15, 0.65, 0.055)
 		neon_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_arena_fx_root.add_child(neon_l)
 
 		var neon_r: ColorRect = ColorRect.new()
 		neon_r.position = Vector2(vp.x * 0.75, 0.0)
 		neon_r.size = Vector2(vp.x * 0.25, vp.y)
-		neon_r.color = Color(0.1, 0.85, 1.0, 0.05)
+		neon_r.color = Color(0.1, 0.85, 1.0, 0.055)
 		neon_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_arena_fx_root.add_child(neon_r)
+	elif key.find("subway") != -1:
+		# Cool fluorescent ceiling strip + drifting station dust & horizontal train light streaks
+		var strip: ColorRect = ColorRect.new()
+		strip.position = Vector2(0.0, 0.0)
+		strip.size = Vector2(vp.x, vp.y * 0.18)
+		strip.color = Color(0.55, 0.90, 1.0, 0.05)
+		strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_arena_fx_root.add_child(strip)
+
+		var streaks: CPUParticles2D = CPUParticles2D.new()
+		streaks.name = "SubwayStreaks"
+		streaks.position = Vector2(-20.0, vp.y * 0.44)
+		streaks.amount = 14
+		streaks.lifetime = 1.6
+		streaks.preprocess = 1.0
+		streaks.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+		streaks.emission_rect_extents = Vector2(10.0, vp.y * 0.16)
+		streaks.direction = Vector2(1.0, 0.0)
+		streaks.spread = 2.0
+		streaks.gravity = Vector2.ZERO
+		streaks.initial_velocity_min = 680.0
+		streaks.initial_velocity_max = 920.0
+		streaks.scale_amount_min = 2.5
+		streaks.scale_amount_max = 4.5
+		streaks.color = Color(0.75, 0.95, 1.0, 0.22)
+		_arena_fx_root.add_child(streaks)
+	elif key.find("cage") != -1:
+		# Underground MMA steel cage: harsh tungsten central spotlight + floating industrial embers
+		var cone: Polygon2D = Polygon2D.new()
+		cone.polygon = PackedVector2Array([
+			Vector2(vp.x * 0.42, 0.0),
+			Vector2(vp.x * 0.58, 0.0),
+			Vector2(vp.x * 0.82, vp.y * 0.88),
+			Vector2(vp.x * 0.18, vp.y * 0.88),
+		])
+		cone.color = Color(1.0, 0.78, 0.45, 0.06)
+		_arena_fx_root.add_child(cone)
+
+		var sparks: CPUParticles2D = CPUParticles2D.new()
+		sparks.name = "CageEmbers"
+		sparks.position = Vector2(vp.x * 0.5, vp.y * 0.85)
+		sparks.amount = 18
+		sparks.lifetime = 4.2
+		sparks.preprocess = 2.0
+		sparks.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+		sparks.emission_rect_extents = Vector2(vp.x * 0.42, 10.0)
+		sparks.direction = Vector2(0.0, -1.0)
+		sparks.spread = 25.0
+		sparks.gravity = Vector2(0.0, -10.0)
+		sparks.initial_velocity_min = 18.0
+		sparks.initial_velocity_max = 42.0
+		sparks.scale_amount_min = 2.2
+		sparks.scale_amount_max = 4.2
+		sparks.color = Color(1.0, 0.62, 0.22, 0.38)
+		_arena_fx_root.add_child(sparks)
 	else:
-		# Ring: dual overhead spotlight cones + crowd camera flash overlay
+		# Ring / Colosseum: dual overhead spotlight cones + crowd camera flash overlay (+ golden dust for Colosseum)
+		var is_colosseum: bool = key.find("colosseum") != -1
 		for idx: int in range(2):
 			var cone: Polygon2D = Polygon2D.new()
 			var top_x: float = vp.x * (0.28 if idx == 0 else 0.72)
@@ -282,8 +338,27 @@ func setup_arena_atmosphere(arena_name: String) -> void:
 				Vector2(bot_r, vp.y * 0.85),
 				Vector2(bot_l, vp.y * 0.85),
 			])
-			cone.color = Color(1.0, 0.96, 0.85, 0.045)
+			cone.color = Color(1.0, 0.88, 0.55, 0.06) if is_colosseum else Color(1.0, 0.96, 0.85, 0.045)
 			_arena_fx_root.add_child(cone)
+
+		if is_colosseum:
+			var motes: CPUParticles2D = CPUParticles2D.new()
+			motes.name = "ColosseumDust"
+			motes.position = Vector2(vp.x * 0.5, vp.y * 0.4)
+			motes.amount = 26
+			motes.lifetime = 5.5
+			motes.preprocess = 2.5
+			motes.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+			motes.emission_rect_extents = Vector2(vp.x * 0.48, vp.y * 0.35)
+			motes.direction = Vector2(0.15, -0.4)
+			motes.spread = 40.0
+			motes.gravity = Vector2.ZERO
+			motes.initial_velocity_min = 8.0
+			motes.initial_velocity_max = 20.0
+			motes.scale_amount_min = 2.5
+			motes.scale_amount_max = 5.0
+			motes.color = Color(1.0, 0.88, 0.52, 0.36)
+			_arena_fx_root.add_child(motes)
 
 		_ring_flash_rect = ColorRect.new()
 		_ring_flash_rect.position = Vector2.ZERO
@@ -295,6 +370,8 @@ func setup_arena_atmosphere(arena_name: String) -> void:
 
 func _trigger_ring_crowd_flash() -> void:
 	if _ring_flash_rect == null or not is_instance_valid(_ring_flash_rect):
+		return
+	if SettingsManager != null and SettingsManager.is_reduce_motion():
 		return
 	_ring_flash_rect.color = Color(1.0, 0.98, 0.92, 0.14)
 	var tw: Tween = create_tween()

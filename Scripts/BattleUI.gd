@@ -749,6 +749,16 @@ func initialize_hud(p1_data: CharacterData, p2_data: CharacterData) -> void:
 		_tooltip_ctrl.call("populate_equipment", p1_data)
 	if _effects_ctrl and not TrialManager.is_trial_active:
 		_effects_ctrl.call("play_match_intro_banner", GameManager.current_environment_name)
+		if p2_data != null:
+			for eq: EquipmentData in p2_data.equipment:
+				if eq is BossModifierData:
+					_effects_ctrl.call("show_bark", 2, get_boss_bark((eq as BossModifierData).boss_epithet, false))
+					break
+	if RunManager != null and RunManager.is_training_mode and DisplayServer.get_name() != "headless":
+		if get_node_or_null("TrainingLabOverlay") == null:
+			var lab: TrainingLabOverlay = TrainingLabOverlay.new()
+			add_child(lab)
+			lab.setup(self)
 
 
 func _build_breadcrumb_pill() -> void:
@@ -1028,9 +1038,10 @@ func _build_momentum_track() -> void:
 	momentum_slots.clear()
 	_momentum_tweens.clear()
 
+	var slot_w: float = 24.0 if GameManager.TOTAL_MOMENTUM_SLOTS >= 12 else 30.0
 	for i: int in range(1, GameManager.TOTAL_MOMENTUM_SLOTS + 1):
 		var slot: Panel = Panel.new()
-		slot.custom_minimum_size = Vector2(30, 15)
+		slot.custom_minimum_size = Vector2(slot_w, 15)
 
 		var style: StyleBoxFlat = StyleBoxFlat.new()
 		style.set_corner_radius_all(2)
@@ -1047,6 +1058,20 @@ func _build_momentum_track() -> void:
 				style.border_color = Color.RED
 
 		slot.add_theme_stylebox_override("panel", style)
+		if SettingsManager != null and SettingsManager.is_colorblind_markers():
+			var mk: Label = Label.new()
+			mk.set_anchors_preset(Control.PRESET_FULL_RECT)
+			mk.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			mk.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			mk.add_theme_font_size_override("font_size", 9)
+			mk.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			if i == 1:
+				mk.text = "◄"
+			elif i == GameManager.TOTAL_MOMENTUM_SLOTS:
+				mk.text = "►"
+			else:
+				mk.text = "▲" if i <= GameManager.MOMENTUM_P1_MAX else "●"
+			slot.add_child(mk)
 		slot_grid.add_child(slot)
 		momentum_slots.append(slot)
 
@@ -1183,6 +1208,34 @@ func _on_game_state_changed(new_state: GameManager.State) -> void:
 			_effects_ctrl.call("reset_finisher_state")
 
 
+static func get_boss_bark(epithet: String, is_phase2: bool) -> String:
+	var ep: String = epithet.to_upper()
+	if not is_phase2:
+		if ep.find("BERSERKER") != -1: return "Hit me harder—I want to feel it!"
+		if ep.find("IRON WALL") != -1: return "Break your fists against my guard."
+		if ep.find("GRANDMASTER") != -1: return "Show me everything you've learned."
+		if ep.find("JUGGERNAUT") != -1: return "Step aside or get crushed into the wall."
+		if ep.find("BLITZ") != -1: return "Blink once and this bout is over!"
+		if ep.find("BRAWLER") != -1: return "No tricks—just heavy leather!"
+		if ep.find("PHANTOM") != -1: return "You're swinging at shadows."
+		if ep.find("RELENTLESS") != -1: return "Catch your breath while you still can."
+		if ep.find("ENDLESS") != -1: return "I can go twenty rounds. Can you?"
+		if ep.find("TACTICIAN") != -1: return "I've already read your opener."
+		return "Let's see if you belong in the finals!"
+	else:
+		if ep.find("BERSERKER") != -1: return "NOW WE'RE FIGHTING! PHASE II!"
+		if ep.find("IRON WALL") != -1: return "You cracked the steel—now face the core!"
+		if ep.find("GRANDMASTER") != -1: return "Impressive... no more holding back!"
+		if ep.find("JUGGERNAUT") != -1: return "FULL WEIGHT! NO ESCAPE!"
+		if ep.find("BLITZ") != -1: return "OVERDRIVE! TRY TO KEEP UP!"
+		if ep.find("BRAWLER") != -1: return "Alright—gloves off, chin down!"
+		if ep.find("PHANTOM") != -1: return "Now you see me... now you don't!"
+		if ep.find("RELENTLESS") != -1: return "THE PRESSURE NEVER STOPS!"
+		if ep.find("ENDLESS") != -1: return "Second wind! I'm just getting started!"
+		if ep.find("TACTICIAN") != -1: return "Recalculating... checkmate sequence armed."
+		return "Enough warm-up... PHASE II!"
+
+
 func _on_damage_dealt(target_id: int, amount: int, is_blocked: bool) -> void:
 	var hit_idx: int = _hit_combo_p1 if target_id == 1 else _hit_combo_p2
 	if target_id == 1:
@@ -1208,16 +1261,18 @@ func _on_damage_dealt(target_id: int, amount: int, is_blocked: bool) -> void:
 		if target_id == 2 and not _boss_phase2_triggered and GameManager.p2_data != null:
 			var boss: CharacterData = GameManager.p2_data
 			var has_boss_mod: bool = false
+			var boss_ep: String = ""
 			for eq: EquipmentData in boss.equipment:
 				if eq is BossModifierData:
 					has_boss_mod = true
+					boss_ep = str((eq as BossModifierData).boss_epithet)
 					break
 			if has_boss_mod and boss.current_hp > 0 and boss.current_hp * 2 <= boss.max_hp:
 				_boss_phase2_triggered = true
 				if _stage_ctrl != null and _stage_ctrl.has_method("trigger_boss_phase2"):
 					_stage_ctrl.call("trigger_boss_phase2")
 				if _effects_ctrl:
-					_effects_ctrl.call("show_bark", 2, "Enough warm-up... PHASE II!")
+					_effects_ctrl.call("show_bark", 2, get_boss_bark(boss_ep, true))
 					_effects_ctrl.call("show_clash_outcome_banner", "BOSS PHASE II", boss.character_name.to_upper() + " SHIFTS STANCE!", Color.WHITE)
 					_effects_ctrl.call("play_speed_lines", 0.45, 0.42)
 				AudioManager.play_sfx("clash", 0.05)

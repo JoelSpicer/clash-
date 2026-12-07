@@ -227,6 +227,8 @@ func _create_speed_lines() -> void:
 func play_speed_lines(duration: float = 0.36, peak_alpha: float = 0.42) -> void:
 	if _speed_lines_node == null or DisplayServer.get_name() == "headless":
 		return
+	if SettingsManager != null and SettingsManager.is_reduce_motion():
+		return
 	var ov: _SpeedLinesOverlay = _speed_lines_node as _SpeedLinesOverlay
 	if ov == null:
 		return
@@ -405,6 +407,8 @@ func init_background_parallax() -> void:
 
 
 func apply_camera_impact(zoom_amount: float, shake_amount: float) -> void:
+	if SettingsManager != null and SettingsManager.is_reduce_motion():
+		return
 	zoom_strength = maxf(zoom_strength, zoom_amount)
 	shake_strength = maxf(shake_strength, shake_amount)
 

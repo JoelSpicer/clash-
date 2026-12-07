@@ -10,7 +10,7 @@ const CLASS_DEFS: Array[Dictionary] = [
 	{ "name": "Technical", "type": CharacterData.ClassType.TECHNICAL, "advertised_speed": 3 },
 ]
 
-const ENVIRONMENTS: Array[String] = ["Ring", "Dojo", "Street"]
+const ENVIRONMENTS: Array[String] = ["Cage", "Ring", "Subway", "Dojo", "Rooftop", "Street", "Colosseum"]
 
 const EQUIPMENT_DEFS: Array[Dictionary] = [
 	{ "name": "WeightedKnuckles", "path": "res://Data/Equipment/WeightedKnuckles.tres" },

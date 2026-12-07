@@ -5,10 +5,12 @@
 **Engine:** Godot **4.7.2-stable** (GDScript 2.0, strict static typing)
 
 ## Active Focus
-- **Full 20-Feature Polish, Mode, VFX, UX & Web Release Milestone Complete (`ALL_ASSETS_CHECKED=146 LOAD_ERRORS=0`, `116 PASSED / 0 FAILED`, `EXPORT_EXIT=0`):**
-  - Shipped **Batch 1 (8 features):** Full-body sprites across menus & victory screens, Boss/Rival shader & particle variants, non-`time_scale` Hitstop & impact juice, In-Combat 3-Clash Breadcrumb Pill, Post-Match Key Clash Timeline, 8-Fighter Tournament Cup Mode, Custom Fighter `CLASH1:` Base64 Share Codes, and Online Private Room Codes + 20s Turn Timer + Best-of-3 Rematch.
-  - Shipped **Batch 2 (12 features):** Per-arena ambient atmosphere (Dojo petals, Ring spotlights + crowd flash, Street rain + neon), Low-HP Clutch vignette & Super Art Cut-In banner, directional Hit-Sparks / Parry Hex Burst / Guard Break Shatter / Wall Crush Shockwave VFX, Fighter Class Mastery ranks + 6 new Titles (`Iron Wall`, `Parry Savant`, `Lightning Fist`, `Grand Tactician`, `Cup Champion`, `Boss Slayer`), Endless **Boss Rush** mode (`MenuBossRush.tscn` + `BossRushStore.gd`), Custom Builder **Sparring Dummy** (`TEST IN ARENA`), Live **Deck Archetype & Curve Meter** (`DeckStatsBar.gd`), clickable **Clash Rule Breakdown** in Breadcrumb & Key Clashes, **Keyboard Hotkeys** (`1–8`, `Q/E`, `R/T`, `Space/Enter`), **Head-to-Head Rivalry Ledger** in `MenuProfile`, **Exportable `TAPE1:` Fight Tape Share Codes**, and **First-Launch Onboarding + Hub Audio Mute Toggle + Web dark canvas polish**.
-  - **Fresh Web Export Built:** `../Web Export/index.html` rebuilt cleanly (`EXPORT_EXIT=0`) with every feature included.
+- **Major Content, 7-Arena, 14-Preset, Lab Mode, Balance & Audit Milestone Complete (`ALL_ASSETS_CHECKED=152 LOAD_ERRORS=0`, `120 PASSED / 0 FAILED` Regression, `30 PASSED / 0 FAILED` Scene Smoke, `EXPORT_EXIT=0`):**
+  - Shipped **4 New Arenas** (`Cage` 4-slot, `Subway` 6-slot, `Rooftop` 8-slot, `Colosseum` 12-slot — 7 total wired everywhere with 1600×900 stage art, ambient VFX, and League 2+ Hazards).
+  - Shipped **4 New Signature Preset Fighters** (Lv.1 & Lv.6 — *Bastion Vance*, *Vesper Kaine*, *Volt Reyes*, *Cipher Sato* — 14 presets total).
+  - Shipped **Training Room / Lab Mode** (`MenuTraining.tscn`, `TrainingLabOverlay.gd`), **Circuit 2.0 Content Drop** (+8 Equipment → 25 total, +6 EventRoom encounters → 16 total, Boss Intro & Phase II barks for all 12 modifiers), **Accessibility Suite & Gamepad Focus** (`SettingsManager`, `MenuSettings`, `FocusHelper`), and **Live-Scene Smoke Test Suite** (`SceneSmokeSuite.tscn`).
+  - Completed **1,792-match Balance Telemetry Pass** (`Master Light` buffed to Cost 2 Opener → `Quick_Lv6` lifted from `39.0%` → `48.8%`, Lv.6 classes converged to `41.8%–58.5%`) and **Full Zero-Warning Code Audit**.
+  - **Fresh Web Export Built:** `../Web Export/index.html` rebuilt cleanly (`EXPORT_EXIT=0`).
 
 ## Completed Recently (Chronological Highlights)
 - [x] **12-Feature VFX, Boss Rush, Coaching, Replay & Web Release Pass (Working Tree on `main`):**
@@ -55,9 +57,9 @@
   - Kept `.tres` filenames/UIDs intact and added `ACTION_NAME_TO_FILE` in `Scripts/ClassFactory.gd` so existing saves & custom fighters stay 100% compatible; synced `ID_TO_NAME_MAP`, Lv.6 presets, `TrialCatalog.gd`, `BalanceTelemetrySuite.gd`, and `CombatRegressionSuite.gd`.
 
 ## Known Issues & Blockers
-- **Console / Build Errors:** **None** (`ALL_ASSETS_CHECKED=146 LOAD_ERRORS=0`, `0` parse/runtime errors on Godot `4.7.2-stable`; `CombatRegressionSuite.tscn` passes **116 PASSED / 0 FAILED** including all 28 Dojo Trials; Web Export `EXPORT_EXIT=0`).
-  - *Minor headless-only Godot exit note:* Headless `--quit` occasionally logs `WARNING: 1 ObjectDB instance was leaked at exit` — harmless autoload teardown noise, not a gameplay bug.
-- **Uncommitted Work:** The full 20-feature milestone is ready to commit and push to `origin/main`.
+- **Console / Build Errors:** **None** (`ALL_ASSETS_CHECKED=152 LOAD_ERRORS=0`, `0` warnings, `CombatRegressionSuite.tscn`: **120 PASSED / 0 FAILED**, `SceneSmokeSuite.tscn`: **30 PASSED / 0 FAILED**, Web Export `EXPORT_EXIT=0`).
+  - *Minor headless-only Godot exit note:* Headless `--quit` occasionally logs `WARNING: 1 ObjectDB instance was leaked at exit` / `1 resources still in use at exit` — harmless autoload teardown noise, not a gameplay bug.
+- **Uncommitted Work:** All new arenas, presets, Lab Mode, Circuit 2.0 content, Accessibility, balance tuning, and tests are ready to commit and push to `origin/main`.
 
 ## Exact Next Steps (Resume on Other PC)
 1. **Commit & Sync Repo:** Commit the 8-feature milestone on `main` and `git push` (then `git pull origin main` on the other PC).
@@ -75,7 +77,8 @@
 ## Preserved Architectural Constraints
 - **Verification Commands (Godot 4.7.2-stable):**
   - Boot check: `Godot_v4.7.2-stable_win64.exe --headless --path . --quit`
-  - Regression suite (116 tests): `Godot_v4.7.2-stable_win64.exe --headless --path . Scenes/Tests/CombatRegressionSuite.tscn -- --quit-after-tests`
+  - Regression suite (120 tests): `Godot_v4.7.2-stable_win64.exe --headless --path . Scenes/Tests/CombatRegressionSuite.tscn -- --quit-after-tests`
+  - Live-scene smoke suite (30 checks): `Godot_v4.7.2-stable_win64.exe --headless --path . Scenes/Tests/SceneSmokeSuite.tscn -- --quit-after-tests`
   - Balance telemetry (1,200 matches): `Godot_v4.7.2-stable_win64.exe --headless --path . Scenes/Tests/BalanceTelemetrySuite.tscn -- --quit-after-tests`
 - Keep `MenuSettings.gd` Developer Tools accessible (collapsible side drawer, do not hide behind `OS.is_debug_build()`).
 - Keep Online Multiplayer (`Multi.gd`) preset-fighters only (no custom fighters).

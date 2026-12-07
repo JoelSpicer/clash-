@@ -1,7 +1,7 @@
 extends Control
 
 const PRESETS_DIR: String = "res://Data/Presets/"
-const ARENA_OPTIONS: Array[String] = ["Random", "Ring", "Dojo", "Street"]
+const ARENA_OPTIONS: Array[String] = ["Random", "Cage", "Ring", "Subway", "Dojo", "Rooftop", "Street", "Colosseum"]
 const DIFFICULTY_LABELS: Array[String] = ["Very Easy", "Easy", "Medium", "Hard", "Very Hard"]
 const CustomFighterStoreScript = preload("res://Scripts/Meta/CustomFighterStore.gd")
 const FighterSpritePreviewScript = preload("res://Scripts/UI/FighterSpritePreview.gd")
@@ -231,8 +231,7 @@ func _on_fight_pressed() -> void:
 	# 3. Apply Environment & Arena Music
 	var selected_env: String = ARENA_OPTIONS[arena_option.selected]
 	if selected_env == "Random":
-		var pool: Array[String] = ["Ring", "Dojo", "Street"]
-		selected_env = pool.pick_random()
+		selected_env = GameManager.ALL_ARENAS.pick_random()
 	GameManager.apply_environment_rules(selected_env)
 	if AudioManager.has_method("play_location_music"):
 		AudioManager.play_location_music(selected_env)

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PresetCharacter" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/PresetCharacter.gd" id="1_cs1"]
+
+[resource]
+script = ExtResource("1_cs1")
+character_name = "Cipher Sato (Lv.1)"
+class_type = 3
+level = 1
+description = "Clinical technician who cracks blocks with Guard Break and bleeds enemy stamina dry."
+extra_skills = Array[String](["Adept Tech", "Twist Arm"])

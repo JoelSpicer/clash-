@@ -204,6 +204,8 @@ func _on_state_changed(new_state: GameManager.State) -> void:
 					battle_ui.call("lock_ui")
 					_finish_tutorial_sequence()
 					return
+			if RunManager.is_training_mode:
+				_apply_training_post_clash()
 			_print_status_report()
 
 
@@ -532,6 +534,8 @@ func _run_bot_turn(player_id: int) -> void:
 
 	if TrialManager.is_trial_active and player_id == 2:
 		card = TrialManager.get_bot_card_for_turn(character)
+	elif RunManager.is_training_mode and player_id == 2 and str(RunManager.training_config.get("dummy_behavior", "ALWAYS_BLOCK")) != "NORMAL_AI":
+		card = _pick_training_dummy_card(character, c)
 	elif TutorialManager.is_tutorial_active and player_id == 2:
 		var target_card_name: String = str(TutorialManager.get_current_data().get("bot_card", ""))
 		card = _find_card_by_name(character, target_card_name)
@@ -563,6 +567,52 @@ func _run_bot_turn(player_id: int) -> void:
 
 	print(">>> BOT P" + str(player_id) + " COMMITTED: " + card.display_name)
 	server_receive_input(player_id, card.display_name, extra_data)
+
+
+func _pick_training_dummy_card(character: CharacterData, constraints: Dictionary) -> ActionData:
+	var beh: String = str(RunManager.training_config.get("dummy_behavior", "ALWAYS_BLOCK"))
+	var forced_tab: Variant = constraints.get("filter")
+	if forced_tab != null and (forced_tab as ActionData.Type) == ActionData.Type.OFFENCE:
+		return GameManager.get_struggle_action(ActionData.Type.OFFENCE)
+	var target_name: String = ""
+	match beh:
+		"ALWAYS_BLOCK": target_name = "Basic Block"
+		"ALWAYS_PARRY": target_name = "Basic Parry"
+		"ALWAYS_DODGE": target_name = "Basic Dodge"
+		"STAND_STILL": return GameManager.get_struggle_action(ActionData.Type.DEFENCE)
+	if target_name != "":
+		var found: ActionData = _find_card_by_name(character, target_name)
+		if found != null:
+			return found
+		var from_lib: ActionData = ClassFactory.get_action_by_name(target_name)
+		if from_lib != null:
+			return from_lib
+	return GameManager.get_struggle_action(ActionData.Type.DEFENCE)
+
+
+func _apply_training_post_clash() -> void:
+	var cfg: Dictionary = RunManager.training_config
+	if bool(cfg.get("auto_refill_hp", true)):
+		if p1_resource != null:
+			p1_resource.current_hp = p1_resource.max_hp
+		if p2_resource != null:
+			p2_resource.current_hp = p2_resource.max_hp
+	if bool(cfg.get("auto_refill_sp", true)):
+		if p1_resource != null:
+			p1_resource.current_sp = p1_resource.max_sp
+		if p2_resource != null:
+			p2_resource.current_sp = p2_resource.max_sp
+	var pinned: int = int(cfg.get("pinned_momentum", -1))
+	if pinned >= 0:
+		GameManager.state.momentum = clampi(pinned, 0, GameManager.TOTAL_MOMENTUM_SLOTS)
+		if pinned == 0:
+			GameManager.state.current_combo_attacker = 0
+		elif pinned <= GameManager.MOMENTUM_P1_MAX:
+			GameManager.state.current_combo_attacker = 1
+		else:
+			GameManager.state.current_combo_attacker = 2
+	if battle_ui != null:
+		battle_ui.call("update_all_visuals", p1_resource, p2_resource, GameManager.state.momentum)
 
 #endregion
 

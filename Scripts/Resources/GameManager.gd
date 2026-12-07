@@ -159,6 +159,20 @@ func reset_combat() -> void:
 	if p2_starting_opportunity > 0:
 		state.p2_opportunity_stat += p2_starting_opportunity
 
+	# --- 4B. LEAGUE 2+ ARENA HAZARDS ---
+	var active_hazard: Dictionary = get_active_arena_hazard()
+	if not active_hazard.is_empty():
+		var hid: String = str(active_hazard.get("id", ""))
+		if hid == "HOT_SPOTLIGHTS" or hid == "GALE_WINDS":
+			state.p1_opportunity_stat += 1
+			state.p2_opportunity_stat += 1
+		elif hid == "THIRD_RAIL" or hid == "ROARING_CROWD":
+			p1_data.current_sp += 1
+			p2_data.current_sp += 1
+		elif hid == "SACRED_TATAMI":
+			p1_data.current_hp += 1
+			p2_data.current_hp += 1
+
 	# --- 5. APPLY MOMENTUM STARTING POSITION ---
 	var net_momentum_bonus: int = total_p1_momentum_bonus - total_p2_momentum_bonus
 	if net_momentum_bonus > 0:
@@ -699,6 +713,9 @@ func _apply_wall_crush(player_id: int, amount: int) -> void:
 		final_amount += mod.wall_crush_damage_bonus
 	if RunManager.is_daily_mode and RunManager.active_daily_mutator == "WALL_CRUSH_FRENZY":
 		final_amount += 2
+	var wc_haz: Dictionary = get_active_arena_hazard()
+	if str(wc_haz.get("id", "")) in ["ELECTRIFIED_CAGE", "ROUGH_ASPHALT"]:
+		final_amount += 1
 	
 	emit_signal("wall_crush_occurred", player_id, final_amount)
 	combat_callout.emit(player_id, "WALL CRUSH -" + str(final_amount) + "!", Color(1.0, 0.25, 0.25))
@@ -1009,6 +1026,12 @@ func _handle_status_damage(p1_started_injured: bool, p2_started_injured: bool) -
 					emit_signal("damage_dealt", id, stacks, false)
 
 func _handle_death(winner_id: int) -> void:
+	if RunManager != null and RunManager.is_training_mode and bool(RunManager.training_config.get("auto_refill_hp", true)):
+		if p1_data != null:
+			p1_data.current_hp = p1_data.max_hp
+		if p2_data != null:
+			p2_data.current_hp = p2_data.max_hp
+		return
 	if current_state == State.GAME_OVER:
 		return
 	current_state = State.GAME_OVER
@@ -1163,12 +1186,44 @@ func _update_super_unlocks(emit_feedback: bool = true) -> void:
 			combat_callout.emit(2, "SUPER UNLOCKED!", Color(1.0, 0.55, 0.25))
 			combat_log_updated.emit(">> P2 reached the Wall! Super UNLOCKED for the rest of combat.")
 
+const ALL_ARENAS: Array[String] = ["Cage", "Ring", "Subway", "Dojo", "Rooftop", "Street", "Colosseum"]
+const ARENA_OPTIONS: Array[String] = ["Random", "Cage", "Ring", "Subway", "Dojo", "Rooftop", "Street", "Colosseum"]
+
+func get_active_arena_hazard() -> Dictionary:
+	if RunManager == null or not RunManager.is_arcade_mode or RunManager.leagues_completed < 1:
+		return {}
+	return get_arena_hazard_info(current_environment_name)
+
+
+static func get_arena_hazard_info(env_name: String) -> Dictionary:
+	match env_name:
+		"Cage":
+			return { "id": "ELECTRIFIED_CAGE", "name": "Electrified Fence", "desc": "+1 Wall Crush damage on both walls." }
+		"Ring":
+			return { "id": "HOT_SPOTLIGHTS", "name": "Blinding Spotlights", "desc": "Both fighters start with +1 Opportunity." }
+		"Subway":
+			return { "id": "THIRD_RAIL", "name": "Third Rail Surge", "desc": "Both fighters start with +1 SP." }
+		"Dojo":
+			return { "id": "SACRED_TATAMI", "name": "Sacred Tatami", "desc": "Both fighters start with +1 Barrier." }
+		"Rooftop":
+			return { "id": "GALE_WINDS", "name": "Gale Winds", "desc": "Both fighters start with +1 Opportunity." }
+		"Street":
+			return { "id": "ROUGH_ASPHALT", "name": "Rough Asphalt", "desc": "+1 Wall Crush damage on both walls." }
+		"Colosseum":
+			return { "id": "ROARING_CROWD", "name": "Roaring Crowd", "desc": "Both fighters start with +1 SP." }
+	return {}
+
+
 func apply_environment_rules(env_type: String) -> void:
 	current_environment_name = env_type
 	match env_type:
+		"Cage": TOTAL_MOMENTUM_SLOTS = 4
 		"Ring": TOTAL_MOMENTUM_SLOTS = 6
+		"Subway": TOTAL_MOMENTUM_SLOTS = 6
 		"Dojo": TOTAL_MOMENTUM_SLOTS = 8
+		"Rooftop": TOTAL_MOMENTUM_SLOTS = 8
 		"Street": TOTAL_MOMENTUM_SLOTS = 10
+		"Colosseum": TOTAL_MOMENTUM_SLOTS = 12
 		_: TOTAL_MOMENTUM_SLOTS = 8 
 			
 	MOMENTUM_P1_MAX = int(TOTAL_MOMENTUM_SLOTS / 2.0)
