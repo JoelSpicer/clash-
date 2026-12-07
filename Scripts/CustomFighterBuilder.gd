@@ -35,6 +35,9 @@ var _hand_count_lbl: Label
 var _warning_lbl: Label
 var _status_lbl: Label
 var _card_grid: GridContainer
+var _import_overlay: ColorRect = null
+var _import_input: LineEdit = null
+var _import_err_lbl: Label = null
 
 
 func _ready() -> void:
@@ -143,6 +146,22 @@ func _build_ui() -> void:
 	del_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	del_btn.pressed.connect(_on_delete_pressed)
 	left_actions.add_child(del_btn)
+
+	var share_actions: HBoxContainer = HBoxContainer.new()
+	share_actions.add_theme_constant_override("separation", 6)
+	left_vb.add_child(share_actions)
+
+	var copy_code_btn: Button = Button.new()
+	copy_code_btn.text = "Copy Code"
+	copy_code_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	copy_code_btn.pressed.connect(_on_copy_share_code_pressed)
+	share_actions.add_child(copy_code_btn)
+
+	var import_code_btn: Button = Button.new()
+	import_code_btn.text = "Import Code"
+	import_code_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	import_code_btn.pressed.connect(_open_import_modal)
+	share_actions.add_child(import_code_btn)
 
 	# 2. CENTER COLUMN: IDENTITY, POINT-BUY STATS & SANDBOX
 	var mid_panel: PanelContainer = _make_panel(Color(0.067, 0.067, 0.067, 0.96), Color(0.267, 0.267, 0.267, 1.0))
@@ -665,3 +684,132 @@ func _make_panel(bg: Color, border: Color) -> PanelContainer:
 	s.content_margin_bottom = 10
 	p.add_theme_stylebox_override("panel", s)
 	return p
+
+
+func _current_editor_payload() -> Dictionary:
+	var fname: String = _name_input.text.strip_edges() if _name_input != null else "Custom Fighter"
+	if fname == "":
+		fname = "Custom Fighter"
+	return {
+		"id": _editing_id if _editing_id != "" else CustomFighterStoreScript.sanitize_id(fname),
+		"name": fname,
+		"class_type": int(_selected_class),
+		"point_tier": _selected_tier,
+		"bonus_hp": _bonus_hp,
+		"bonus_sp": _bonus_sp,
+		"is_sandbox": _is_sandbox,
+		"deck_cards": _selected_cards.duplicate(),
+	}
+
+
+func _on_copy_share_code_pressed() -> void:
+	var code: String = CustomFighterStoreScript.encode_share_code(_current_editor_payload())
+	if DisplayServer.get_name() != "headless":
+		DisplayServer.clipboard_set(code)
+	AudioManager.play_sfx("ui_confirm")
+	if _status_lbl != null:
+		_status_lbl.text = "Share code copied! (%d chars — paste to share)" % code.length()
+		_status_lbl.add_theme_color_override("font_color", Color(0.55, 1.0, 0.7))
+
+
+func _open_import_modal() -> void:
+	AudioManager.play_sfx("ui_click")
+	if _import_overlay == null:
+		_build_import_modal()
+	if _import_err_lbl != null:
+		_import_err_lbl.text = ""
+	if _import_input != null:
+		var clip: String = DisplayServer.clipboard_get().strip_edges() if DisplayServer.get_name() != "headless" else ""
+		_import_input.text = clip if clip.begins_with(CustomFighterStoreScript.SHARE_PREFIX) else ""
+		_import_input.grab_focus()
+	_import_overlay.visible = true
+
+
+func _build_import_modal() -> void:
+	_import_overlay = ColorRect.new()
+	_import_overlay.name = "ImportShareCodeOverlay"
+	_import_overlay.color = Color(0.0, 0.0, 0.0, 0.78)
+	_import_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_import_overlay.visible = false
+	add_child(_import_overlay)
+
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_import_overlay.add_child(center)
+
+	var panel: PanelContainer = _make_panel(Color(0.08, 0.08, 0.10, 0.98), Color(0.85, 0.85, 0.85, 1.0))
+	panel.custom_minimum_size = Vector2(540, 220)
+	center.add_child(panel)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 12)
+	panel.add_child(vb)
+
+	var title: Label = Label.new()
+	title.text = "IMPORT FIGHTER SHARE CODE"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 18)
+	vb.add_child(title)
+
+	var hint: Label = Label.new()
+	hint.text = "Paste a CLASH1:... code shared by a friend (auto-filled from clipboard if present)."
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.add_theme_font_size_override("font_size", 12)
+	hint.add_theme_color_override("font_color", Color(0.72, 0.72, 0.72))
+	vb.add_child(hint)
+
+	_import_input = LineEdit.new()
+	_import_input.placeholder_text = "CLASH1:eyJ2IjoxLC..."
+	_import_input.custom_minimum_size = Vector2(0, 38)
+	vb.add_child(_import_input)
+
+	_import_err_lbl = Label.new()
+	_import_err_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_import_err_lbl.add_theme_font_size_override("font_size", 13)
+	_import_err_lbl.add_theme_color_override("font_color", Color(1.0, 0.45, 0.45))
+	vb.add_child(_import_err_lbl)
+
+	var row: HBoxContainer = HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 14)
+	vb.add_child(row)
+
+	var cancel_btn: Button = Button.new()
+	cancel_btn.text = "CANCEL"
+	cancel_btn.custom_minimum_size = Vector2(140, 38)
+	cancel_btn.pressed.connect(func() -> void:
+		AudioManager.play_sfx("ui_back")
+		_import_overlay.visible = false
+	)
+	row.add_child(cancel_btn)
+
+	var confirm_btn: Button = Button.new()
+	confirm_btn.text = "IMPORT & SAVE"
+	confirm_btn.custom_minimum_size = Vector2(170, 38)
+	confirm_btn.pressed.connect(_on_confirm_import_code)
+	row.add_child(confirm_btn)
+
+
+func _on_confirm_import_code() -> void:
+	if _import_input == null:
+		return
+	var res: Dictionary = CustomFighterStoreScript.decode_share_code(_import_input.text)
+	if not bool(res.get("ok", false)):
+		AudioManager.play_sfx("error")
+		if _import_err_lbl != null:
+			_import_err_lbl.text = str(res.get("error", "Invalid share code."))
+		return
+	var data: Dictionary = res["data"] as Dictionary
+	var err: Error = CustomFighterStoreScript.save_fighter(data)
+	if err != OK:
+		AudioManager.play_sfx("error")
+		if _import_err_lbl != null:
+			_import_err_lbl.text = "Failed to save imported fighter."
+		return
+	AudioManager.play_sfx("ui_confirm")
+	_import_overlay.visible = false
+	_reload_saved_list()
+	_load_fighter_into_editor(data)
+	if _status_lbl != null:
+		_status_lbl.text = "Imported '%s' successfully!" % str(data.get("name", "Fighter"))
+		_status_lbl.add_theme_color_override("font_color", Color(0.55, 1.0, 0.7))

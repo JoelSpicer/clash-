@@ -1,5 +1,7 @@
 extends Control
 
+const FighterSpritePreviewScript = preload("res://Scripts/UI/FighterSpritePreview.gd")
+
 # --- UI REFERENCES ---
 @onready var class_list_root: VBoxContainer = $MarginContainer/VBoxContainer/HBoxContainer/ClassScroll/ClassList
 @onready var info_label: RichTextLabel = $MarginContainer/VBoxContainer/HBoxContainer/P1_Column/InfoLabel
@@ -25,6 +27,7 @@ var selected_index: int = 0
 var buttons: Array[Button] = []
 var selected_save_file: String = "" 
 var preview_tween: Tween
+var _sprite_preview: FighterSpritePreview = null
 
 func _ready() -> void:
 	_apply_modern_panel_chrome()
@@ -135,8 +138,14 @@ func _apply_modern_panel_chrome() -> void:
 		class_list_root.size_flags_vertical = Control.SIZE_EXPAND_FILL
 
 	if portrait_rect != null:
-		portrait_rect.custom_minimum_size = Vector2(110, 110)
-		portrait_rect.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		portrait_rect.visible = false
+		if _sprite_preview == null and portrait_rect.get_parent() != null:
+			_sprite_preview = FighterSpritePreviewScript.new()
+			_sprite_preview.name = "ArcadeSpritePreview"
+			_sprite_preview.custom_minimum_size = Vector2(140, 150)
+			_sprite_preview.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			portrait_rect.get_parent().add_child(_sprite_preview)
+			portrait_rect.get_parent().move_child(_sprite_preview, portrait_rect.get_index())
 
 	if info_label != null:
 		info_label.custom_minimum_size = Vector2(0, 80)
@@ -267,17 +276,16 @@ func _update_preview_panel(index: int) -> void:
 		
 	preview_tween = create_tween().set_parallel(true)
 	
-	# 2. ANIMATE PORTRAIT (The Slam)
-	if portrait_rect:
-		portrait_rect.texture = data.portrait
-		portrait_rect.position.y = -50 
-		portrait_rect.modulate.a = 0.0
-		portrait_rect.scale = Vector2(1.1, 1.1)
-		
+	# 2. ANIMATE FULL-BODY SPRITE (The Slam)
+	if _sprite_preview != null:
+		_sprite_preview.set_class_sprite(data.class_type, false, &"idle", data.portrait)
+		_sprite_preview.modulate.a = 0.0
+		_sprite_preview.scale = Vector2(1.08, 1.08)
 		preview_tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		preview_tween.tween_property(portrait_rect, "position:y", 0.0, 0.3)
-		preview_tween.tween_property(portrait_rect, "modulate:a", 1.0, 0.2)
-		preview_tween.tween_property(portrait_rect, "scale", Vector2.ONE, 0.3)
+		preview_tween.tween_property(_sprite_preview, "modulate:a", 1.0, 0.2)
+		preview_tween.tween_property(_sprite_preview, "scale", Vector2.ONE, 0.28)
+	elif portrait_rect:
+		portrait_rect.texture = data.portrait
 	
 	# 3. TYPEWRITER EFFECT FOR INFO
 	info_label.text = data.arcade_description.c_unescape() if data.arcade_description != "" else "Info missing."
@@ -373,18 +381,15 @@ func _show_save_preview(filename: String) -> void:
 	var p_data: CharacterData = data.player_data
 	
 	# 2. ANIMATE PORTRAIT (The Slam)
-	if portrait_rect and p_data.portrait:
-		portrait_rect.texture = p_data.portrait
-		portrait_rect.position.y = -50 
-		portrait_rect.modulate.a = 0.0
-		portrait_rect.scale = Vector2(1.1, 1.1)
-		
+	if _sprite_preview != null:
+		_sprite_preview.set_fighter(p_data, false, &"idle")
+		_sprite_preview.modulate.a = 0.0
+		_sprite_preview.scale = Vector2(1.08, 1.08)
 		preview_tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		preview_tween.tween_property(portrait_rect, "position:y", 0.0, 0.3)
-		preview_tween.tween_property(portrait_rect, "modulate:a", 1.0, 0.2)
-		preview_tween.tween_property(portrait_rect, "scale", Vector2.ONE, 0.3)
-	elif portrait_rect:
-		portrait_rect.texture = null
+		preview_tween.tween_property(_sprite_preview, "modulate:a", 1.0, 0.2)
+		preview_tween.tween_property(_sprite_preview, "scale", Vector2.ONE, 0.28)
+	elif portrait_rect and p_data.portrait:
+		portrait_rect.texture = p_data.portrait
 	
 	# 3. BUILD TEXT
 	var txt: String = "[center][b][font_size=24]" + data.run_name + "[/font_size][/b][/center]\n"

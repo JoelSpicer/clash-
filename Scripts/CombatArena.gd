@@ -21,6 +21,8 @@ var server_received_inputs: Dictionary = {}
 
 var _simulation_active: bool = true
 var _current_input_player: int = 1
+var _online_turn_timer_active: bool = false
+var _online_turn_remaining: float = 20.0
 
 
 func _ready() -> void:
@@ -55,11 +57,8 @@ func _ready() -> void:
 		else:
 			local_player_id = 0 # Dedicated server Referee
 	elif not RunManager.is_arcade_mode and not RunManager.is_gauntlet_mode and not RunManager.is_daily_mode and not TrialManager.is_trial_active and not TutorialManager.is_tutorial_active:
-		if GameManager.p1_is_cpu:
-			is_player_1_human = false
-			is_player_2_human = false
-		elif GameManager.p2_is_custom:
-			is_player_2_human = true
+		is_player_1_human = not GameManager.p1_is_cpu
+		is_player_2_human = GameManager.p2_is_custom
 
 	# 4. Connect Core Signals
 	if not GameManager.state_changed.is_connected(_on_state_changed):
@@ -268,6 +267,7 @@ func _prepare_human_turn(player_id: int) -> void:
 
 	var can_control_locally: bool = (player_id == local_player_id) if _is_online_match() else true
 	if can_control_locally:
+		_start_online_turn_timer()
 		battle_ui.call(
 			"unlock_for_input",
 			c["required_tab"],
@@ -334,7 +334,47 @@ func _prepare_human_turn(player_id: int) -> void:
 		print("Waiting for Opponent to choose...")
 
 
+func _process(delta: float) -> void:
+	if not _online_turn_timer_active:
+		return
+	if GameManager.current_state != GameManager.State.SELECTION or not _is_online_match():
+		_stop_online_turn_timer()
+		return
+	_online_turn_remaining -= delta
+	if is_instance_valid(battle_ui) and battle_ui.has_method("update_turn_timer"):
+		battle_ui.call("update_turn_timer", _online_turn_remaining, NetworkManager.turn_timer_seconds, true)
+	if _online_turn_remaining <= 0.0:
+		_stop_online_turn_timer()
+		var actor: CharacterData = p1_resource if local_player_id == 1 else p2_resource
+		var opp: CharacterData = p2_resource if local_player_id == 1 else p1_resource
+		var c: Dictionary = _get_player_constraints(local_player_id)
+		var fallback: Dictionary = BotDecisionMakerScript.choose_action(
+			actor, opp, local_player_id,
+			c["filter"], bool(c["needs_opener"]), int(c["max_cost"]),
+			int(c["opening_stat"]), bool(c["can_use_super"]), int(c["opportunity_stat"])
+		)
+		var auto_card: ActionData = fallback.get("card", GameManager.get_struggle_action(ActionData.Type.OFFENCE)) as ActionData
+		battle_ui.call("lock_ui")
+		_on_human_input_received(auto_card, {})
+
+
+func _start_online_turn_timer() -> void:
+	if not _is_online_match() or not NetworkManager.turn_timer_enabled or (local_player_id != 1 and local_player_id != 2):
+		return
+	_online_turn_remaining = maxf(5.0, NetworkManager.turn_timer_seconds)
+	_online_turn_timer_active = true
+	if is_instance_valid(battle_ui) and battle_ui.has_method("update_turn_timer"):
+		battle_ui.call("update_turn_timer", _online_turn_remaining, NetworkManager.turn_timer_seconds, true)
+
+
+func _stop_online_turn_timer() -> void:
+	_online_turn_timer_active = false
+	if is_instance_valid(battle_ui) and battle_ui.has_method("update_turn_timer"):
+		battle_ui.call("update_turn_timer", 0.0, NetworkManager.turn_timer_seconds, false)
+
+
 func _on_human_input_received(card: ActionData, extra_data: Dictionary = {}) -> void:
+	_stop_online_turn_timer()
 	var card_name: String = card.display_name if card != null else ""
 
 	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():

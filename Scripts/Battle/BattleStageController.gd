@@ -26,6 +26,8 @@ func setup(p_host_layer: CanvasLayer) -> void:
 		GameManager.status_applied.connect(_on_status_applied)
 	if not GameManager.wall_crush_occurred.is_connected(_on_wall_crush):
 		GameManager.wall_crush_occurred.connect(_on_wall_crush)
+	if not GameManager.combat_callout.is_connected(_on_combat_callout):
+		GameManager.combat_callout.connect(_on_combat_callout)
 	if not GameManager.game_over.is_connected(_on_game_over):
 		GameManager.game_over.connect(_on_game_over)
 
@@ -37,6 +39,8 @@ func _exit_tree() -> void:
 		GameManager.status_applied.disconnect(_on_status_applied)
 	if GameManager.wall_crush_occurred.is_connected(_on_wall_crush):
 		GameManager.wall_crush_occurred.disconnect(_on_wall_crush)
+	if GameManager.combat_callout.is_connected(_on_combat_callout):
+		GameManager.combat_callout.disconnect(_on_combat_callout)
 	if GameManager.game_over.is_connected(_on_game_over):
 		GameManager.game_over.disconnect(_on_game_over)
 
@@ -88,6 +92,22 @@ func get_fighter_screen_pos(player_id: int) -> Vector2:
 	return Vector2.ZERO
 
 
+func trigger_hitstop(duration_sec: float) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var spd: float = SettingsManager.get_combat_speed() if SettingsManager != null else 1.0
+	var scaled: float = duration_sec / maxf(1.0, spd)
+	if p1_actor != null:
+		p1_actor.apply_hitstop(scaled)
+	if p2_actor != null:
+		p2_actor.apply_hitstop(scaled)
+
+
+func trigger_boss_phase2() -> void:
+	if p2_actor != null and p2_actor.is_boss:
+		p2_actor.trigger_phase2_aura()
+
+
 func _on_damage_dealt(target_id: int, amount: int, is_blocked: bool) -> void:
 	var actor: FighterActor = p1_actor if target_id == 1 else p2_actor
 	if actor == null:
@@ -97,6 +117,13 @@ func _on_damage_dealt(target_id: int, amount: int, is_blocked: bool) -> void:
 		actor.play_action(&"block", -knock_dir, 1.2)
 	elif amount > 0:
 		actor.play_hit(knock_dir, amount >= 3)
+		if amount >= 3:
+			trigger_hitstop(0.075 if amount >= 5 else 0.060)
+
+
+func _on_combat_callout(_target_id: int, text: String, _color: Color) -> void:
+	if text == "GUARD BREAK!" or text == "PARRIED!":
+		trigger_hitstop(0.065)
 
 
 func _on_status_applied(target_id: int, status_name: String) -> void:
@@ -111,6 +138,7 @@ func _on_wall_crush(target_id: int, _damage: int) -> void:
 	var actor: FighterActor = p1_actor if target_id == 1 else p2_actor
 	if actor != null:
 		actor.play_hit(-1.0 if target_id == 1 else 1.0, true)
+		trigger_hitstop(0.085)
 
 
 func _on_game_over(winner_id: int) -> void:

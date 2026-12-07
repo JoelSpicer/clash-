@@ -1,5 +1,7 @@
 extends Control
 
+const FighterSpritePreviewScript = preload("res://Scripts/UI/FighterSpritePreview.gd")
+
 @onready var host_button: Button = $HostButton
 @onready var room_code_label: Label = $RoomCodeLabel
 @onready var join_code_input: LineEdit = $JoinCodeInput
@@ -8,8 +10,13 @@ extends Control
 
 var status_label: Label
 var local_server_toggle: CheckButton
+var _room_input: LineEdit = null
+var _gen_room_btn: Button = null
+var _timer_toggle: CheckButton = null
+var _bo3_toggle: CheckButton = null
 var character_roster: Array[String] = []
 var _preview_portrait: TextureRect = null
+var _preview_sprite: FighterSpritePreview = null
 var _preview_name_lbl: Label = null
 var _preview_stats_lbl: Label = null
 var _header_status_lbl: Label = null
@@ -126,11 +133,13 @@ func _build_modern_lobby_layout() -> void:
 	left_hdr.add_theme_color_override("font_color", Color(0.70, 0.70, 0.70))
 	left_vb.add_child(left_hdr)
 
+	_preview_sprite = FighterSpritePreviewScript.new()
+	_preview_sprite.custom_minimum_size = Vector2(190, 200)
+	_preview_sprite.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	left_vb.add_child(_preview_sprite)
+
 	_preview_portrait = TextureRect.new()
-	_preview_portrait.custom_minimum_size = Vector2(180, 180)
-	_preview_portrait.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_preview_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_preview_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_preview_portrait.visible = false
 	left_vb.add_child(_preview_portrait)
 
 	_preview_name_lbl = Label.new()
@@ -168,6 +177,51 @@ func _build_modern_lobby_layout() -> void:
 	character_dropdown.custom_minimum_size = Vector2(280, 42)
 	character_dropdown.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 
+	# Private Room Code row
+	var room_row: HBoxContainer = HBoxContainer.new()
+	room_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	room_row.add_theme_constant_override("separation", 8)
+	right_vb.add_child(room_row)
+
+	_room_input = LineEdit.new()
+	_room_input.placeholder_text = "PUBLIC (OR 4-CHAR ROOM)"
+	_room_input.max_length = 4
+	_room_input.custom_minimum_size = Vector2(184, 36)
+	_room_input.text = NetworkManager.pending_room_code
+	room_row.add_child(_room_input)
+
+	_gen_room_btn = Button.new()
+	_gen_room_btn.text = "NEW CODE"
+	_gen_room_btn.custom_minimum_size = Vector2(88, 36)
+	_gen_room_btn.pressed.connect(func() -> void:
+		var code: String = NetworkManager.generate_room_code()
+		_room_input.text = code
+		NetworkManager.pending_room_code = code
+		if DisplayServer.get_name() != "headless":
+			DisplayServer.clipboard_set(code)
+		AudioManager.play_sfx("ui_click")
+		_set_status("Room code %s copied to clipboard!" % code, Color(0.55, 1.0, 0.7))
+	)
+	room_row.add_child(_gen_room_btn)
+
+	# Online rule toggles (Turn Timer + Best-of-3)
+	var opt_row: HBoxContainer = HBoxContainer.new()
+	opt_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	opt_row.add_theme_constant_override("separation", 12)
+	right_vb.add_child(opt_row)
+
+	_timer_toggle = CheckButton.new()
+	_timer_toggle.text = "20s Timer"
+	_timer_toggle.button_pressed = NetworkManager.turn_timer_enabled
+	_timer_toggle.toggled.connect(func(on: bool) -> void: NetworkManager.turn_timer_enabled = on)
+	opt_row.add_child(_timer_toggle)
+
+	_bo3_toggle = CheckButton.new()
+	_bo3_toggle.text = "Best-of-3"
+	_bo3_toggle.button_pressed = NetworkManager.bo3_enabled
+	_bo3_toggle.toggled.connect(func(on: bool) -> void: NetworkManager.bo3_enabled = on)
+	opt_row.add_child(_bo3_toggle)
+
 	join_button.reparent(right_vb)
 	join_button.custom_minimum_size = Vector2(280, 56)
 	join_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -197,7 +251,10 @@ func _update_fighter_preview() -> void:
 		return
 	var char_data: CharacterData = ClassFactory.create_from_preset(preset, false)
 	if char_data != null:
-		_preview_portrait.texture = char_data.portrait
+		if _preview_sprite != null:
+			_preview_sprite.set_fighter(char_data, false, &"idle")
+		else:
+			_preview_portrait.texture = char_data.portrait
 		_preview_name_lbl.text = preset.character_name.to_upper()
 		var cls_s: String = ClassFactory.class_enum_to_string(char_data.class_type)
 		var sig: String = ("\nSignature: " + ", ".join(preset.extra_skills)) if not preset.extra_skills.is_empty() else ""
@@ -217,6 +274,14 @@ func _set_controls_enabled(enabled: bool) -> void:
 	character_dropdown.disabled = not enabled
 	if local_server_toggle:
 		local_server_toggle.disabled = not enabled
+	if _room_input:
+		_room_input.editable = enabled
+	if _gen_room_btn:
+		_gen_room_btn.disabled = not enabled
+	if _timer_toggle:
+		_timer_toggle.disabled = not enabled
+	if _bo3_toggle:
+		_bo3_toggle.disabled = not enabled
 
 
 func _on_local_server_toggled(toggled_on: bool) -> void:
@@ -281,13 +346,17 @@ func show_lobby_ui() -> void:
 func _on_connected_to_server() -> void:
 	print("Boom! We successfully joined the server!")
 	hide_lobby_ui()
-	_set_status("Connected! Waiting for an opponent...", Color.LIGHT_GREEN)
+	var room_code: String = NetworkManager.sanitize_room_code(_room_input.text if _room_input != null else "")
+	NetworkManager.pending_room_code = room_code
+	var room_tag: String = ("Room " + room_code) if room_code != "" else "Public Queue"
+	_set_status("Connected (%s)! Waiting for opponent..." % room_tag, Color.LIGHT_GREEN)
 
 	var idx: int = clampi(character_dropdown.selected, 0, character_roster.size() - 1)
 	var my_char_path: String = character_roster[idx]
 
-	# Ask our immortal NetworkManager to send the RPC to the Server
-	NetworkManager.register_player_character.rpc_id(1, my_char_path)
+	NetworkManager.register_player_in_room.rpc_id(
+		1, my_char_path, room_code, NetworkManager.turn_timer_enabled, NetworkManager.bo3_enabled
+	)
 
 
 func _on_connection_failed() -> void:

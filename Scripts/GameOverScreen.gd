@@ -9,13 +9,18 @@ extends Control
 @onready var view_btn: Button = $Panel/MarginContainer/VBoxContainer/ViewBtn
 
 const MatchTelemetryScript = preload("res://Scripts/Meta/MatchTelemetry.gd")
+const FighterSpritePreviewScript = preload("res://Scripts/UI/FighterSpritePreview.gd")
+const CupBracketStoreScript = preload("res://Scripts/Meta/CupBracketStore.gd")
 
 var winner_data: CharacterData = null
+var _winner_sprite_preview: FighterSpritePreview = null
 var match_log_text: String = ""
 var _action_committed: bool = false
 
 var log_popup: Panel = null
 var log_label: RichTextLabel = null
+var timeline_popup: Panel = null
+var timeline_label: RichTextLabel = null
 var summary_panel: PanelContainer = null
 var summary_label: RichTextLabel = null
 
@@ -61,8 +66,17 @@ func _ready() -> void:
 			tape_btn.pressed.connect(_on_fight_tape_pressed)
 			util_row.add_child(tape_btn)
 
+			var tl_btn: Button = Button.new()
+			tl_btn.name = "TimelineBtn"
+			tl_btn.text = "KEY CLASHES"
+			tl_btn.custom_minimum_size = view_btn.custom_minimum_size
+			tl_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			tl_btn.pressed.connect(_on_timeline_pressed)
+			util_row.add_child(tl_btn)
+
 	_build_summary_panel()
 	_build_log_window()
+	_build_timeline_window()
 	call_deferred("_fit_panel_to_content")
 
 
@@ -94,6 +108,12 @@ func setup(data: CharacterData, log_text: String = "") -> void:
 		log_label.text = match_log_text
 
 	winner_label.text = "Winner: " + (data.character_name if data != null else "Unknown")
+	if _winner_sprite_preview != null and data != null:
+		var is_p1_loser_view: bool = (RunManager.is_arcade_mode and RunManager.player_run_data != null and not _is_arcade_player_winner())
+		_winner_sprite_preview.set_fighter(data, false, &"ko" if is_p1_loser_view else &"buff")
+		_winner_sprite_preview.visible = true
+	elif _winner_sprite_preview != null:
+		_winner_sprite_preview.visible = false
 
 	if RunManager.is_arcade_mode and RunManager.player_run_data != null:
 		_setup_arcade_mode()
@@ -109,6 +129,11 @@ func setup(data: CharacterData, log_text: String = "") -> void:
 		title_label.text = "DAILY BOUT CLEARED!" if p1_won_d else "DAILY ATTEMPT ENDED"
 		title_label.modulate = Color.WHITE if p1_won_d else Color(0.75, 0.75, 0.75)
 		main_btn.text = "CONTINUE LADDER" if p1_won_d else "BACK TO DAILY"
+	elif RunManager.is_cup_mode:
+		menu_btn.visible = false
+		title_label.text = "CUP BOUT COMPLETE!"
+		title_label.modulate = Color(1.0, 0.88, 0.40)
+		main_btn.text = "RETURN TO BRACKET"
 	else:
 		_setup_quick_match_mode()
 
@@ -155,6 +180,14 @@ func _build_summary_panel() -> void:
 	vbox.add_child(summary_panel)
 	vbox.move_child(summary_panel, winner_label.get_index() + 1)
 
+	_winner_sprite_preview = FighterSpritePreviewScript.new()
+	_winner_sprite_preview.name = "WinnerSpritePreview"
+	_winner_sprite_preview.custom_minimum_size = Vector2(120, 128)
+	_winner_sprite_preview.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_winner_sprite_preview.visible = false
+	vbox.add_child(_winner_sprite_preview)
+	vbox.move_child(_winner_sprite_preview, winner_label.get_index() + 1)
+
 
 func _populate_summary_panel() -> void:
 	if summary_panel == null or summary_label == null:
@@ -166,6 +199,18 @@ func _populate_summary_panel() -> void:
 		return
 
 	var txt: String = MatchTelemetryScript.format_summary_bbcode(stats, is_circuit_loss)
+	if not is_circuit_loss:
+		var tl: Array = stats.get("timeline", []) as Array
+		var key_i: int = int(stats.get("key_clash_index", -1))
+		if key_i >= 0 and key_i < tl.size():
+			var ke: Dictionary = tl[key_i] as Dictionary
+			var evs: Array = ke.get("events", []) as Array
+			var ev_tag: String = (" [%s]" % ", ".join(evs)) if not evs.is_empty() else ""
+			txt += "\n[color=#ffd966]★ Key Clash #%d:[/color] %s vs %s%s" % [
+				int(ke.get("clash", key_i + 1)), str(ke.get("p1_card", "?")), str(ke.get("p2_card", "?")), ev_tag
+			]
+	if timeline_label != null:
+		timeline_label.text = MatchTelemetryScript.format_timeline_bbcode(RunManager.last_match_summary)
 	if is_circuit_loss:
 		var sponsor_str: String = RunManager.active_sponsor.item_name if RunManager.active_sponsor != null else "Independent"
 		txt += "\n[color=#aaaaaa]League %d · Node %d / %d · Sponsor: %s[/color]" % [
@@ -190,8 +235,16 @@ func _populate_summary_panel() -> void:
 
 func _setup_quick_match_mode() -> void:
 	if multiplayer.has_multiplayer_peer() and multiplayer.get_peers().size() > 0:
-		main_btn.text = "RETURN TO LOBBY"
-		menu_btn.text = "MAIN MENU"
+		if NetworkManager.bo3_enabled:
+			var w_id: int = 1 if winner_data == GameManager.p1_data else 2
+			var p1_s: int = int(NetworkManager.bo3_scores.get(1, 0)) + (1 if w_id == 1 else 0)
+			var p2_s: int = int(NetworkManager.bo3_scores.get(2, 0)) + (1 if w_id == 2 else 0)
+			var set_done: bool = (p1_s >= 2 or p2_s >= 2)
+			title_label.text = ("★ SET WINNER! (%d–%d) ★" % [p1_s, p2_s]) if set_done else ("BO3 SET: %d – %d" % [p1_s, p2_s])
+			main_btn.text = "NEW BO3 SET" if set_done else "NEXT GAME (BO3)"
+		else:
+			main_btn.text = "ONLINE REMATCH"
+		menu_btn.text = "RETURN TO LOBBY"
 	else:
 		main_btn.text = "REMATCH"
 		menu_btn.text = "MAIN MENU"
@@ -265,9 +318,33 @@ func _on_main_action() -> void:
 		RunManager.return_to_carousel_slide = 4
 		get_tree().paused = false
 		SceneLoader.change_scene("res://Scenes/CarouselHub.tscn")
+	elif RunManager.is_cup_mode:
+		var bracket: Dictionary = CupBracketStoreScript.load_bracket()
+		var am: Dictionary = bracket.get("active_match", {}) as Dictionary
+		if not bracket.is_empty() and not am.is_empty():
+			var r_i: int = int(am.get("round", 0))
+			var m_i: int = int(am.get("match", 0))
+			var rounds: Array = bracket.get("rounds", []) as Array
+			if r_i >= 0 and r_i < rounds.size():
+				var matches: Array = rounds[r_i] as Array
+				if m_i >= 0 and m_i < matches.size():
+					var md: Dictionary = matches[m_i] as Dictionary
+					var p1_won_cup: bool = (winner_data == GameManager.p1_data)
+					var w_idx: int = int(md["p1_idx"]) if p1_won_cup else int(md["p2_idx"])
+					CupBracketStoreScript.record_match_winner(bracket, r_i, m_i, w_idx)
+					CupBracketStoreScript.save_bracket(bracket)
+		GameManager.p1_is_cpu = false
+		GameManager.p2_is_custom = false
+		RunManager.clear_active_run_state()
+		RunManager.return_to_carousel_slide = 10
+		get_tree().paused = false
+		SceneLoader.change_scene("res://Scenes/CarouselHub.tscn")
 	else:
 		if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
-			NetworkManager.request_server_reset.rpc_id(1)
+			var w_id: int = 1 if winner_data == GameManager.p1_data else 2
+			main_btn.text = "WAITING FOR OPPONENT..."
+			menu_btn.disabled = false
+			NetworkManager.request_online_rematch.rpc_id(1, w_id)
 		else:
 			AudioManager.reset_audio_state()
 			AudioManager.play_location_music(GameManager.current_environment_name)
@@ -285,9 +362,7 @@ func _on_menu_pressed() -> void:
 	AudioManager.reset_audio_state()
 
 	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
-		NetworkManager.cancel_connection()
-		get_tree().paused = false
-		SceneLoader.change_scene("res://Scenes/MainMenu.tscn")
+		NetworkManager.request_server_reset.rpc_id(1)
 	else:
 		RunManager.clear_active_run_state()
 		get_tree().paused = false
@@ -295,7 +370,64 @@ func _on_menu_pressed() -> void:
 
 
 func _on_view_pressed() -> void:
+	if timeline_popup != null:
+		timeline_popup.visible = false
 	log_popup.visible = not log_popup.visible
+
+
+func _on_timeline_pressed() -> void:
+	if log_popup != null:
+		log_popup.visible = false
+	if timeline_popup != null:
+		timeline_popup.visible = not timeline_popup.visible
+
+
+func _build_timeline_window() -> void:
+	timeline_popup = Panel.new()
+	timeline_popup.name = "TimelinePopup"
+	timeline_popup.visible = false
+	timeline_popup.mouse_filter = Control.MOUSE_FILTER_STOP
+	timeline_popup.set_anchors_preset(Control.PRESET_CENTER)
+	timeline_popup.offset_left = -330.0
+	timeline_popup.offset_top = -210.0
+	timeline_popup.offset_right = 330.0
+	timeline_popup.offset_bottom = 210.0
+
+	var style: StyleBoxFlat = StyleBoxFlat.new()
+	style.bg_color = Color(0.07, 0.07, 0.09, 0.97)
+	style.set_border_width_all(2)
+	style.border_color = Color(1.0, 0.85, 0.35, 0.95)
+	style.set_corner_radius_all(8)
+	timeline_popup.add_theme_stylebox_override("panel", style)
+	add_child(timeline_popup)
+
+	var hdr: Label = Label.new()
+	hdr.text = "CLASH-BY-CLASH TIMELINE"
+	hdr.position = Vector2(20, 12)
+	hdr.add_theme_font_size_override("font_size", 16)
+	hdr.add_theme_color_override("font_color", Color(1.0, 0.88, 0.40))
+	timeline_popup.add_child(hdr)
+
+	var close_btn: Button = Button.new()
+	close_btn.text = "X"
+	close_btn.position = Vector2(616, 10)
+	close_btn.size = Vector2(32, 30)
+	close_btn.pressed.connect(_on_timeline_pressed)
+	timeline_popup.add_child(close_btn)
+
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.position = Vector2(20, 48)
+	scroll.size = Vector2(620, 350)
+	timeline_popup.add_child(scroll)
+
+	timeline_label = RichTextLabel.new()
+	timeline_label.bbcode_enabled = true
+	timeline_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	timeline_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	timeline_label.fit_content = true
+	timeline_label.add_theme_font_size_override("normal_font_size", 13)
+	timeline_label.text = "No timeline recorded."
+	scroll.add_child(timeline_label)
 
 
 func _build_log_window() -> void:

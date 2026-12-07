@@ -2,14 +2,18 @@ extends Node2D
 class_name FighterActor
 
 const TARGET_HEIGHT_PX: float = 248.0
+const AURA_SHADER: Shader = preload("res://Data/Shaders/fighter_aura.gdshader")
 
 var sprite: AnimatedSprite2D = null
 var fallback_sprite: Sprite2D = null
 var shadow_poly: Polygon2D = null
 var boss_aura: Polygon2D = null
+var aura_particles: CPUParticles2D = null
 
 var is_player_2: bool = false
 var is_boss: bool = false
+var is_rival: bool = false
+var boss_accent_color: Color = Color(0.95, 0.22, 0.18, 1.0)
 var home_position: Vector2 = Vector2.ZERO
 var _base_scale: Vector2 = Vector2.ONE
 var _action_tween: Tween = null
@@ -18,6 +22,35 @@ var _flash_tween: Tween = null
 var _idle_time: float = 0.0
 var _is_ko: bool = false
 var _in_action: bool = false
+var _hitstop_remaining: float = 0.0
+var _phase2_boosted: bool = false
+
+
+static func resolve_variant_accent(character: CharacterData, treat_as_rival: bool = false) -> Color:
+	if character != null:
+		for eq: EquipmentData in character.equipment:
+			if eq == null:
+				continue
+			var epithet_var: Variant = eq.get("boss_epithet")
+			var epithet: String = str(epithet_var).to_upper() if epithet_var != null else ""
+			if epithet == "":
+				continue
+			if "BERSERKER" in epithet or "BRAWLER" in epithet:
+				return Color(1.0, 0.22, 0.16, 1.0)
+			if "IRON WALL" in epithet:
+				return Color(0.55, 0.80, 1.0, 1.0)
+			if "GRANDMASTER" in epithet:
+				return Color(1.0, 0.85, 0.28, 1.0)
+			if "JUGGERNAUT" in epithet:
+				return Color(1.0, 0.50, 0.14, 1.0)
+			if "BLITZ" in epithet or "RELENTLESS" in epithet:
+				return Color(0.22, 0.94, 1.0, 1.0)
+			if "PHANTOM" in epithet or "TACTICIAN" in epithet or "ENDLESS" in epithet:
+				return Color(0.76, 0.36, 1.0, 1.0)
+			return Color(0.98, 0.26, 0.20, 1.0)
+	if treat_as_rival:
+		return Color(1.0, 0.22, 0.52, 1.0)
+	return Color(0.0, 0.0, 0.0, 0.0)
 
 
 func _ready() -> void:
@@ -29,14 +62,26 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
-	if DisplayServer.get_name() == "headless" or _is_ko or _in_action:
+	if DisplayServer.get_name() == "headless":
+		return
+	if _hitstop_remaining > 0.0:
+		_hitstop_remaining = maxf(0.0, _hitstop_remaining - delta)
+		if _hitstop_remaining <= 0.0:
+			_resume_from_hitstop()
+		return
+	if _is_ko or _in_action:
 		return
 	_idle_time += delta * 3.4
-	var breath_y: float = 1.0 + sin(_idle_time) * 0.025
-	var breath_x: float = 1.0 - sin(_idle_time) * 0.012
+	var breath_y: float = 1.0 + sin(_idle_time) * 0.028
+	var breath_x: float = 1.0 - sin(_idle_time) * 0.013
+	var bob_y: float = sin(_idle_time * 0.5) * 2.5
 	var visual: Node2D = _get_active_visual()
 	if visual != null:
 		visual.scale = Vector2(_base_scale.x * breath_x, _base_scale.y * breath_y)
+		visual.position.y = (-TARGET_HEIGHT_PX * 0.48) + bob_y
+	if boss_aura != null and boss_aura.visible:
+		var pulse: float = 1.0 + sin(_idle_time * 1.4) * 0.08
+		boss_aura.scale = Vector2(pulse, pulse)
 
 
 func _build_visual_nodes() -> void:
@@ -54,6 +99,24 @@ func _build_visual_nodes() -> void:
 		boss_aura.polygon = _make_ellipse(82.0, 24.0, 20)
 		boss_aura.visible = false
 		add_child(boss_aura)
+
+	if aura_particles == null and DisplayServer.get_name() != "headless":
+		aura_particles = CPUParticles2D.new()
+		aura_particles.name = "BossAuraParticles"
+		aura_particles.emitting = false
+		aura_particles.amount = 18
+		aura_particles.lifetime = 0.95
+		aura_particles.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+		aura_particles.emission_rect_extents = Vector2(56.0, 8.0)
+		aura_particles.direction = Vector2(0.0, -1.0)
+		aura_particles.spread = 18.0
+		aura_particles.gravity = Vector2(0.0, -65.0)
+		aura_particles.initial_velocity_min = 30.0
+		aura_particles.initial_velocity_max = 75.0
+		aura_particles.scale_amount_min = 3.0
+		aura_particles.scale_amount_max = 6.5
+		aura_particles.position = Vector2(0.0, -10.0)
+		add_child(aura_particles)
 
 	if sprite == null:
 		sprite = AnimatedSprite2D.new()
@@ -76,15 +139,31 @@ func setup(character: CharacterData, p_is_player_2: bool) -> void:
 	is_player_2 = p_is_player_2
 	_is_ko = false
 	_in_action = false
+	_phase2_boosted = false
+	_hitstop_remaining = 0.0
 	is_boss = false
+	is_rival = (p_is_player_2 and RunManager.is_arcade_mode and RunManager.is_rival_match)
+
 	if character != null:
 		for eq: EquipmentData in character.equipment:
 			if eq is BossModifierData:
 				is_boss = true
 				break
 
+	var accent: Color = resolve_variant_accent(character, is_rival)
+	var has_variant: bool = (accent.a > 0.05)
+	if has_variant:
+		boss_accent_color = accent
+
 	if boss_aura != null:
-		boss_aura.visible = is_boss
+		boss_aura.visible = has_variant
+		if has_variant:
+			boss_aura.color = Color(accent.r, accent.g, accent.b, 0.36)
+
+	if aura_particles != null:
+		aura_particles.emitting = has_variant
+		if has_variant:
+			aura_particles.color = Color(accent.r, accent.g, accent.b, 0.72)
 
 	var frames: SpriteFrames = character.sprite_frames if character != null else null
 	if frames == null and character != null:
@@ -102,7 +181,8 @@ func setup(character: CharacterData, p_is_player_2: bool) -> void:
 		_base_scale = Vector2(scale_f, scale_f)
 		sprite.scale = _base_scale
 		sprite.position = Vector2(0.0, -TARGET_HEIGHT_PX * 0.48)
-		sprite.self_modulate = Color(1.16, 0.78, 0.78, 1.0) if is_boss else Color.WHITE
+		sprite.self_modulate = Color.WHITE
+		_apply_variant_shader(sprite, has_variant, accent)
 	else:
 		sprite.visible = false
 		fallback_sprite.visible = true
@@ -114,7 +194,58 @@ func setup(character: CharacterData, p_is_player_2: bool) -> void:
 			_base_scale = Vector2(sf, sf)
 			fallback_sprite.scale = _base_scale
 			fallback_sprite.position = Vector2(0.0, -TARGET_HEIGHT_PX * 0.42)
-			fallback_sprite.self_modulate = Color(1.16, 0.78, 0.78, 1.0) if is_boss else Color.WHITE
+			fallback_sprite.self_modulate = Color.WHITE
+			_apply_variant_shader(fallback_sprite, has_variant, accent)
+
+
+func _apply_variant_shader(target: CanvasItem, enabled: bool, accent: Color) -> void:
+	if target == null:
+		return
+	if enabled and DisplayServer.get_name() != "headless":
+		var mat: ShaderMaterial = ShaderMaterial.new()
+		mat.shader = AURA_SHADER
+		mat.set_shader_parameter("rim_color", accent)
+		mat.set_shader_parameter("tint_color", accent.lerp(Color.WHITE, 0.52))
+		mat.set_shader_parameter("rim_strength", 1.15 if _phase2_boosted else 0.90)
+		mat.set_shader_parameter("tint_mix", 0.24 if _phase2_boosted else 0.16)
+		mat.set_shader_parameter("pulse_speed", 5.8 if _phase2_boosted else 3.2)
+		target.material = mat
+	else:
+		target.material = null
+
+
+func trigger_phase2_aura() -> void:
+	if DisplayServer.get_name() == "headless" or _phase2_boosted:
+		return
+	_phase2_boosted = true
+	var boost_col: Color = boss_accent_color.lerp(Color(1.0, 0.35, 0.15, 1.0), 0.35)
+	var visual: Node2D = _get_active_visual()
+	if visual != null:
+		_apply_variant_shader(visual, true, boost_col)
+	if boss_aura != null:
+		boss_aura.visible = true
+		boss_aura.color = Color(boost_col.r, boost_col.g, boost_col.b, 0.55)
+	if aura_particles != null:
+		aura_particles.emitting = true
+		aura_particles.amount = 28
+		aura_particles.color = Color(boost_col.r, boost_col.g, boost_col.b, 0.90)
+
+
+func apply_hitstop(duration_sec: float) -> void:
+	if DisplayServer.get_name() == "headless" or duration_sec <= 0.0:
+		return
+	_hitstop_remaining = maxf(_hitstop_remaining, duration_sec)
+	if _action_tween != null and _action_tween.is_valid():
+		_action_tween.pause()
+	if sprite != null and sprite.visible:
+		sprite.pause()
+
+
+func _resume_from_hitstop() -> void:
+	if _action_tween != null and _action_tween.is_valid():
+		_action_tween.play()
+	if sprite != null and sprite.visible and not _is_ko:
+		sprite.play()
 
 
 func set_home_position(pos: Vector2, animate: bool = true) -> void:
@@ -149,22 +280,50 @@ func play_action(anim_name: StringName, toward_dir: float, speed_mult: float = 1
 	_action_tween = create_tween()
 	match anim_name:
 		&"strike_heavy", &"super":
-			var lunge_dist: float = 145.0 if anim_name == &"super" else 110.0
-			_action_tween.tween_property(self, "position:x", home_position.x - toward_dir * 26.0, 0.09 * dt).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			var is_sup: bool = (anim_name == &"super")
+			var lunge_dist: float = 152.0 if is_sup else 114.0
+			# Frame 1: Anticipation crouch/squash
+			_action_tween.set_parallel(true)
+			_action_tween.tween_property(self, "position:x", home_position.x - toward_dir * (34.0 if is_sup else 26.0), 0.10 * dt).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * 1.08, _base_scale.y * 0.90), 0.10 * dt)
+			if is_sup:
+				_action_tween.tween_property(visual, "modulate", Color(1.6, 1.45, 0.95, 1.0), 0.10 * dt)
+			_action_tween.set_parallel(false)
+			# Frame 2: Explosive stretched lunge + afterimage
 			_action_tween.tween_callback(_spawn_afterimage)
-			_action_tween.tween_property(self, "position:x", home_position.x + toward_dir * lunge_dist, 0.12 * dt).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-			_action_tween.tween_interval(0.32 * dt)
+			_action_tween.set_parallel(true)
+			_action_tween.tween_property(self, "position:x", home_position.x + toward_dir * lunge_dist, 0.11 * dt).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+			_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * 1.12, _base_scale.y * 0.94), 0.08 * dt)
+			_action_tween.set_parallel(false)
+			if is_sup:
+				_action_tween.tween_callback(_spawn_afterimage)
+			# Frame 3: Follow-through settle & return
+			_action_tween.tween_property(visual, "scale", _base_scale, 0.08 * dt)
+			_action_tween.tween_interval(0.24 * dt)
+			_action_tween.set_parallel(true)
 			_action_tween.tween_property(self, "position:x", home_position.x, 0.24 * dt).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			_action_tween.tween_property(visual, "modulate", Color.WHITE, 0.20 * dt)
+			_action_tween.set_parallel(false)
 		&"strike_flurry":
 			for _i: int in range(3):
 				_action_tween.tween_callback(_spawn_afterimage)
-				_action_tween.tween_property(self, "position:x", home_position.x + toward_dir * 86.0, 0.07 * dt).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-				_action_tween.tween_property(self, "position:x", home_position.x + toward_dir * 38.0, 0.06 * dt)
+				_action_tween.set_parallel(true)
+				_action_tween.tween_property(self, "position:x", home_position.x + toward_dir * 86.0, 0.065 * dt).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+				_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * 1.07, _base_scale.y * 0.96), 0.065 * dt)
+				_action_tween.set_parallel(false)
+				_action_tween.set_parallel(true)
+				_action_tween.tween_property(self, "position:x", home_position.x + toward_dir * 38.0, 0.055 * dt)
+				_action_tween.tween_property(visual, "scale", _base_scale, 0.055 * dt)
+				_action_tween.set_parallel(false)
 			_action_tween.tween_property(self, "position:x", home_position.x, 0.20 * dt).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		&"strike_light", &"counter":
 			var dist: float = 95.0 if anim_name == &"counter" else 76.0
-			_action_tween.tween_property(self, "position:x", home_position.x + toward_dir * dist, 0.10 * dt).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-			_action_tween.tween_interval(0.24 * dt)
+			_action_tween.set_parallel(true)
+			_action_tween.tween_property(self, "position:x", home_position.x + toward_dir * dist, 0.09 * dt).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+			_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * 1.06, _base_scale.y * 0.96), 0.09 * dt)
+			_action_tween.set_parallel(false)
+			_action_tween.tween_property(visual, "scale", _base_scale, 0.07 * dt)
+			_action_tween.tween_interval(0.18 * dt)
 			_action_tween.tween_property(self, "position:x", home_position.x, 0.20 * dt).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		&"parry":
 			_action_tween.tween_property(self, "position:x", home_position.x + toward_dir * 42.0, 0.08 * dt).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
@@ -182,9 +341,15 @@ func play_action(anim_name: StringName, toward_dir: float, speed_mult: float = 1
 			_action_tween.tween_property(visual, "modulate:a", 1.0, 0.22 * dt)
 			_action_tween.set_parallel(false)
 		&"block":
+			_action_tween.set_parallel(true)
 			_action_tween.tween_property(self, "position:x", home_position.x - toward_dir * 16.0, 0.08 * dt)
-			_action_tween.tween_interval(0.32 * dt)
+			_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * 1.05, _base_scale.y * 0.94), 0.08 * dt)
+			_action_tween.set_parallel(false)
+			_action_tween.tween_interval(0.28 * dt)
+			_action_tween.set_parallel(true)
 			_action_tween.tween_property(self, "position:x", home_position.x, 0.18 * dt)
+			_action_tween.tween_property(visual, "scale", _base_scale, 0.18 * dt)
+			_action_tween.set_parallel(false)
 		&"buff":
 			_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * 0.94, _base_scale.y * 1.10), 0.14 * dt).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			_action_tween.tween_interval(0.24 * dt)
@@ -211,10 +376,16 @@ func play_hit(knock_dir: float, heavy: bool = false) -> void:
 	_flash_tween.tween_property(visual, "modulate", Color.WHITE, 0.22)
 
 	_kill_action_tween()
-	var knock_px: float = 52.0 if heavy else 26.0
+	var knock_px: float = 56.0 if heavy else 26.0
 	_action_tween = create_tween()
+	_action_tween.set_parallel(true)
 	_action_tween.tween_property(self, "position:x", home_position.x + knock_dir * knock_px, 0.06).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	_action_tween.tween_property(self, "position:x", home_position.x, 0.22).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * 0.92, _base_scale.y * 1.08), 0.06)
+	_action_tween.set_parallel(false)
+	_action_tween.set_parallel(true)
+	_action_tween.tween_property(self, "position:x", home_position.x, 0.24).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	_action_tween.tween_property(visual, "scale", _base_scale, 0.20)
+	_action_tween.set_parallel(false)
 	_action_tween.tween_callback(_return_to_idle)
 
 
@@ -225,8 +396,18 @@ func play_ko(knock_dir: float) -> void:
 	_in_action = true
 	_kill_action_tween()
 	_set_anim(&"ko")
+	if aura_particles != null:
+		aura_particles.emitting = false
+	var visual: Node2D = _get_active_visual()
 	_action_tween = create_tween()
-	_action_tween.tween_property(self, "position:x", home_position.x + knock_dir * 70.0, 0.26).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	# Multi-phase KO launch & floor bounce
+	_action_tween.set_parallel(true)
+	_action_tween.tween_property(self, "position:x", home_position.x + knock_dir * 78.0, 0.26).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	if visual != null:
+		_action_tween.tween_property(visual, "position:y", (-TARGET_HEIGHT_PX * 0.48) - 24.0, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_action_tween.set_parallel(false)
+	if visual != null:
+		_action_tween.tween_property(visual, "position:y", -TARGET_HEIGHT_PX * 0.44, 0.14).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 
 
 func play_victory() -> void:
@@ -272,7 +453,7 @@ func _spawn_afterimage() -> void:
 	ghost.global_position = sprite.global_position
 	ghost.scale = sprite.scale
 	ghost.flip_h = sprite.flip_h
-	ghost.modulate = Color(0.85, 0.92, 1.0, 0.45)
+	ghost.modulate = Color(boss_accent_color.r, boss_accent_color.g, boss_accent_color.b, 0.48) if (is_boss or is_rival) else Color(0.85, 0.92, 1.0, 0.45)
 	ghost.z_index = z_index - 1
 	get_parent().add_child(ghost)
 	var tw: Tween = ghost.create_tween()

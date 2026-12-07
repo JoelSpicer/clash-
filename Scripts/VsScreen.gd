@@ -1,5 +1,8 @@
 extends Control
 
+const FighterSpritePreviewScript = preload("res://Scripts/UI/FighterSpritePreview.gd")
+const FighterActorScript = preload("res://Scripts/Battle/FighterActor.gd")
+
 @onready var background: TextureRect = get_node_or_null("Background") as TextureRect
 @onready var legacy_content: Control = get_node_or_null("Content") as Control
 @onready var legacy_flash: ColorRect = get_node_or_null("FlashOverlay") as ColorRect
@@ -241,23 +244,22 @@ func _build_fighter_side(
 	traits_line: String,
 	is_boss: bool
 ) -> Dictionary:
-	# Fixed-bounds Hero Portrait (NEVER resizes regardless of text length)
-	var portrait: TextureRect = TextureRect.new()
-	portrait.anchor_left = 0.0
-	portrait.anchor_right = 1.0
-	portrait.anchor_top = 0.0
-	portrait.anchor_bottom = 1.0
-	portrait.offset_left = 24.0
-	portrait.offset_right = -24.0
-	portrait.offset_top = 132.0
-	portrait.offset_bottom = -196.0
-	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	portrait.flip_h = is_right
-	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if data and data.portrait:
-		portrait.texture = data.portrait
-	parent.add_child(portrait)
+	# Fixed-bounds Hero Full-Body Animated Sprite (NEVER resizes regardless of text length)
+	var sprite_preview: FighterSpritePreview = FighterSpritePreviewScript.new()
+	sprite_preview.anchor_left = 0.0
+	sprite_preview.anchor_right = 1.0
+	sprite_preview.anchor_top = 0.0
+	sprite_preview.anchor_bottom = 1.0
+	sprite_preview.offset_left = 24.0
+	sprite_preview.offset_right = -24.0
+	sprite_preview.offset_top = 128.0
+	sprite_preview.offset_bottom = -192.0
+	sprite_preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var is_rival_side: bool = (is_right and RunManager.is_arcade_mode and RunManager.is_rival_match)
+	var variant_aura: Color = FighterActorScript.resolve_variant_accent(data, is_rival_side) if (is_boss or is_rival_side) else Color(0.0, 0.0, 0.0, 0.0)
+	if data != null:
+		sprite_preview.set_fighter(data, is_right, &"idle", variant_aura)
+	parent.add_child(sprite_preview)
 
 	# Fixed-bounds Speech Bubble (top zone, never pushes portrait or nameplate)
 	var bubble_panel: PanelContainer = PanelContainer.new()

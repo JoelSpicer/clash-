@@ -55,6 +55,7 @@ var gauntlet_state: Dictionary = {}
 var is_daily_mode: bool = false
 var daily_state: Dictionary = {}
 var active_daily_mutator: String = ""
+var is_cup_mode: bool = false
 
 
 func _ready() -> void:
@@ -123,6 +124,7 @@ func clear_active_run_state() -> void:
 	is_daily_mode = false
 	daily_state = {}
 	active_daily_mutator = ""
+	is_cup_mode = false
 
 
 ## Starts a fresh Circuit roguelike run with the chosen class and optional sponsor.

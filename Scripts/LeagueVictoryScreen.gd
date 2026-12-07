@@ -1,6 +1,7 @@
 extends Control
 
 const MatchTelemetryScript = preload("res://Scripts/Meta/MatchTelemetry.gd")
+const FighterSpritePreviewScript = preload("res://Scripts/UI/FighterSpritePreview.gd")
 
 @onready var title_label: Label = $CenterContainer/PanelContainer/MarginContainer/VBoxContainer/TitleLabel
 @onready var subtitle_label: Label = $CenterContainer/PanelContainer/MarginContainer/VBoxContainer/SubtitleLabel
@@ -31,8 +32,16 @@ func _ready() -> void:
 
 	var p1: CharacterData = RunManager.player_run_data
 	if p1 != null:
-		if p1.portrait:
-			portrait.texture = p1.portrait
+		if portrait != null and portrait.get_parent() != null:
+			var champ_sprite: FighterSpritePreview = FighterSpritePreviewScript.new()
+			champ_sprite.name = "ChampionSpritePreview"
+			champ_sprite.custom_minimum_size = Vector2(180, 210)
+			champ_sprite.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			champ_sprite.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			champ_sprite.set_fighter(p1, false, &"buff")
+			portrait.get_parent().add_child(champ_sprite)
+			portrait.get_parent().move_child(champ_sprite, portrait.get_index())
+			portrait.visible = false
 		var class_str: String = ClassFactory.class_enum_to_string(p1.class_type)
 		var sponsor_str: String = RunManager.active_sponsor.item_name if RunManager.active_sponsor else "Independent"
 		var deck_names: Array[String] = []

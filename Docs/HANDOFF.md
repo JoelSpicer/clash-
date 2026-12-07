@@ -1,15 +1,25 @@
 # Session Handoff Log
 
-**Last Updated:** 2026-12-06
-**Current Branch / Sync Status:** `main` @ `ea6fd22` (all work committed locally; **needs `git push`** to sync to `origin/main` before switching PCs; `export_presets.cfg` has local unstaged edits — leave untouched or review before pushing).
+**Last Updated:** 2026-12-07
+**Current Branch / Sync Status:** `main` (base `1eb4c9e` + uncommitted 8-feature polish & Tournament Cup milestone ready to commit & push).
 **Engine:** Godot **4.7.2-stable** (GDScript 2.0, strict static typing)
 
 ## Active Focus
-- **Major Combat, Visual, UI & Balance Milestone Complete (`105 PASSED / 0 FAILED`, `0` Duplicates, `0` Strict-Dominance Pairs):**
-  - Shipped **full-body animated fighter sprites** in `CombatArena`, **flank clash card reveals**, **CPU vs CPU Spectate** mode, complete **Feint removal & single-phase rework**, **3-category `CarouselHub`** + **5 restyled legacy menus**, a **1,200-match headless CPU vs CPU Balance Telemetry Suite**, **3 telemetry-driven balance passes**, and **12 role-aligned action renames**.
-  - **Important before shipping:** The Web Export (`../Web Export/index.html`) was last built at `5f01323` and **needs a fresh rebuild** to include full-body sprites, CPU vs CPU, Feint removal, restyled menus, balance passes, and action renames.
+- **8-Feature Visual, UX, Tournament Cup & Online Upgrade Milestone Complete (`ALL_ASSETS_CHECKED=142 LOAD_ERRORS=0`, `110 PASSED / 0 FAILED`, `EXPORT_EXIT=0`):**
+  - Shipped **Full-Body Fighter Sprites** across all menus & victory screens, **Boss & Rival shader/particle visual variants**, **non-`time_scale` Hitstop & squash/stretch impact juice**, **In-Combat 3-Clash Breadcrumb Pill**, **Post-Match Key Clash Timeline**, **8-Fighter Tournament Cup Mode**, **Custom Fighter `CLASH1:` Base64 Share Codes**, and **Online Private Room Codes + 20s Turn Timer + Best-of-3 Rematch**.
+  - **Fresh Web Export Built:** `../Web Export/index.html` rebuilt cleanly (`EXPORT_EXIT=0`) with all 8 features included.
 
-## Completed Recently (Chronological Highlights through `ea6fd22`)
+## Completed Recently (Chronological Highlights)
+- [x] **8-Feature Visual, Tournament Cup & Online Upgrade Pass (Working Tree on `main`):**
+  - **Full-Body Sprites in Menus & Victory Screens:** Added `Scripts/UI/FighterSpritePreview.gd` (live `AnimatedSprite2D` + idle/buff/ko poses + optional Boss aura + portrait fallback) and wired it into `MenuQuick`, `MenuArcade`, `Multi`, `VsScreen`, `GameOverScreen`, and `LeagueVictoryScreen`.
+  - **Boss & Rival Visual Variants:** Added `Data/Shaders/fighter_aura.gdshader` (WebGL-safe rim glow + tint + animated pulse) and `FighterActor.resolve_variant_accent()` + `CPUParticles2D` aura wisps + Phase II surge for all 12 Boss modifiers and Rival matches.
+  - **Hitstop & Impact Freeze Polish:** Added `FighterActor.apply_hitstop()` / `BattleStageController.trigger_hitstop()` (non-`time_scale`) on heavy hits (`≥3` dmg), Guard Breaks, Parries, and Wall Crushes, plus anticipation, squash/stretch, and KO bounce juice.
+  - **In-Combat 3-Clash Breadcrumb Pill:** Added compact `ClashBreadcrumbPill` below MomentumTracker in `BattleUI.gd` showing the last 3 clashes.
+  - **Post-Match "Key Clash" Timeline:** Extended `MatchTelemetry.gd` with per-clash swing tracking & `format_timeline_bbcode()`; added 1-line `★ Key Clash` highlight + `KEY CLASHES` modal beside `VIEW LOG` and `FIGHT TAPE` in `GameOverScreen.gd`.
+  - **8-Fighter Tournament Cup Mode:** Created `Scripts/Meta/CupBracketStore.gd`, `Scenes/MenuCup.tscn`, and `Scripts/MenuCup.gd` (Premade/Custom 8-seed setup, Human/CPU toggles, Play / Spectate / Fast-Sim / Fast-Sim-to-Human, Champion pedestal); wired into `CarouselHub` (`PLAY` category), `RunManager`, `CombatArena`, and `GameOverScreen`.
+  - **Custom Fighter Share Codes:** Added `CLASH1:` Base64 encode/decode with legal card-pool validation & Point-Buy clamping in `CustomFighterStore.gd`, plus Copy/Import modal in `CustomFighterBuilder.gd`.
+  - **Online Private Room Codes, 20s Turn Timer & Best-of-3 Rematch:** Extended `NetworkManager.gd` (preserving all existing RPC signatures), `Multi.gd`, `CombatArena.gd`, `BattleUI.gd`, and `GameOverScreen.gd`.
+  - **Regression Tests:** Expanded `CombatRegressionSuite.gd` from `105` → `110` tests (`110 PASSED / 0 FAILED`).
 - [x] **Full Code Audit & Product Polish (`8c2b151`, `e24a490`):**
   - Hardened server-side card validation in `CombatArena`, peer guards in `NetworkManager`, modernized legacy string RPCs, atomic `.tmp` + rename JSON saves, 100% strict static typing across all scripts.
   - Freed `165.9 MB` of unused Art/Audio assets; added PauseMenu audio sliders + `1.0×/1.5×/2.0×` Combat Speed, Active Constraint Strip, archetype card icons, wired `buff.wav`/`clash_win.wav`/`game_start.ogg`, `+6` Equipment, and `+6` Boss Modifiers.
@@ -34,27 +44,28 @@
   - Kept `.tres` filenames/UIDs intact and added `ACTION_NAME_TO_FILE` in `Scripts/ClassFactory.gd` so existing saves & custom fighters stay 100% compatible; synced `ID_TO_NAME_MAP`, Lv.6 presets, `TrialCatalog.gd`, `BalanceTelemetrySuite.gd`, and `CombatRegressionSuite.gd`.
 
 ## Known Issues & Blockers
-- **Console / Build Errors:** **None** (`0` parse errors, `0` runtime errors on Godot `4.7.2-stable`; `CombatRegressionSuite.tscn` passes **105 PASSED / 0 FAILED** including all 28 Dojo Trials).
+- **Console / Build Errors:** **None** (`ALL_ASSETS_CHECKED=142 LOAD_ERRORS=0`, `0` parse/runtime errors on Godot `4.7.2-stable`; `CombatRegressionSuite.tscn` passes **110 PASSED / 0 FAILED** including all 28 Dojo Trials; Web Export `EXPORT_EXIT=0`).
   - *Minor headless-only Godot exit note:* Headless `--quit` occasionally logs `WARNING: 1 ObjectDB instance was leaked at exit` — harmless autoload teardown noise, not a gameplay bug.
-- **Unpushed Commits:** Local `main` is ahead of `origin/main` — run `git push` from your terminal/Git client before switching PCs.
-- **Web Export Out of Date:** `../Web Export/` predates full-body sprites, CPU vs CPU, Feint removal, restyled menus, balance passes, and action renames.
+- **Uncommitted Work:** The 8-feature milestone is ready to commit and push to `origin/main`.
 
 ## Exact Next Steps (Resume on Other PC)
-1. **Sync Repo:** Pull `main` after pushing from this PC (`git pull origin main`).
-2. **Rebuild Web Export:** Export a fresh Godot `4.7.2-stable` Web build to `../Web Export/index.html` and re-zip if uploading to itch.io.
-3. **Playtest Recent Changes:** Spot-check the 5 restyled menus (`Circuit`, `Online`, `Compendium`, `Shop`, `Settings`), full-body combat sprites + flank clash reveals, CPU vs CPU Spectate, and the 12 renamed actions in the Editor.
-4. **Pick Next Feature (from backlog):**
-   - **Full-Body Sprites in Menus** (Quick Match, Circuit, Online, Game Over victory poses).
-   - **Boss & Phase II Visual Variants** on `FighterActor` (shader/palette tinting + aura particles for Circuit bosses).
-   - **In-Combat 3-Clash Breadcrumb Pill** at top of `CombatArena` for quick opponent habit reading.
-   - **Multi-Frame Sprite Cycles & Hitstop** (`idle`, `attack_heavy`, `super`, `ko` 2–3 frame animations).
-   - **Tournament Bracket / Custom Cup Mode** or **Online Private Room Codes**.
+1. **Commit & Sync Repo:** Commit the 8-feature milestone on `main` and `git push` (then `git pull origin main` on the other PC).
+2. **Interactive Playtest:** Spot-check in Godot Editor / Web Export:
+   - Full-body sprites in Quick Match, Circuit, Online, VS Screen, Game Over, and League Victory.
+   - Tournament Cup (`PLAY` → `TOURNAMENT CUP`): 8-seed setup, Play/Spectate/Fast-Sim, Champion pedestal.
+   - Custom Fighter Builder: Copy & Import `CLASH1:` share code.
+   - Boss/Rival shader rim aura + Hitstop freeze on Heavy/Parry/Guard Break/Wall Crush + 3-Clash Breadcrumb + `KEY CLASHES` modal.
+   - Online Lobby: 4-char Room Code, 20s Turn Timer, Best-of-3 rematch flow.
+3. **Optional Next Backlog Items:**
+   - **#7 Daily Circuit Challenge** (1-attempt daily seeded ladder with curated mutators) — skipped by choice in this pass.
+   - **#8 League 2+ Arena Hazards** (optional stage modifiers on higher Circuit leagues) — skipped by choice in this pass.
+   - **Re-zip Web Export** (`../Web Export/`) for itch.io upload after playtesting.
 
 ## Preserved Architectural Constraints
 - **Verification Commands (Godot 4.7.2-stable):**
   - Boot check: `Godot_v4.7.2-stable_win64.exe --headless --path . --quit`
-  - Regression suite (105 tests): `Godot_v4.7.2-stable_win64.exe --headless --path . Scenes/Tests/CombatRegressionSuite.tscn --quit-after-tests`
-  - Balance telemetry (1,200 matches): `Godot_v4.7.2-stable_win64.exe --headless --path . Scenes/Tests/BalanceTelemetrySuite.tscn --quit-after-tests`
+  - Regression suite (110 tests): `Godot_v4.7.2-stable_win64.exe --headless --path . Scenes/Tests/CombatRegressionSuite.tscn -- --quit-after-tests`
+  - Balance telemetry (1,200 matches): `Godot_v4.7.2-stable_win64.exe --headless --path . Scenes/Tests/BalanceTelemetrySuite.tscn -- --quit-after-tests`
 - Keep `MenuSettings.gd` Developer Tools accessible (collapsible side drawer, do not hide behind `OS.is_debug_build()`).
 - Keep Online Multiplayer (`Multi.gd`) preset-fighters only (no custom fighters).
 - Keep `ClassFactory.TREE_CONNECTIONS`, `ID_TO_NAME_MAP`, `ACTION_NAME_TO_FILE`, and `CLASS_ROOT_IDS` in sync for Circuit drafting and save compatibility.

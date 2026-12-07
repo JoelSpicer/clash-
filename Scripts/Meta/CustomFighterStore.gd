@@ -4,6 +4,7 @@ extends RefCounted
 ## Supports selectable Point-Buy Tiers and Sandbox Mode (all classes) vs Class-restricted decks.
 
 const CUSTOM_DIR: String = "user://custom_fighters/"
+const SHARE_PREFIX: String = "CLASH1:"
 
 const POINT_BUY_TIERS: Array[Dictionary] = [
 	{ "id": "standard", "label": "Standard (0 pts)", "points": 0 },
@@ -98,6 +99,62 @@ static func delete_fighter(fighter_id: String) -> void:
 	var path: String = CUSTOM_DIR + sanitize_id(fighter_id) + ".json"
 	if FileAccess.file_exists(path):
 		DirAccess.remove_absolute(path)
+
+
+static func encode_share_code(data: Dictionary) -> String:
+	var norm: Dictionary = _normalize_data(data)
+	var compact: Dictionary = {
+		"v": 1,
+		"n": str(norm["name"]),
+		"c": int(norm["class_type"]),
+		"t": str(norm["point_tier"]),
+		"hp": int(norm["bonus_hp"]),
+		"sp": int(norm["bonus_sp"]),
+		"sb": bool(norm["is_sandbox"]),
+		"d": norm["deck_cards"],
+	}
+	var raw_bytes: PackedByteArray = JSON.stringify(compact).to_utf8_buffer()
+	return SHARE_PREFIX + Marshalls.raw_to_base64(raw_bytes)
+
+
+static func decode_share_code(code: String) -> Dictionary:
+	var trimmed: String = code.strip_edges()
+	if not trimmed.begins_with(SHARE_PREFIX):
+		return { "ok": false, "error": "Code must start with " + SHARE_PREFIX }
+	var payload_b64: String = trimmed.substr(SHARE_PREFIX.length()).strip_edges()
+	if payload_b64 == "":
+		return { "ok": false, "error": "Empty share code." }
+	var raw_bytes: PackedByteArray = Marshalls.base64_to_raw(payload_b64)
+	if raw_bytes.is_empty():
+		return { "ok": false, "error": "Invalid Base64 share code." }
+	var parsed: Variant = JSON.parse_string(raw_bytes.get_string_from_utf8())
+	if not (parsed is Dictionary):
+		return { "ok": false, "error": "Corrupted share code JSON." }
+	var d: Dictionary = parsed as Dictionary
+	var raw_dict: Dictionary = {
+		"name": str(d.get("n", "Imported Fighter")),
+		"class_type": int(d.get("c", int(CharacterData.ClassType.HEAVY))),
+		"point_tier": str(d.get("t", "veteran")),
+		"bonus_hp": int(d.get("hp", 0)),
+		"bonus_sp": int(d.get("sp", 0)),
+		"is_sandbox": bool(d.get("sb", false)),
+		"deck_cards": d.get("d", []),
+	}
+	var norm: Dictionary = _normalize_data(raw_dict)
+	# Validate every imported card against the fighter's legal card pool
+	var legal_pool: Array[ActionData] = get_legal_card_pool(int(norm["class_type"]) as CharacterData.ClassType, bool(norm["is_sandbox"]))
+	var legal_names: Dictionary = {}
+	for card: ActionData in legal_pool:
+		legal_names[card.display_name.to_lower()] = card.display_name
+	var validated_cards: Array[String] = []
+	for cn_var: Variant in (norm["deck_cards"] as Array):
+		var key: String = str(cn_var).to_lower()
+		if legal_names.has(key):
+			var canonical: String = str(legal_names[key])
+			if canonical not in validated_cards:
+				validated_cards.append(canonical)
+	norm["deck_cards"] = validated_cards
+	return { "ok": true, "data": norm }
 
 
 static func get_legal_card_pool(class_type: CharacterData.ClassType, is_sandbox: bool) -> Array[ActionData]:

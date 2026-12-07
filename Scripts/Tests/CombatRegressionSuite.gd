@@ -76,6 +76,7 @@ func _ready() -> void:
 	_test_match_telemetry_and_achievements()
 	_test_custom_fighter_store_and_sandbox()
 	_test_fight_tape_gauntlet_and_daily_challenge()
+	_test_new_feature_suite()
 	_test_all_28_dojo_trials()
 
 	# Restore user's meta save data cleanly
@@ -83,6 +84,7 @@ func _ready() -> void:
 	RunManager.is_arcade_mode = false
 	RunManager.is_gauntlet_mode = false
 	RunManager.is_daily_mode = false
+	RunManager.is_cup_mode = false
 	RunManager.active_daily_mutator = ""
 	RunManager.active_sponsor = null
 	RunManager.active_gym_buff = ""
@@ -140,6 +142,7 @@ func _setup_match(
 	RunManager.is_arcade_mode = false
 	RunManager.is_gauntlet_mode = false
 	RunManager.is_daily_mode = false
+	RunManager.is_cup_mode = false
 	RunManager.active_daily_mutator = ""
 	RunManager.active_sponsor = null
 	RunManager.active_gym_buff = ""
@@ -600,6 +603,7 @@ func _test_sponsor_passives_and_mode_isolation() -> void:
 	RunManager.is_arcade_mode = false
 	RunManager.is_gauntlet_mode = false
 	RunManager.is_daily_mode = false
+	RunManager.is_cup_mode = false
 	RunManager.active_daily_mutator = ""
 	RunManager.active_sponsor = load("res://Data/Sponsors/PhantomSyndicate.tres") as SponsorData
 	_clash(_action("Roll Punch"), _action("Basic Block"))
@@ -708,6 +712,11 @@ func _test_match_telemetry_and_achievements() -> void:
 	_check("MatchTelemetry records clashes, damage_dealt, flawless win, and match_history",
 		int(ms.get("clashes", 0)) == 1 and int(ms.get("damage_dealt", 0)) == 3 and int(ms.get("flawless_wins", 0)) == 1 and RunManager.meta_data.match_history.size() == 1,
 		"ms=%s hist=%d" % [str(ms), RunManager.meta_data.match_history.size()])
+	var tl: Array = ms.get("timeline", []) as Array
+	var tl_bb: String = MatchTelemetryScript.format_timeline_bbcode(ms)
+	_check("MatchTelemetry records Key Clash timeline & formats BBCode",
+		tl.size() == 1 and int(ms.get("key_clash_index", -1)) == 0 and "KEY CLASH #1" in tl_bb,
+		"tl=%d key=%d" % [tl.size(), int(ms.get("key_clash_index", -1))])
 
 	_check("AchievementManager unlocks First Blood & Untouchable and grants 15T once (no double grant)",
 		"first_blood" in RunManager.meta_data.unlocked_achievements
@@ -844,6 +853,7 @@ func _test_fight_tape_gauntlet_and_daily_challenge() -> void:
 		"hp_ok=%s p2_hp=%d" % [str(glass_hp_ok), GameManager.p2_data.current_hp])
 
 	RunManager.is_daily_mode = false
+	RunManager.is_cup_mode = false
 	RunManager.active_daily_mutator = ""
 	_setup_match(CharacterData.ClassType.NONE, 5, 5, CharacterData.ClassType.NONE, 5, 5, 3, 1)
 	_clash(_action("Basic Light"), _action("Basic Reversal"))
@@ -946,6 +956,77 @@ func _test_fight_tape_gauntlet_and_daily_challenge() -> void:
 
 #region All 28 Dojo Trials Verification
 
+func _test_new_feature_suite() -> void:
+	# 1. Custom Fighter Base64 Share Code roundtrip & validation
+	var sample_fighter: Dictionary = {
+		"name": "Share Test Brawler",
+		"class_type": int(CharacterData.ClassType.HEAVY),
+		"point_tier": "veteran",
+		"bonus_hp": 3,
+		"bonus_sp": 2,
+		"is_sandbox": false,
+		"deck_cards": ["Basic Light", "Basic Block", "Drop Kick", "FakeIllegalCard"],
+	}
+	var code: String = CustomFighterStoreScript.encode_share_code(sample_fighter)
+	var decoded: Dictionary = CustomFighterStoreScript.decode_share_code(code)
+	var bad_dec: Dictionary = CustomFighterStoreScript.decode_share_code("INVALID:123")
+	var dec_data: Dictionary = decoded.get("data", {}) as Dictionary
+	var dec_cards: Array = dec_data.get("deck_cards", []) as Array
+	_check("CustomFighterStore Share Code roundtrips valid cards & rejects invalid cards/prefixes",
+		code.begins_with(CustomFighterStoreScript.SHARE_PREFIX)
+		and bool(decoded.get("ok", false))
+		and not bool(bad_dec.get("ok", true))
+		and str(dec_data.get("name", "")) == "Share Test Brawler"
+		and "Drop Kick" in dec_cards
+		and not ("FakeIllegalCard" in dec_cards),
+		"code=%s dec=%s" % [code, str(decoded)])
+
+	# 2. 8-Fighter Tournament Cup Bracket creation & full fast-sim progression to Champion
+	var saved_cup: Dictionary = CupBracketStore.load_bracket()
+	var seeds: Array[Dictionary] = []
+	for i: int in range(8):
+		seeds.append({
+			"name": "CupBot_%d" % (i + 1),
+			"kind": "cpu",
+			"class_type": i % 4,
+			"is_human": false,
+		})
+	var bracket: Dictionary = CupBracketStore.create_bracket(seeds, "Dojo", int(GameManager.Difficulty.MEDIUM))
+	var played_bouts: int = 0
+	while played_bouts < 8:
+		var nm: Dictionary = CupBracketStore.get_next_pending_match(bracket)
+		if nm.is_empty():
+			break
+		CupBracketStore.fast_sim_match(bracket, int(nm["round"]), int(nm["match"]))
+		played_bouts += 1
+	var champ: int = int(bracket.get("champion_idx", -1))
+	_check("CupBracketStore resolves all 7 single-elimination bouts and crowns a Champion",
+		played_bouts == 7 and champ >= 0 and champ < 8,
+		"bouts=%d champ=%d" % [played_bouts, champ])
+	if saved_cup.is_empty():
+		CupBracketStore.clear_bracket()
+	else:
+		CupBracketStore.save_bracket(saved_cup)
+
+	# 3. FighterActor Boss & Rival variant accent resolution
+	var boss_char: CharacterData = _make_fighter("Boss", CharacterData.ClassType.HEAVY, 6, 4)
+	var gm_mod: EquipmentData = load("res://Data/BossModifiers/grandmaster.tres") as EquipmentData
+	if gm_mod != null:
+		boss_char.equipment.append(gm_mod)
+	var gm_col: Color = FighterActor.resolve_variant_accent(boss_char, false)
+	var rival_col: Color = FighterActor.resolve_variant_accent(_make_fighter("Rival", CharacterData.ClassType.QUICK, 5, 4), true)
+	_check("FighterActor resolves distinct Boss (Grandmaster gold) & Rival (magenta) variant accents",
+		gm_col.a > 0.5 and gm_col.r > 0.8 and gm_col.g > 0.7 and rival_col.a > 0.5 and rival_col != gm_col,
+		"gm=%s rival=%s" % [str(gm_col), str(rival_col)])
+
+	# 4. Online Room Code sanitization & generation
+	var gen_code: String = NetworkManager.generate_room_code()
+	var clean_code: String = NetworkManager.sanitize_room_code("  a1-b2-z9 ")
+	_check("NetworkManager generates 4-char room codes & sanitizes input cleanly",
+		gen_code.length() == 4 and clean_code == "A1B2",
+		"gen=%s clean=%s" % [gen_code, clean_code])
+
+
 func _test_all_28_dojo_trials() -> void:
 	var cases: Array[Dictionary] = [
 		# Tier 1 (9)
@@ -1008,6 +1089,7 @@ func _run_trial_line(trial_id: String, steps: Array) -> String:
 	RunManager.is_arcade_mode = false
 	RunManager.is_gauntlet_mode = false
 	RunManager.is_daily_mode = false
+	RunManager.is_cup_mode = false
 	RunManager.active_daily_mutator = ""
 	RunManager.active_sponsor = null
 	RunManager.active_gym_buff = ""

@@ -14,6 +14,8 @@ var _current_match: Dictionary = {}
 var _used_super_this_clash: bool = false
 var _current_combo_streak: int = 0
 var _enabled_in_headless_tests: bool = false
+var _clash_timeline: Array[Dictionary] = []
+var _active_clash_entry: Dictionary = {}
 
 
 static func new_stats_bucket() -> Dictionary:
@@ -132,6 +134,8 @@ func reset_match_tracking(local_player_id: int = 1) -> void:
 	_current_match = new_stats_bucket()
 	_used_super_this_clash = false
 	_current_combo_streak = 0
+	_clash_timeline.clear()
+	_active_clash_entry = {}
 	_tracking_active = _should_track_current_match()
 
 
@@ -152,12 +156,31 @@ func _on_state_changed(new_state: GameManager.State) -> void:
 			if GameManager.multiplayer.get_unique_id() == GameManager.p2_network_id:
 				local_id = 2
 		reset_match_tracking(local_id)
+	elif new_state == GameManager.State.POST_CLASH and _tracking_active:
+		_finalize_active_clash_entry()
 
 
-func _on_clash_resolved(_winner_id: int, p1_card: ActionData, p2_card: ActionData, _results: Dictionary) -> void:
+func _on_clash_resolved(winner_id: int, p1_card: ActionData, p2_card: ActionData, _results: Dictionary) -> void:
 	if not _tracking_active:
 		return
-	_current_match["clashes"] = int(_current_match["clashes"]) + 1
+	var clash_num: int = int(_current_match["clashes"]) + 1
+	_current_match["clashes"] = clash_num
+	_active_clash_entry = {
+		"clash": clash_num,
+		"winner": winner_id,
+		"p1_card": p1_card.display_name if p1_card != null else "?",
+		"p2_card": p2_card.display_name if p2_card != null else "?",
+		"p1_dmg_taken": 0,
+		"p2_dmg_taken": 0,
+		"events": [],
+		"p1_hp": GameManager.p1_data.current_hp if GameManager.p1_data != null else 0,
+		"p2_hp": GameManager.p2_data.current_hp if GameManager.p2_data != null else 0,
+		"momentum": GameManager.state.momentum,
+		"swing_score": 0,
+	}
+	if (p1_card != null and p1_card.is_super) or (p2_card != null and p2_card.is_super):
+		(_active_clash_entry["events"] as Array).append("SUPER")
+		_active_clash_entry["swing_score"] = int(_active_clash_entry["swing_score"]) + 5
 	var my_card: ActionData = p1_card if _local_player_id == 1 else p2_card
 	_used_super_this_clash = false
 	if my_card != null:
@@ -177,6 +200,10 @@ func _on_clash_resolved(_winner_id: int, p1_card: ActionData, p2_card: ActionDat
 func _on_damage_dealt(target_id: int, amount: int, is_blocked: bool) -> void:
 	if not _tracking_active or is_blocked or amount <= 0:
 		return
+	if not _active_clash_entry.is_empty():
+		var k: String = "p1_dmg_taken" if target_id == 1 else "p2_dmg_taken"
+		_active_clash_entry[k] = int(_active_clash_entry.get(k, 0)) + amount
+		_active_clash_entry["swing_score"] = int(_active_clash_entry.get("swing_score", 0)) + amount * 2
 	if target_id == _local_player_id:
 		_current_match["damage_taken"] = int(_current_match["damage_taken"]) + amount
 	else:
@@ -186,6 +213,11 @@ func _on_damage_dealt(target_id: int, amount: int, is_blocked: bool) -> void:
 func _on_wall_crush(player_id: int, _dmg: int) -> void:
 	if not _tracking_active:
 		return
+	if not _active_clash_entry.is_empty():
+		var evs: Array = _active_clash_entry["events"] as Array
+		if "WALL CRUSH" not in evs:
+			evs.append("WALL CRUSH")
+		_active_clash_entry["swing_score"] = int(_active_clash_entry.get("swing_score", 0)) + 4
 	if player_id == _local_player_id:
 		_current_match["wall_crushes_suffered"] = int(_current_match["wall_crushes_suffered"]) + 1
 	else:
@@ -195,6 +227,13 @@ func _on_wall_crush(player_id: int, _dmg: int) -> void:
 func _on_combat_callout(target_id: int, text: String, _color: Color) -> void:
 	if not _tracking_active:
 		return
+	if not _active_clash_entry.is_empty():
+		var evs: Array = _active_clash_entry["events"] as Array
+		if text in ["PARRIED!", "DODGED!", "REVERSAL!", "GUARD BREAK!"]:
+			var clean_ev: String = text.trim_suffix("!")
+			if clean_ev not in evs:
+				evs.append(clean_ev)
+			_active_clash_entry["swing_score"] = int(_active_clash_entry.get("swing_score", 0)) + 3
 	if target_id == _local_player_id:
 		if text == "PARRIED!":
 			_current_match["parries"] = int(_current_match["parries"]) + 1
@@ -207,9 +246,48 @@ func _on_combat_callout(target_id: int, text: String, _color: Color) -> void:
 			_current_match["guard_breaks"] = int(_current_match["guard_breaks"]) + 1
 
 
+func _finalize_active_clash_entry() -> void:
+	if _active_clash_entry.is_empty():
+		return
+	_active_clash_entry["p1_hp"] = GameManager.p1_data.current_hp if GameManager.p1_data != null else 0
+	_active_clash_entry["p2_hp"] = GameManager.p2_data.current_hp if GameManager.p2_data != null else 0
+	_active_clash_entry["momentum"] = GameManager.state.momentum
+	_clash_timeline.append(_active_clash_entry.duplicate(true))
+	_active_clash_entry = {}
+
+
+static func format_timeline_bbcode(stats: Dictionary) -> String:
+	var timeline: Array = stats.get("timeline", []) as Array
+	if timeline.is_empty():
+		return "[color=#888888]No clash timeline recorded.[/color]"
+	var key_idx: int = int(stats.get("key_clash_index", -1))
+	var lines: Array[String] = []
+	for i: int in range(timeline.size()):
+		var entry: Dictionary = timeline[i] as Dictionary
+		var is_key: bool = (i == key_idx)
+		var prefix: String = "[color=#ffd966][b]★ KEY CLASH #%d[/b][/color]" % int(entry.get("clash", i + 1)) if is_key else "[color=#aaaaaa]#%d[/color]" % int(entry.get("clash", i + 1))
+		var p1c: String = str(entry.get("p1_card", "?"))
+		var p2c: String = str(entry.get("p2_card", "?"))
+		var d1: int = int(entry.get("p1_dmg_taken", 0))
+		var d2: int = int(entry.get("p2_dmg_taken", 0))
+		var dmg_str: String = ""
+		if d2 > 0:
+			dmg_str += " [color=#7fd8ff]P1 dealt %d[/color]" % d2
+		if d1 > 0:
+			dmg_str += " [color=#ff7777]P2 dealt %d[/color]" % d1
+		var evs: Array = entry.get("events", []) as Array
+		var ev_str: String = (" [color=#ffe066][%s][/color]" % ", ".join(evs)) if not evs.is_empty() else ""
+		var state_str: String = " [color=#777777](HP %d-%d · Mom %d)[/color]" % [
+			int(entry.get("p1_hp", 0)), int(entry.get("p2_hp", 0)), int(entry.get("momentum", 0))
+		]
+		lines.append("%s  %s vs %s%s%s%s" % [prefix, p1c, p2c, dmg_str, ev_str, state_str])
+	return "\n".join(lines)
+
+
 func _on_game_over(winner_id: int) -> void:
 	if not _tracking_active:
 		return
+	_finalize_active_clash_entry()
 	_tracking_active = false
 
 	var local_won: bool = (winner_id == _local_player_id)
@@ -240,7 +318,16 @@ func _on_game_over(winner_id: int) -> void:
 				if boss_mod_count >= 2:
 					_current_match["double_boss_wins"] = 1
 
-	# Snapshot for GameOverScreen
+	# Snapshot for GameOverScreen (including Key Clash Timeline)
+	var key_idx: int = -1
+	var best_swing: int = -1
+	for i: int in range(_clash_timeline.size()):
+		var sc: int = int((_clash_timeline[i] as Dictionary).get("swing_score", 0))
+		if sc >= best_swing:
+			best_swing = sc
+			key_idx = i
+	_current_match["timeline"] = _clash_timeline.duplicate(true)
+	_current_match["key_clash_index"] = key_idx
 	RunManager.last_match_summary = _current_match.duplicate(true)
 
 	# Roll into active Circuit run stats

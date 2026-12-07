@@ -32,13 +32,13 @@ var _submode_box: HBoxContainer = null
 var _cat_last_slide: Array[int] = [0, 2, 5]
 
 const HUB_CATEGORIES: Array[Dictionary] = [
-	{ "name": "PLAY", "indices": [0, 1, 3, 4, 9] },
+	{ "name": "PLAY", "indices": [0, 1, 3, 4, 10, 9] },
 	{ "name": "DOJO & CODEX", "indices": [2, 8] },
 	{ "name": "META & SETTINGS", "indices": [5, 6, 7] },
 ]
 const SLIDE_SHORT_NAMES: Array[String] = [
 	"CIRCUIT", "QUICK MATCH", "DOJO TRIALS", "IRON GAUNTLET", "DAILY",
-	"SHOP", "PROFILE", "SETTINGS", "COMPENDIUM", "ONLINE"
+	"SHOP", "PROFILE", "SETTINGS", "COMPENDIUM", "ONLINE", "CUP"
 ]
 
 
@@ -117,6 +117,13 @@ func _ready() -> void:
 			"bg_path": "res://Art/Background/Ring.png",
 			"tut_title": "MULTIPLAYER",
 			"tut_text": "Fight your friends online with preset characters, if Joel has the server running!",
+		},
+		{
+			"title": "TOURNAMENT CUP",
+			"scene_path": "res://Scenes/MenuCup.tscn",
+			"bg_path": "res://Art/Background/Ring.png",
+			"tut_title": "8-FIGHTER TOURNAMENT CUP",
+			"tut_text": "Build an 8-fighter single-elimination bracket from Premade and Custom fighters! Play your own matches, Spectate CPU vs CPU bouts live, or Fast-Sim to crown a Cup Champion.",
 		},
 	]
 	
@@ -426,6 +433,7 @@ func _refresh_mode_strip() -> void:
 	var g_active: bool = not (GauntletStore.load_store().get("active_run", {}) as Dictionary).is_empty()
 	var d_cfg: Dictionary = DailyChallengeStore.get_daily_config()
 	var d_open: bool = not (str(d_cfg.get("date", "")) in (DailyChallengeStore.load_store().get("completed_dates", []) as Array))
+	var cup_active: bool = bool(CupBracketStore.load_bracket().get("active", false))
 
 	var cat_indices: Array = HUB_CATEGORIES[active_cat]["indices"] as Array
 	for idx_var: Variant in cat_indices:
@@ -435,6 +443,8 @@ func _refresh_mode_strip() -> void:
 		if idx == 3 and g_active:
 			lbl_txt += " •"
 		elif idx == 4 and d_open:
+			lbl_txt += " •"
+		elif idx == 10 and cup_active:
 			lbl_txt += " •"
 		b.text = lbl_txt
 		b.custom_minimum_size = Vector2(110, 22)

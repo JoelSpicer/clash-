@@ -4,6 +4,7 @@ const PRESETS_DIR: String = "res://Data/Presets/"
 const ARENA_OPTIONS: Array[String] = ["Random", "Ring", "Dojo", "Street"]
 const DIFFICULTY_LABELS: Array[String] = ["Very Easy", "Easy", "Medium", "Hard", "Very Hard"]
 const CustomFighterStoreScript = preload("res://Scripts/Meta/CustomFighterStore.gd")
+const FighterSpritePreviewScript = preload("res://Scripts/UI/FighterSpritePreview.gd")
 
 @onready var p1_option: OptionButton = $MarginContainer/HBoxContainer/P1_Column/ClassOption
 @onready var p1_portrait: TextureRect = $MarginContainer/HBoxContainer/P1_Column/Portrait
@@ -22,6 +23,8 @@ const CustomFighterStoreScript = preload("res://Scripts/Meta/CustomFighterStore.
 
 var roster_entries: Array[Dictionary] = []
 var builder_btn: Button = null
+var _p1_sprite_preview: FighterSpritePreview = null
+var _p2_sprite_preview: FighterSpritePreview = null
 
 
 func _ready() -> void:
@@ -43,7 +46,34 @@ func _ready() -> void:
 	p2_mode_btn.pressed.connect(_on_p2_mode_toggle)
 
 	_update_p2_mode_visuals()
+	_setup_sprite_previews()
 	_update_previews()
+
+
+func _setup_sprite_previews() -> void:
+	if p1_portrait != null and _p1_sprite_preview == null:
+		_p1_sprite_preview = FighterSpritePreviewScript.new()
+		_p1_sprite_preview.name = "P1SpritePreview"
+		_p1_sprite_preview.custom_minimum_size = Vector2(200, 210)
+		_p1_sprite_preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_p1_sprite_preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		var p1_parent: Node = p1_portrait.get_parent()
+		if p1_parent != null:
+			p1_parent.add_child(_p1_sprite_preview)
+			p1_parent.move_child(_p1_sprite_preview, p1_portrait.get_index())
+			p1_portrait.visible = false
+
+	if p2_portrait != null and _p2_sprite_preview == null:
+		_p2_sprite_preview = FighterSpritePreviewScript.new()
+		_p2_sprite_preview.name = "P2SpritePreview"
+		_p2_sprite_preview.custom_minimum_size = Vector2(200, 210)
+		_p2_sprite_preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_p2_sprite_preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		var p2_parent: Node = p2_portrait.get_parent()
+		if p2_parent != null:
+			p2_parent.add_child(_p2_sprite_preview)
+			p2_parent.move_child(_p2_sprite_preview, p2_portrait.get_index())
+			p2_portrait.visible = false
 
 
 func _add_custom_builder_button() -> void:
@@ -119,14 +149,20 @@ func _build_roster_fighter(idx: int) -> CharacterData:
 func _update_previews() -> void:
 	var p1_data: CharacterData = _build_roster_fighter(p1_option.selected)
 	if p1_data != null and p1_option.selected >= 0 and p1_option.selected < roster_entries.size():
-		p1_portrait.texture = p1_data.portrait
-		p1_portrait.flip_h = false
+		if _p1_sprite_preview != null:
+			_p1_sprite_preview.set_fighter(p1_data, false, &"idle")
+		else:
+			p1_portrait.texture = p1_data.portrait
+			p1_portrait.flip_h = false
 		p1_stats_label.text = _format_roster_summary(roster_entries[p1_option.selected], p1_data)
 
 	var p2_data: CharacterData = _build_roster_fighter(p2_option.selected)
 	if p2_data != null and p2_option.selected >= 0 and p2_option.selected < roster_entries.size():
-		p2_portrait.texture = p2_data.portrait
-		p2_portrait.flip_h = true
+		if _p2_sprite_preview != null:
+			_p2_sprite_preview.set_fighter(p2_data, true, &"idle")
+		else:
+			p2_portrait.texture = p2_data.portrait
+			p2_portrait.flip_h = true
 		p2_stats_label.text = _format_roster_summary(roster_entries[p2_option.selected], p2_data)
 
 
