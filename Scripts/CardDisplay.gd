@@ -117,6 +117,10 @@ func set_card_data(action: ActionData, override_cost: int = -1) -> void:
 		stats_label.modulate = COL_DEFENCE
 
 	var trait_pills: Array[String] = []
+	if CardCollectionStore.is_card_foil(action.display_name):
+		trait_pills.append("✦ FOIL")
+		style.border_color = Color(1.0, 0.85, 0.25)
+		style.set_border_width_all(4)
 	if action.is_super: trait_pills.append("[SUPER]")
 	if action.is_opener: trait_pills.append("[OPENER]")
 	if action.guard_break: trait_pills.append("[GUARD BREAK]")

@@ -1255,6 +1255,41 @@ func _test_new_feature_suite() -> void:
 		app_ver == "1.0.0" and NetworkManager.PROTOCOL_VERSION == "1.0.0",
 		"app=%s net=%s" % [app_ver, NetworkManager.PROTOCOL_VERSION])
 
+	# 22. CardCollectionStore starter ownership, dev_unlock_all toggle, open_pack & craft_card
+	var tmp_cc_path: String = "user://__regression_cards.json"
+	if FileAccess.file_exists(tmp_cc_path):
+		DirAccess.remove_absolute(tmp_cc_path)
+	CardCollectionStore.set_dev_unlock_all(false)
+	var starter_owned: bool = CardCollectionStore.is_card_owned("Basic Light", tmp_cc_path)
+	var nonstarter_locked: bool = not CardCollectionStore.is_card_owned("Vital Point Assault", tmp_cc_path)
+	CardCollectionStore.set_dev_unlock_all(true)
+	var dev_unlocked: bool = CardCollectionStore.is_card_owned("Vital Point Assault", tmp_cc_path)
+	CardCollectionStore.set_dev_unlock_all(false)
+	var pack_res: Dictionary = CardCollectionStore.open_pack("standard", true, tmp_cc_path)
+	var cc_store: Dictionary = CardCollectionStore.load_store(tmp_cc_path)
+	cc_store["dust"] = 300
+	CardCollectionStore.save_store(cc_store, tmp_cc_path)
+	var craft_target: String = ""
+	for act_c: ActionData in CardCollectionStore.get_all_actions():
+		if not CardCollectionStore.is_card_owned(act_c.display_name, tmp_cc_path):
+			craft_target = act_c.display_name
+			break
+	var craft_res: Dictionary = CardCollectionStore.craft_card(craft_target, tmp_cc_path)
+	var crafted_owned: bool = craft_target != "" and CardCollectionStore.is_card_owned(craft_target, tmp_cc_path)
+	if FileAccess.file_exists(tmp_cc_path):
+		DirAccess.remove_absolute(tmp_cc_path)
+	_check("CardCollectionStore starters, dev_unlock_all, pack opening & dust crafting",
+		starter_owned and nonstarter_locked and dev_unlocked
+		and bool(pack_res.get("ok", false))
+		and (pack_res.get("cards", []) as Array).size() == 3
+		and bool(craft_res.get("ok", false))
+		and crafted_owned,
+		"starter=%s locked=%s dev=%s pack=%s craft=%s" % [str(starter_owned), str(nonstarter_locked), str(dev_unlocked), str(pack_res.get("ok", false)), str(crafted_owned)])
+
+	# 23. SaveBackupStore includes card_collection.json
+	_check("SaveBackupStore tracks card_collection.json",
+		"user://card_collection.json" in SaveBackupStore.JSON_STORE_PATHS)
+
 
 func _test_all_28_dojo_trials() -> void:
 	var cases: Array[Dictionary] = [

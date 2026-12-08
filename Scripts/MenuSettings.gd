@@ -283,8 +283,19 @@ func _setup_combat_speed_and_dev_drawer() -> void:
 			n.visible = true
 			if n is Button:
 				var btn: Button = n as Button
-				btn.custom_minimum_size = Vector2(0, 30)
-				btn.add_theme_font_size_override("font_size", 12)
+				btn.custom_minimum_size = Vector2(0, 26)
+				btn.add_theme_font_size_override("font_size", 11)
+
+	var dev_cards_toggle: CheckButton = CheckButton.new()
+	dev_cards_toggle.name = "DevUnlockAllCardsToggle"
+	dev_cards_toggle.text = "Dev: Unlock All Cards"
+	dev_cards_toggle.custom_minimum_size = Vector2(0, 26)
+	dev_cards_toggle.add_theme_font_size_override("font_size", 11)
+	dev_cards_toggle.button_pressed = CardCollectionStore.is_dev_unlock_all_active()
+	dev_cards_toggle.toggled.connect(func(on: bool) -> void:
+		CardCollectionStore.set_dev_unlock_all(on)
+	)
+	dev_vb.add_child(dev_cards_toggle)
 
 	# Hide now-empty legacy single-column container
 	vb.visible = false

@@ -14,6 +14,7 @@ const SCENES_TO_SMOKE: Array[String] = [
 	"res://Scenes/MenuBossRush.tscn",
 	"res://Scenes/MenuTraining.tscn",
 	"res://Scenes/MenuSealedDraft.tscn",
+	"res://Scenes/MenuCardPacks.tscn",
 	"res://Scenes/ShopTerminal.tscn",
 	"res://Scenes/MenuProfile.tscn",
 	"res://Scenes/MenuSettings.tscn",
@@ -43,6 +44,7 @@ const HUB_LAYOUT_SCENES: Array[String] = [
 	"res://Scenes/MenuBossRush.tscn",
 	"res://Scenes/MenuTraining.tscn",
 	"res://Scenes/MenuSealedDraft.tscn",
+	"res://Scenes/MenuCardPacks.tscn",
 ]
 
 const FULL_LAYOUT_SCENES: Array[String] = [

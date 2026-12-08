@@ -53,6 +53,7 @@ static func create_draft(
 			var a: ActionData = res as ActionData
 			if not a.is_struggle and not a.is_super and a.display_name != "":
 				all_actions.append(a)
+	all_actions = CardCollectionStore.get_owned_actions(all_actions)
 
 	var all_eq: Array[String] = []
 	for res: Resource in ResourceCatalog.load_dir(EQUIPMENT_DIR):

@@ -663,7 +663,7 @@ func _refresh_card_pool() -> void:
 	for c: Node in _card_grid.get_children():
 		c.queue_free()
 
-	var pool: Array[ActionData] = CustomFighterStoreScript.get_legal_card_pool(_selected_class, _is_sandbox)
+	var pool: Array[ActionData] = CardCollectionStore.get_owned_actions(CustomFighterStoreScript.get_legal_card_pool(_selected_class, _is_sandbox))
 	for action: ActionData in pool:
 		if _card_filter == 1 and action.type != ActionData.Type.OFFENCE:
 			continue
@@ -873,6 +873,20 @@ func _on_confirm_import_code() -> void:
 			_import_err_lbl.text = str(res.get("error", "Invalid share code."))
 		return
 	var data: Dictionary = res["data"] as Dictionary
+	var swapped_cards: Array[String] = []
+	var deck_v: Variant = data.get("deck_cards", [])
+	if deck_v is Array:
+		var clean_deck: Array[String] = []
+		for cn_v: Variant in (deck_v as Array):
+			var cname: String = str(cn_v)
+			if CardCollectionStore.is_card_owned(cname):
+				clean_deck.append(cname)
+			else:
+				var orig_act: ActionData = ClassFactory.find_action_resource(cname)
+				var sub_name: String = "Basic Block" if (orig_act != null and orig_act.type == ActionData.Type.DEFENCE) else "Basic Light"
+				clean_deck.append(sub_name)
+				swapped_cards.append(cname)
+		data["deck_cards"] = clean_deck
 	var err: Error = CustomFighterStoreScript.save_fighter(data)
 	if err != OK:
 		AudioManager.play_sfx("error")
@@ -884,5 +898,9 @@ func _on_confirm_import_code() -> void:
 	_reload_saved_list()
 	_load_fighter_into_editor(data)
 	if _status_lbl != null:
-		_status_lbl.text = "Imported '%s' successfully!" % str(data.get("name", "Fighter"))
-		_status_lbl.add_theme_color_override("font_color", Color(0.55, 1.0, 0.7))
+		if swapped_cards.is_empty():
+			_status_lbl.text = "Imported '%s' successfully!" % str(data.get("name", "Fighter"))
+			_status_lbl.add_theme_color_override("font_color", Color(0.55, 1.0, 0.7))
+		else:
+			_status_lbl.text = "Imported '%s' (%d unowned card(s) replaced with Basic)." % [str(data.get("name", "Fighter")), swapped_cards.size()]
+			_status_lbl.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))

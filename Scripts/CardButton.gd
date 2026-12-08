@@ -66,6 +66,14 @@ func setup(action: ActionData) -> void:
 	if action.statuses_to_apply.size() > 0:
 		type_icon.text = "☠️"
 
+	var is_foil: bool = CardCollectionStore.is_card_foil(action.display_name)
+	if is_foil:
+		style.border_color = Color(1.0, 0.85, 0.25)
+		style.set_border_width_all(3)
+		title_label.modulate = Color(1.0, 0.94, 0.65)
+	else:
+		title_label.modulate = Color.WHITE
+
 	card_border.add_theme_stylebox_override("panel", style)
 
 	var cost_style: StyleBoxFlat = StyleBoxFlat.new()

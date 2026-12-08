@@ -115,7 +115,7 @@ static func roll_pitstop_cards(run: Dictionary) -> Array[String]:
 		if cname in deck_names:
 			continue
 		var card: ActionData = ClassFactory.find_action_resource(cname)
-		if card != null and not card.is_super and ClassFactory.can_draft_action(card, owned):
+		if card != null and not card.is_super and CardCollectionStore.is_card_owned(cname) and ClassFactory.can_draft_action(card, owned):
 			candidates.append(cname)
 	candidates.shuffle()
 	var out: Array[String] = []

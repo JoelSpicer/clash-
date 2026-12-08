@@ -156,6 +156,8 @@ func setup(data: CharacterData, log_text: String = "") -> void:
 		menu_btn.visible = true
 	else:
 		_setup_quick_match_mode()
+		if not multiplayer.has_multiplayer_peer() and winner_data == GameManager.p1_data and not GameManager.p1_is_cpu and GameManager.p2_is_cpu:
+			RunManager.add_circuit_tokens(1)
 
 	_populate_summary_panel()
 	call_deferred("_fit_panel_to_content")
@@ -334,6 +336,7 @@ func _on_main_action() -> void:
 			dstore = DailyChallengeStore.load_store()
 		if p1_won_d:
 			var res: Dictionary = DailyChallengeStore.record_bout_win(dstore)
+			RunManager.add_circuit_tokens(1)
 			if bool(res.get("first_clear_today", false)):
 				RunManager.add_circuit_tokens(DailyChallengeStore.FIRST_CLEAR_TOKENS)
 		else:
@@ -354,6 +357,8 @@ func _on_main_action() -> void:
 				if m_i >= 0 and m_i < matches.size():
 					var md: Dictionary = matches[m_i] as Dictionary
 					var p1_won_cup: bool = (winner_data == GameManager.p1_data)
+					if p1_won_cup and not GameManager.p1_is_cpu:
+						RunManager.add_circuit_tokens(1)
 					var w_idx: int = int(md["p1_idx"]) if p1_won_cup else int(md["p2_idx"])
 					CupBracketStoreScript.record_match_winner(bracket, r_i, m_i, w_idx)
 					CupBracketStoreScript.save_bracket(bracket)
@@ -370,6 +375,7 @@ func _on_main_action() -> void:
 			var rem_hp: int = GameManager.p1_data.current_hp if GameManager.p1_data != null else 1
 			var m_hp: int = GameManager.p1_data.max_hp if GameManager.p1_data != null else 6
 			BossRushStoreScript.record_boss_win(br_store, rem_hp, m_hp)
+			RunManager.add_circuit_tokens(2)
 		else:
 			BossRushStoreScript.record_boss_loss(br_store)
 		RunManager.clear_active_run_state()
@@ -379,6 +385,8 @@ func _on_main_action() -> void:
 	elif RunManager.is_sealed_mode:
 		var sd_draft: Dictionary = SealedDraftStoreScript.load_draft()
 		var p1_won_sd: bool = (winner_data == GameManager.p1_data)
+		if p1_won_sd and not GameManager.p1_is_cpu:
+			RunManager.add_circuit_tokens(1)
 		SealedDraftStoreScript.record_bout_result(sd_draft, p1_won_sd)
 		GameManager.p1_is_cpu = false
 		GameManager.p2_is_custom = false

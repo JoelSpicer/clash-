@@ -309,8 +309,13 @@ func get_valid_action_rewards() -> Array[ActionData]:
 		var c_name: Variant = ClassFactory.ID_TO_NAME_MAP.get(id)
 		if c_name != null:
 			var card: ActionData = ClassFactory.find_action_resource(str(c_name))
-			if card and ClassFactory.can_draft_action(card, owned_pool):
+			if card and CardCollectionStore.is_card_owned(card.display_name) and ClassFactory.can_draft_action(card, owned_pool):
 				valid_actions.append(card)
+
+	if valid_actions.is_empty():
+		for act: ActionData in CardCollectionStore.get_owned_actions(CardCollectionStore.get_all_actions()):
+			if not act.is_super and not (act in owned_pool) and ClassFactory.can_draft_action(act, owned_pool):
+				valid_actions.append(act)
 
 	return valid_actions
 

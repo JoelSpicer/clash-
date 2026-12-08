@@ -38,11 +38,11 @@ const ONBOARDING_FLAG_PATH: String = "user://onboarding_seen.flag"
 const HUB_CATEGORIES: Array[Dictionary] = [
 	{ "name": "PLAY", "indices": [0, 1, 3, 4, 10, 11, 13, 9] },
 	{ "name": "DOJO & CODEX", "indices": [2, 12, 8] },
-	{ "name": "META & SETTINGS", "indices": [5, 6, 7] },
+	{ "name": "META & SETTINGS", "indices": [5, 14, 6, 7] },
 ]
 const SLIDE_SHORT_NAMES: Array[String] = [
 	"CIRCUIT", "QUICK MATCH", "DOJO TRIALS", "IRON GAUNTLET", "DAILY",
-	"SHOP", "PROFILE", "SETTINGS", "COMPENDIUM", "ONLINE", "CUP", "BOSS RUSH", "TRAINING LAB", "SEALED DRAFT"
+	"SHOP", "PROFILE", "SETTINGS", "COMPENDIUM", "ONLINE", "CUP", "BOSS RUSH", "TRAINING LAB", "SEALED DRAFT", "CARD PACKS"
 ]
 
 
@@ -149,6 +149,13 @@ func _ready() -> void:
 			"bg_path": "res://Art/Background/LockerRoom.png",
 			"tut_title": "SEALED DRAFT SHOWDOWN",
 			"tut_text": "Draft an 8-card fighter from scratch (1 of 3 random cards × 8 rounds, plus 1 Equipment) and battle in a 5-bout 1P gauntlet or 2P alternating couch draft duel!",
+		},
+		{
+			"title": "CARD PACKS",
+			"scene_path": "res://Scenes/MenuCardPacks.tscn",
+			"bg_path": "res://Art/Background/Library.png",
+			"tut_title": "CARD PACKS & COLLECTION",
+			"tut_text": "Spend Circuit Tokens on Standard, Offence, or Defence booster packs! Unowned cards unlock permanently, duplicates convert to Dust for 4:1 crafting, and every card has a 3% Foil chance.",
 		},
 	]
 	
