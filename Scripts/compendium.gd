@@ -259,6 +259,27 @@ func _render_filtered_library() -> void:
 		display.set_card_data(card_data)
 		display.custom_minimum_size = Vector2(200, 280)
 		display.scale = Vector2(0.8, 0.8)
+		var is_owned: bool = CardCollectionStore.is_card_owned(card_data.display_name)
+		var is_foil: bool = CardCollectionStore.is_card_foil(card_data.display_name)
+		if not is_owned:
+			display.modulate = Color(0.62, 0.64, 0.72, 0.92)
+		var col_badge: Label = Label.new()
+		col_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		col_badge.position = Vector2(10.0, 6.0)
+		col_badge.z_index = 10
+		col_badge.add_theme_font_size_override("font_size", 11)
+		col_badge.add_theme_color_override("font_outline_color", Color.BLACK)
+		col_badge.add_theme_constant_override("outline_size", 3)
+		if is_foil:
+			col_badge.text = "✦ FOIL"
+			col_badge.add_theme_color_override("font_color", Color(1.0, 0.88, 0.35))
+		elif is_owned:
+			col_badge.text = "OWNED"
+			col_badge.add_theme_color_override("font_color", Color(0.55, 0.95, 0.65))
+		else:
+			col_badge.text = "LOCKED"
+			col_badge.add_theme_color_override("font_color", Color(0.75, 0.75, 0.8))
+		display.add_child(col_badge)
 		shown += 1
 
 	if _lib_count_lbl:

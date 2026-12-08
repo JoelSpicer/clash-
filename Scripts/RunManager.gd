@@ -48,6 +48,7 @@ var last_match_summary: Dictionary = {}
 var last_run_summary: Dictionary = {}
 var last_unlocked_achievements: Array[Dictionary] = []
 var return_to_carousel_slide: int = -1
+var return_to_subtab: String = ""
 
 var next_fight_statuses: Array[String] = []
 var is_gauntlet_mode: bool = false

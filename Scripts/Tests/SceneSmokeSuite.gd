@@ -15,6 +15,9 @@ const SCENES_TO_SMOKE: Array[String] = [
 	"res://Scenes/MenuTraining.tscn",
 	"res://Scenes/MenuSealedDraft.tscn",
 	"res://Scenes/MenuCardPacks.tscn",
+	"res://Scenes/MenuShopHub.tscn",
+	"res://Scenes/MenuChallengesHub.tscn",
+	"res://Scenes/MenuDojoHub.tscn",
 	"res://Scenes/ShopTerminal.tscn",
 	"res://Scenes/MenuProfile.tscn",
 	"res://Scenes/MenuSettings.tscn",
@@ -45,6 +48,9 @@ const HUB_LAYOUT_SCENES: Array[String] = [
 	"res://Scenes/MenuTraining.tscn",
 	"res://Scenes/MenuSealedDraft.tscn",
 	"res://Scenes/MenuCardPacks.tscn",
+	"res://Scenes/MenuShopHub.tscn",
+	"res://Scenes/MenuChallengesHub.tscn",
+	"res://Scenes/MenuDojoHub.tscn",
 ]
 
 const FULL_LAYOUT_SCENES: Array[String] = [
@@ -174,6 +180,32 @@ func _check_scene_bounds(spath: String, bounds: Rect2, p1: CharacterData) -> voi
 		inst.call("_on_toggle_dev_tools")
 		await get_tree().process_frame
 		await get_tree().process_frame
+	elif spath.ends_with("MenuShopHub.tscn") or spath.ends_with("MenuChallengesHub.tscn") or spath.ends_with("MenuDojoHub.tscn"):
+		var tab_count: int = 3 if spath.ends_with("MenuChallengesHub.tscn") else 2
+		var hub_issues: Array[String] = []
+		for ti: int in range(tab_count):
+			if inst.has_method("select_tab"):
+				inst.call("select_tab", ti)
+			await get_tree().process_frame
+			await get_tree().process_frame
+			_walk_bounds_check(inst, bounds, hub_issues, false)
+		host.queue_free()
+		await get_tree().process_frame
+		_check("Layout bounds %s" % spath.get_file(), hub_issues.is_empty(), ", ".join(hub_issues))
+		return
+	elif spath.ends_with("MenuQuick.tscn") and inst.has_method("_on_p2_mode_toggle"):
+		# Check default P1 vs CPU bounds, then cycle to ONLINE_1V1 and check bounds too
+		var quick_issues: Array[String] = []
+		_walk_bounds_check(inst, bounds, quick_issues, false)
+		for _step: int in range(3):
+			inst.call("_on_p2_mode_toggle")
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_walk_bounds_check(inst, bounds, quick_issues, false)
+		host.queue_free()
+		await get_tree().process_frame
+		_check("Layout bounds %s" % spath.get_file(), quick_issues.is_empty(), ", ".join(quick_issues))
+		return
 	var issues: Array[String] = []
 	_walk_bounds_check(inst, bounds, issues, false)
 	host.queue_free()

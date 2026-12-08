@@ -36,13 +36,14 @@ var _onboarding_overlay: Control = null
 const ONBOARDING_FLAG_PATH: String = "user://onboarding_seen.flag"
 
 const HUB_CATEGORIES: Array[Dictionary] = [
-	{ "name": "PLAY", "indices": [0, 1, 3, 4, 10, 11, 13, 9] },
-	{ "name": "DOJO & CODEX", "indices": [2, 12, 8] },
-	{ "name": "META & SETTINGS", "indices": [5, 14, 6, 7] },
+	{ "name": "PLAY", "indices": [0, 1, 3, 10, 13] },
+	{ "name": "DOJO & CODEX", "indices": [2, 8] },
+	{ "name": "META & SETTINGS", "indices": [5, 6, 7] },
 ]
+const ACTIVE_SLIDE_ORDER: Array[int] = [0, 1, 3, 10, 13, 2, 8, 5, 6, 7]
 const SLIDE_SHORT_NAMES: Array[String] = [
-	"CIRCUIT", "QUICK MATCH", "DOJO TRIALS", "IRON GAUNTLET", "DAILY",
-	"SHOP", "PROFILE", "SETTINGS", "COMPENDIUM", "ONLINE", "CUP", "BOSS RUSH", "TRAINING LAB", "SEALED DRAFT", "CARD PACKS"
+	"CIRCUIT", "QUICK MATCH", "DOJO", "CHALLENGES", "DAILY",
+	"SHOP & PACKS", "PROFILE", "SETTINGS", "COMPENDIUM", "ONLINE", "CUP", "BOSS RUSH", "TRAINING LAB", "SEALED DRAFT", "CARD PACKS"
 ]
 
 
@@ -63,22 +64,22 @@ func _ready() -> void:
 			"title": "QUICK MATCH",
 			"scene_path": "res://Scenes/MenuQuick.tscn",
 			"bg_path": "res://Art/Background/Dojo.png",
-			"tut_title": "QUICK MATCH",
-			"tut_text": "Jump straight into a one-and-done clash between preset fighters! Pick any two presets, choose your arena and CPU difficulty, or toggle Opponent to Player 2 for local hotseat.",
+			"tut_title": "QUICK MATCH / VERSUS",
+			"tut_text": "Jump straight into a clash! Cycle modes between P1 vs CPU, Local 2P, CPU vs CPU (Spectate), and Online 1v1 (Private or Public Room). Pick your arena, CPU difficulty, and AI personality!",
 		},
 		{
-			"title": "DOJO TRIALS",
-			"scene_path": "res://Scenes/MenuDojoTrials.tscn",
+			"title": "DOJO",
+			"scene_path": "res://Scenes/MenuDojoHub.tscn",
 			"bg_path": "res://Art/Background/Dojo.png",
-			"tut_title": "DOJO TRIALS",
-			"tut_text": "Master CLASH's combat interactions, all four Class Passives, hybrid multi-trait actions, and multi-turn tactical puzzles! Clear trials to earn first-time Circuit Tokens and sharpen your reads.",
+			"tut_title": "DOJO TRIALS & TRAINING LAB",
+			"tut_text": "Switch between structured Dojo Trials puzzles (earn first-time Circuit Tokens) and the free-form Training Lab sandbox with Auto-Refill HP/SP and live Clash Math inspection.",
 		},
 		{
-			"title": "IRON GAUNTLET",
-			"scene_path": "res://Scenes/MenuGauntlet.tscn",
+			"title": "CHALLENGES",
+			"scene_path": "res://Scenes/MenuChallengesHub.tscn",
 			"bg_path": "res://Art/Background/Ring.png",
-			"tut_title": "IRON GAUNTLET",
-			"tut_text": "Endless survival! Start at Lv.1 with an 8-card hand and climb an endless escalating ladder. Every 3rd bout introduces Boss Modifiers, with a pitstop between bouts to heal, upgrade stats, or draft new cards.",
+			"tut_title": "CHALLENGES (DAILY · GAUNTLET · BOSS RUSH)",
+			"tut_text": "Take on seeded Daily Challenges, climb the endless Iron Gauntlet ladder, or test your build against the Boss Rush!",
 		},
 		{
 			"title": "DAILY CHALLENGE",
@@ -88,11 +89,11 @@ func _ready() -> void:
 			"tut_text": "A deterministic 5-bout ladder seeded by today's calendar date with a rotating global combat mutator. Clear all 5 bouts to earn +25 bonus Circuit Tokens and extend your Daily Streak!",
 		},
 		{
-			"title": "NETWORK TERMINAL",
-			"scene_path": "res://Scenes/ShopTerminal.tscn",
+			"title": "SHOP & PACKS",
+			"scene_path": "res://Scenes/MenuShopHub.tscn",
 			"bg_path": "res://Art/Background/Library.png",
-			"tut_title": "NETWORK TERMINAL",
-			"tut_text": "Spend the Circuit Tokens you earn from your runs here. You can unlock new Sponsors, Classes, and powerful permanent upgrades to aid you in future runs.",
+			"tut_title": "SHOP & CARD PACKS",
+			"tut_text": "Spend Circuit Tokens on Booster Packs, craft missing cards with Dust (4:1), or unlock new Classes, Sponsors, and Fighter Palettes!",
 		},
 		{
 			"title": "CAREER & TROPHIES",
@@ -192,10 +193,34 @@ func _ready() -> void:
 	
 	var start_idx: int = 0
 	if RunManager.return_to_carousel_slide >= 0:
-		start_idx = clampi(RunManager.return_to_carousel_slide, 0, slides.size() - 1)
+		var raw_slide: int = RunManager.return_to_carousel_slide
 		RunManager.return_to_carousel_slide = -1
+		match raw_slide:
+			3:
+				start_idx = 3
+				if RunManager.return_to_subtab == "":
+					RunManager.return_to_subtab = "gauntlet"
+			4:
+				start_idx = 3
+				RunManager.return_to_subtab = "daily"
+			11:
+				start_idx = 3
+				RunManager.return_to_subtab = "boss_rush"
+			12:
+				start_idx = 2
+				RunManager.return_to_subtab = "training"
+			14:
+				start_idx = 5
+				RunManager.return_to_subtab = "packs"
+			9:
+				start_idx = 1
+				if NetworkManager != null:
+					NetworkManager.pending_online_lobby = true
+			_:
+				start_idx = clampi(raw_slide, 0, slides.size() - 1)
 	elif TrialManager.return_to_dojo_slide:
 		TrialManager.return_to_dojo_slide = false
+		RunManager.return_to_subtab = "trials"
 		start_idx = 2
 	current_index = start_idx
 	
@@ -278,10 +303,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _change_slide(direction: int) -> void:
 	if is_transitioning: return
-	var next_idx: int = current_index + direction
-	if next_idx >= slides.size(): next_idx = 0
-	elif next_idx < 0: next_idx = slides.size() - 1
-	_jump_to_slide(next_idx, direction)
+	var pos: int = ACTIVE_SLIDE_ORDER.find(current_index)
+	if pos < 0:
+		pos = 0
+	var next_pos: int = (pos + direction + ACTIVE_SLIDE_ORDER.size()) % ACTIVE_SLIDE_ORDER.size()
+	_jump_to_slide(ACTIVE_SLIDE_ORDER[next_pos], direction)
 
 
 func _jump_to_slide(target_idx: int, direction: int = 1) -> void:

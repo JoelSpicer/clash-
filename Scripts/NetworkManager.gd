@@ -22,6 +22,8 @@ var _rematch_ready_peers: Array[int] = []
 
 # Online match rules & Best-of-3 set state
 var pending_room_code: String = ""
+var pending_online_lobby: bool = false
+var last_server_notice: String = ""
 var turn_timer_enabled: bool = true
 var turn_timer_seconds: float = 20.0
 var bo3_enabled: bool = true
@@ -158,11 +160,14 @@ func cancel_connection() -> void:
 func _on_kicked_by_server() -> void:
 	printerr("🚨 [CLIENT ALERT] The server closed our connection!")
 	_disconnect_local_peer()
+	pending_online_lobby = true
+	if RunManager != null:
+		RunManager.return_to_carousel_slide = 1
 	
-	# Only redirect if we are NOT already on Multi.tscn (so lobby disconnect messages stay visible)
+	# Only redirect if we are NOT already on CarouselHub.tscn or Multi.tscn
 	var cur_scene: Node = get_tree().current_scene
-	if cur_scene == null or cur_scene.scene_file_path != "res://Scenes/Multi.tscn":
-		get_tree().change_scene_to_file("res://Scenes/Multi.tscn")
+	if cur_scene == null or (cur_scene.scene_file_path != "res://Scenes/CarouselHub.tscn" and cur_scene.scene_file_path != "res://Scenes/Multi.tscn"):
+		get_tree().change_scene_to_file("res://Scenes/CarouselHub.tscn")
 #endregion
 
 #region Matchmaking Handshake
@@ -174,6 +179,7 @@ func _on_kicked_by_server() -> void:
 ## ONLY THE SERVER executes the code inside.
 @rpc("authority", "call_remote", "reliable")
 func client_server_notice(message: String, is_error: bool) -> void:
+	last_server_notice = message
 	server_notice_received.emit(message, is_error)
 
 
@@ -491,8 +497,11 @@ func return_to_lobby() -> void:
 	GameManager.bump_match_epoch()
 	GameManager.state = MatchState.new()
 	
-	# 3. Load the Multiplayer Lobby Scene
-	get_tree().change_scene_to_file("res://Scenes/Multi.tscn")
+	# 3. Return to unified Quick Match (Online 1v1) inside CarouselHub
+	pending_online_lobby = true
+	if RunManager != null:
+		RunManager.return_to_carousel_slide = 1
+	get_tree().change_scene_to_file("res://Scenes/CarouselHub.tscn")
 
 # --- HELPER FUNCTIONS ---
 
