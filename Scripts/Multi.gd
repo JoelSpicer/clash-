@@ -20,6 +20,7 @@ var _preview_sprite: FighterSpritePreview = null
 var _preview_name_lbl: Label = null
 var _preview_stats_lbl: Label = null
 var _header_status_lbl: Label = null
+var _last_server_notice: String = ""
 
 
 func _ready() -> void:
@@ -38,6 +39,8 @@ func _ready() -> void:
 		multiplayer.connection_failed.connect(_on_connection_failed)
 	if not multiplayer.server_disconnected.is_connected(_on_server_disconnected):
 		multiplayer.server_disconnected.connect(_on_server_disconnected)
+	if not NetworkManager.server_notice_received.is_connected(_on_server_notice_received):
+		NetworkManager.server_notice_received.connect(_on_server_notice_received)
 
 	_load_presets_from_folder()
 	if character_dropdown != null:
@@ -103,7 +106,7 @@ func _build_modern_lobby_layout() -> void:
 	hdr_hb.add_child(title)
 
 	_header_status_lbl = Label.new()
-	_header_status_lbl.text = "PRESET FIGHTERS ONLY"
+	_header_status_lbl.text = "BETA · v%s · PRESET FIGHTERS ONLY" % NetworkManager.PROTOCOL_VERSION
 	_header_status_lbl.add_theme_font_size_override("font_size", 13)
 	_header_status_lbl.add_theme_color_override("font_color", Color(0.75, 0.75, 0.75))
 	hdr_hb.add_child(_header_status_lbl)
@@ -329,6 +332,7 @@ func _on_join_pressed() -> void:
 		return
 
 	print("Attempting to connect to the server...")
+	_last_server_notice = ""
 	_set_controls_enabled(false)
 	_set_status("Connecting to " + NetworkManager.get_server_url() + "...", Color.KHAKI)
 
@@ -360,6 +364,7 @@ func show_lobby_ui() -> void:
 func _on_connected_to_server() -> void:
 	print("Boom! We successfully joined the server!")
 	hide_lobby_ui()
+	NetworkManager.server_verify_protocol.rpc_id(1, NetworkManager.PROTOCOL_VERSION)
 	var room_code: String = NetworkManager.sanitize_room_code(_room_input.text if _room_input != null else "")
 	NetworkManager.pending_room_code = room_code
 	var room_tag: String = ("Room " + room_code) if room_code != "" else "Public Queue"
@@ -373,6 +378,11 @@ func _on_connected_to_server() -> void:
 	)
 
 
+func _on_server_notice_received(message: String, is_error: bool) -> void:
+	_last_server_notice = message
+	_set_status(message, Color(1.0, 0.45, 0.45) if is_error else Color(0.85, 0.9, 1.0))
+
+
 func _on_connection_failed() -> void:
 	print("ERROR: Could not reach the server. Is it running?")
 	NetworkManager.cancel_connection()
@@ -383,4 +393,7 @@ func _on_connection_failed() -> void:
 func _on_server_disconnected() -> void:
 	print("ERROR: The server closed the connection.")
 	show_lobby_ui()
-	_set_status("Disconnected from server. Click Find Match to retry.", Color.ORANGE)
+	if _last_server_notice != "":
+		_set_status(_last_server_notice, Color.SALMON)
+	else:
+		_set_status("Disconnected from server. Click Find Match to retry.", Color.ORANGE)

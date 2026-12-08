@@ -1232,6 +1232,29 @@ func _test_new_feature_suite() -> void:
 	SettingsManager.update_pinned_battle_music(prev_pin)
 	_check("SettingsManager persists pinned_battle_music cleanly", pin_ok)
 
+	# 20. SaveBackupStore export/import round-trip & invalid-code rejection
+	var orig_backup: String = SaveBackupStore.export_backup_code()
+	var prev_tokens: int = RunManager.meta_data.circuit_tokens if RunManager.meta_data != null else 0
+	if RunManager.meta_data != null:
+		RunManager.meta_data.circuit_tokens = prev_tokens + 7
+	var mutated_backup: String = SaveBackupStore.export_backup_code()
+	var bad_res: Dictionary = SaveBackupStore.import_backup_code("INVALID_CODE")
+	var good_res: Dictionary = SaveBackupStore.import_backup_code(mutated_backup)
+	var restored_tokens: int = RunManager.meta_data.circuit_tokens if RunManager.meta_data != null else -1
+	SaveBackupStore.import_backup_code(orig_backup)
+	_check("SaveBackupStore round-trip & invalid-code rejection",
+		orig_backup.begins_with("CLASH_SAVE1:")
+		and not bool(bad_res.get("ok", true))
+		and bool(good_res.get("ok", false))
+		and restored_tokens == prev_tokens + 7,
+		"bad=%s good=%s tokens=%d" % [str(bad_res), str(good_res), restored_tokens])
+
+	# 21. Product version & NetworkManager protocol version configured
+	var app_ver: String = str(ProjectSettings.get_setting("application/config/version", ""))
+	_check("ProjectSettings version & NetworkManager.PROTOCOL_VERSION set",
+		app_ver == "1.0.0" and NetworkManager.PROTOCOL_VERSION == "1.0.0",
+		"app=%s net=%s" % [app_ver, NetworkManager.PROTOCOL_VERSION])
+
 
 func _test_all_28_dojo_trials() -> void:
 	var cases: Array[Dictionary] = [

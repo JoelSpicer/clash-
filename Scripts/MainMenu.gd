@@ -22,9 +22,12 @@ func _ready() -> void:
 	# 1. SETUP UI
 	start_button.pressed.connect(_on_start_pressed)
 	quit_button.pressed.connect(_on_quit_pressed)
+	if OS.has_feature("web") and quit_button:
+		quit_button.visible = false
 	var btn_compendium: BaseButton = find_child("CompendiumButton") as BaseButton
 	if btn_compendium: btn_compendium.pressed.connect(_on_compendium_pressed)
 	_setup_quick_resume_controls()
+	_setup_version_and_credits()
 
 	AudioManager.play_music("menu_theme")
 	
@@ -326,3 +329,101 @@ func _on_quit_pressed() -> void:
 
 func _on_compendium_pressed() -> void:
 	SceneLoader.change_scene("res://Scenes/compendium.tscn")
+
+
+var _credits_layer: CanvasLayer = null
+
+
+func _setup_version_and_credits() -> void:
+	var ver: String = str(ProjectSettings.get_setting("application/config/version", "1.0.0"))
+	var hb: HBoxContainer = HBoxContainer.new()
+	hb.name = "VersionCreditsBar"
+	hb.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	hb.offset_left = -260.0
+	hb.offset_top = -42.0
+	hb.offset_right = -18.0
+	hb.offset_bottom = -12.0
+	hb.alignment = BoxContainer.ALIGNMENT_END
+	hb.add_theme_constant_override("separation", 10)
+	add_child(hb)
+
+	var credits_btn: Button = Button.new()
+	credits_btn.name = "CreditsButton"
+	credits_btn.text = "CREDITS"
+	credits_btn.custom_minimum_size = Vector2(78, 24)
+	credits_btn.add_theme_font_size_override("font_size", 11)
+	credits_btn.pressed.connect(_open_credits_popup)
+	hb.add_child(credits_btn)
+
+	var ver_lbl: Label = Label.new()
+	ver_lbl.name = "VersionLabel"
+	ver_lbl.text = "v" + ver
+	ver_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	ver_lbl.add_theme_font_size_override("font_size", 12)
+	ver_lbl.add_theme_color_override("font_color", Color(0.75, 0.78, 0.85, 0.9))
+	hb.add_child(ver_lbl)
+
+
+func _open_credits_popup() -> void:
+	AudioManager.play_sfx("ui_click")
+	if _credits_layer != null:
+		_credits_layer.visible = true
+		return
+	var ver: String = str(ProjectSettings.get_setting("application/config/version", "1.0.0"))
+	var layer: CanvasLayer = CanvasLayer.new()
+	layer.name = "MainMenuCreditsLayer"
+	layer.layer = 120
+	add_child(layer)
+	_credits_layer = layer
+
+	var bg: ColorRect = ColorRect.new()
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.color = Color(0.0, 0.0, 0.0, 0.72)
+	layer.add_child(bg)
+
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(center)
+
+	var panel: PanelContainer = PanelContainer.new()
+	panel.custom_minimum_size = Vector2(500, 0)
+	var st: StyleBoxFlat = StyleBoxFlat.new()
+	st.bg_color = Color(0.067, 0.067, 0.08, 0.98)
+	st.border_color = Color(0.45, 0.45, 0.5, 1.0)
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(6)
+	st.content_margin_left = 18
+	st.content_margin_right = 18
+	st.content_margin_top = 14
+	st.content_margin_bottom = 14
+	panel.add_theme_stylebox_override("panel", st)
+	center.add_child(panel)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	panel.add_child(vb)
+
+	var hdr: Label = Label.new()
+	hdr.text = "CLASH v%s — CREDITS & LICENSES" % ver
+	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hdr.add_theme_font_size_override("font_size", 16)
+	vb.add_child(hdr)
+
+	var body: Label = Label.new()
+	body.text = (
+		"CLASH — Tactical Card Fighter\n\n"
+		+ "Engine: Godot Engine 4.7 (MIT License — godotengine.org)\n"
+		+ "Music & Audio Integration: Ovani Audio HipHop Vol. 3 & OvaniPlugin\n\n"
+		+ "Controls: Mouse/Touch · Keys 1–8 (Cards) · Tab/I (Inspect) · Esc (Pause)"
+	)
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_theme_font_size_override("font_size", 13)
+	vb.add_child(body)
+
+	var close_btn: Button = Button.new()
+	close_btn.text = "CLOSE"
+	close_btn.pressed.connect(func() -> void:
+		AudioManager.play_sfx("ui_click")
+		layer.visible = false
+	)
+	vb.add_child(close_btn)

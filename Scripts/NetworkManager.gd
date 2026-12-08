@@ -2,6 +2,9 @@ extends Node
 
 #region Configuration & Memory
 # --- NETWORK CONFIGURATION ---
+const PROTOCOL_VERSION: String = "1.0.0"
+signal server_notice_received(message: String, is_error: bool)
+
 var peer: WebSocketMultiplayerPeer = WebSocketMultiplayerPeer.new()
 const PORT: int = 8080
 
@@ -88,10 +91,14 @@ func _on_peer_connected(id: int) -> void:
 	
 	if _is_match_active:
 		printerr("🚨 [SERVER ALERT] Match in progress. Booting spectator: ", id)
+		client_server_notice.rpc_id(id, "Server busy — a match is already in progress. Please try again shortly.", true)
 		# Tell the specific late-joiner to leave without affecting P1 and P2
 		return_to_lobby.rpc_id(id)
-		# Forcefully disconnect them on the server side
-		multiplayer.multiplayer_peer.disconnect_peer(id)
+		# Delay disconnect slightly so the notice RPC flushes to the client
+		get_tree().create_timer(0.15).timeout.connect(func() -> void:
+			if multiplayer.multiplayer_peer != null and multiplayer.get_peers().has(id):
+				multiplayer.multiplayer_peer.disconnect_peer(id)
+		)
 
 ## Triggered automatically when a player closes their browser or loses internet.
 func _on_peer_disconnected(id: int) -> void:
@@ -165,6 +172,28 @@ func _on_kicked_by_server() -> void:
 
 ## 1. CLIENTS call this to tell the server what character they picked.
 ## ONLY THE SERVER executes the code inside.
+@rpc("authority", "call_remote", "reliable")
+func client_server_notice(message: String, is_error: bool) -> void:
+	server_notice_received.emit(message, is_error)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func server_verify_protocol(client_version: String) -> void:
+	if not multiplayer.is_server():
+		return
+	var sender_id: int = multiplayer.get_remote_sender_id()
+	if client_version != PROTOCOL_VERSION:
+		client_server_notice.rpc_id(
+			sender_id,
+			"Version mismatch (client %s vs server %s). Please refresh or update." % [client_version, PROTOCOL_VERSION],
+			true
+		)
+		get_tree().create_timer(0.15).timeout.connect(func() -> void:
+			if multiplayer.multiplayer_peer != null and multiplayer.get_peers().has(sender_id):
+				multiplayer.multiplayer_peer.disconnect_peer(sender_id)
+		)
+
+
 @rpc("any_peer", "call_remote", "reliable")
 func register_player_character(preset_path: String) -> void:
 	if not multiplayer.is_server(): 

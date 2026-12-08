@@ -52,6 +52,14 @@ func _build_quick_settings() -> void:
 	_speed_btn.pressed.connect(_on_cycle_combat_speed)
 	inner.add_child(_speed_btn)
 
+	var ctrl_lbl: Label = Label.new()
+	ctrl_lbl.text = "Keys: 1–8 Cards · I Inspect · Space Confirm · Esc Pause"
+	ctrl_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ctrl_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ctrl_lbl.add_theme_font_size_override("font_size", 11)
+	ctrl_lbl.add_theme_color_override("font_color", Color(0.75, 0.8, 0.9))
+	inner.add_child(ctrl_lbl)
+
 	vb.add_child(panel)
 	vb.move_child(panel, 1)
 	_sync_quick_settings()

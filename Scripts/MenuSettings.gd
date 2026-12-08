@@ -58,6 +58,11 @@ var _speed_btn: Button = null
 var _dev_toggle_btn: Button = null
 var _dev_panel: PanelContainer = null
 var _dev_expanded: bool = false
+var _backup_modal: CanvasLayer = null
+var _credits_modal: CanvasLayer = null
+var _wipe_confirm_dialog: ConfirmationDialog = null
+var _backup_status_lbl: Label = null
+var _backup_input: LineEdit = null
 
 
 func _make_dark_card(min_width: float = 300.0) -> PanelContainer:
@@ -102,7 +107,7 @@ func _setup_combat_speed_and_dev_drawer() -> void:
 
 	center.offset_left = 24.0
 	center.offset_right = -24.0
-	center.offset_top = 42.0
+	center.offset_top = 14.0
 	center.offset_bottom = -8.0
 
 	var side_hb: HBoxContainer = HBoxContainer.new()
@@ -171,6 +176,7 @@ func _setup_combat_speed_and_dev_drawer() -> void:
 	var video_card: PanelContainer = video_sec["card"] as PanelContainer
 	video_card.name = "VideoGameplayPanel"
 	var video_vb: VBoxContainer = video_sec["vbox"] as VBoxContainer
+	video_vb.add_theme_constant_override("separation", 3)
 	side_hb.add_child(video_card)
 
 	var video_nodes: Array[Control] = [
@@ -212,9 +218,36 @@ func _setup_combat_speed_and_dev_drawer() -> void:
 		)
 		video_vb.add_child(cb)
 
+	var util_hb: HBoxContainer = HBoxContainer.new()
+	util_hb.name = "UtilityRow"
+	util_hb.add_theme_constant_override("separation", 6)
+	video_vb.add_child(util_hb)
+
+	var backup_btn: Button = Button.new()
+	backup_btn.name = "SaveBackupBtn"
+	backup_btn.text = "SAVE BACKUP"
+	backup_btn.custom_minimum_size = Vector2(0, 26)
+	backup_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	backup_btn.add_theme_font_size_override("font_size", 11)
+	backup_btn.pressed.connect(_open_backup_modal)
+	util_hb.add_child(backup_btn)
+
+	var credits_btn: Button = Button.new()
+	credits_btn.name = "ControlsCreditsBtn"
+	credits_btn.text = "CONTROLS & CREDITS"
+	credits_btn.custom_minimum_size = Vector2(0, 26)
+	credits_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	credits_btn.add_theme_font_size_override("font_size", 11)
+	credits_btn.pressed.connect(_open_credits_modal)
+	util_hb.add_child(credits_btn)
+
+	var is_dev: bool = _is_dev_mode()
 	_dev_toggle_btn = Button.new()
 	_dev_toggle_btn.name = "DevToolsToggleBtn"
 	_dev_toggle_btn.text = "DEVELOPER TOOLS ▸"
+	_dev_toggle_btn.custom_minimum_size = Vector2(0, 26)
+	_dev_toggle_btn.add_theme_font_size_override("font_size", 11)
+	_dev_toggle_btn.visible = is_dev
 	_dev_toggle_btn.pressed.connect(_on_toggle_dev_tools)
 	video_vb.add_child(_dev_toggle_btn)
 
@@ -268,17 +301,178 @@ func _on_cycle_combat_speed() -> void:
 		_speed_btn.text = "COMBAT SPEED: %.1f×" % next_spd
 
 
+func _is_dev_mode() -> bool:
+	return OS.is_debug_build() or OS.has_feature("editor")
+
+
 func _on_toggle_dev_tools() -> void:
+	if not _is_dev_mode():
+		return
 	_dev_expanded = not _dev_expanded
 	AudioManager.play_sfx("ui_click")
 	_apply_dev_visibility()
 
 
 func _apply_dev_visibility() -> void:
+	var is_dev: bool = _is_dev_mode()
 	if _dev_toggle_btn:
+		_dev_toggle_btn.visible = is_dev
 		_dev_toggle_btn.text = "DEVELOPER TOOLS ◂" if _dev_expanded else "DEVELOPER TOOLS ▸"
 	if _dev_panel:
-		_dev_panel.visible = _dev_expanded
+		_dev_panel.visible = is_dev and _dev_expanded
+
+
+func _open_backup_modal() -> void:
+	AudioManager.play_sfx("ui_click")
+	if _backup_modal != null:
+		_backup_modal.visible = true
+		if _backup_status_lbl:
+			_backup_status_lbl.text = "Export a code to back up progress, or paste one to restore."
+		return
+	var layer: CanvasLayer = CanvasLayer.new()
+	layer.name = "SaveBackupModal"
+	layer.layer = 120
+	add_child(layer)
+	_backup_modal = layer
+
+	var bg: ColorRect = ColorRect.new()
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.color = Color(0.0, 0.0, 0.0, 0.72)
+	layer.add_child(bg)
+
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(center)
+
+	var sec: Dictionary = _make_card_section("SAVE BACKUP & PROGRESS RESET", 500.0)
+	var card: PanelContainer = sec["card"] as PanelContainer
+	var vb: VBoxContainer = sec["vbox"] as VBoxContainer
+	center.add_child(card)
+
+	var desc: Label = Label.new()
+	desc.text = "Browser saves live in local storage. Copy a backup code to keep your unlocks, tokens, fighters, and Hall of Fame safe."
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc.add_theme_font_size_override("font_size", 12)
+	vb.add_child(desc)
+
+	_backup_input = LineEdit.new()
+	_backup_input.placeholder_text = "CLASH_SAVE1:..."
+	_backup_input.custom_minimum_size = Vector2(0, 32)
+	vb.add_child(_backup_input)
+
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	vb.add_child(row)
+
+	var copy_btn: Button = Button.new()
+	copy_btn.text = "EXPORT & COPY CODE"
+	copy_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	copy_btn.pressed.connect(func() -> void:
+		var code: String = SaveBackupStore.export_backup_code()
+		_backup_input.text = code
+		DisplayServer.clipboard_set(code)
+		AudioManager.play_sfx("ui_confirm")
+		if _backup_status_lbl:
+			_backup_status_lbl.text = "Backup code copied to clipboard (%d chars)." % code.length()
+	)
+	row.add_child(copy_btn)
+
+	var imp_btn: Button = Button.new()
+	imp_btn.text = "RESTORE CODE"
+	imp_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	imp_btn.pressed.connect(func() -> void:
+		var res: Dictionary = SaveBackupStore.import_backup_code(_backup_input.text)
+		if bool(res.get("ok", false)):
+			AudioManager.play_sfx("ui_confirm")
+			_update_token_display()
+			if _backup_status_lbl:
+				_backup_status_lbl.text = "Save restored successfully!"
+		else:
+			AudioManager.play_sfx("error")
+			if _backup_status_lbl:
+				_backup_status_lbl.text = "Restore failed: " + str(res.get("error", "Invalid code"))
+	)
+	row.add_child(imp_btn)
+
+	_backup_status_lbl = Label.new()
+	_backup_status_lbl.text = "Export a code to back up progress, or paste one to restore."
+	_backup_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_backup_status_lbl.add_theme_font_size_override("font_size", 12)
+	_backup_status_lbl.add_theme_color_override("font_color", Color(0.85, 0.9, 1.0))
+	vb.add_child(_backup_status_lbl)
+
+	vb.add_child(HSeparator.new())
+	var bot_row: HBoxContainer = HBoxContainer.new()
+	bot_row.add_theme_constant_override("separation", 8)
+	vb.add_child(bot_row)
+
+	var wipe_btn: Button = Button.new()
+	wipe_btn.text = "RESET ALL PROGRESS..."
+	wipe_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	wipe_btn.add_theme_color_override("font_color", Color(1.0, 0.48, 0.48))
+	wipe_btn.pressed.connect(_on_wipe_save_pressed)
+	bot_row.add_child(wipe_btn)
+
+	var close_btn: Button = Button.new()
+	close_btn.text = "CLOSE"
+	close_btn.custom_minimum_size = Vector2(110, 0)
+	close_btn.pressed.connect(func() -> void:
+		AudioManager.play_sfx("ui_click")
+		layer.visible = false
+	)
+	bot_row.add_child(close_btn)
+
+
+func _open_credits_modal() -> void:
+	AudioManager.play_sfx("ui_click")
+	if _credits_modal != null:
+		_credits_modal.visible = true
+		return
+	var ver: String = str(ProjectSettings.get_setting("application/config/version", "1.0.0"))
+	var layer: CanvasLayer = CanvasLayer.new()
+	layer.name = "ControlsCreditsModal"
+	layer.layer = 120
+	add_child(layer)
+	_credits_modal = layer
+
+	var bg: ColorRect = ColorRect.new()
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.color = Color(0.0, 0.0, 0.0, 0.72)
+	layer.add_child(bg)
+
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(center)
+
+	var sec: Dictionary = _make_card_section("CONTROLS & CREDITS  ·  v%s" % ver, 520.0)
+	var card: PanelContainer = sec["card"] as PanelContainer
+	var vb: VBoxContainer = sec["vbox"] as VBoxContainer
+	center.add_child(card)
+
+	var body: Label = Label.new()
+	body.text = (
+		"CONTROLS\n"
+		+ "• Mouse / Touch: Select cards, navigate menus, inspect fighters\n"
+		+ "• Keys 1–8: Quick-select hand cards in combat\n"
+		+ "• Tab / I: Toggle Fighter Inspect panel\n"
+		+ "• Space / Enter: Confirm selection · Esc: Pause / Back\n"
+		+ "• Hub Navigation: A / D or Left / Right Arrows · 1–5 Profile Tabs\n\n"
+		+ "CREDITS & THIRD-PARTY LICENSES\n"
+		+ "• CLASH v%s — Tactical Card Fighter\n"
+		+ "• Built with Godot Engine 4.7 (MIT License — godotengine.org)\n"
+		+ "• Music: Ovani Audio HipHop Vol. 3 & OvaniPlugin"
+	) % ver
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_theme_font_size_override("font_size", 12)
+	vb.add_child(body)
+
+	var close_btn: Button = Button.new()
+	close_btn.text = "CLOSE"
+	close_btn.pressed.connect(func() -> void:
+		AudioManager.play_sfx("ui_click")
+		layer.visible = false
+	)
+	vb.add_child(close_btn)
 
 
 func _setup_audio_slider(slider: HSlider, bus_name: String) -> void:
@@ -336,9 +530,20 @@ func _on_minus_tokens_pressed() -> void:
 
 
 func _on_wipe_save_pressed() -> void:
-	if RunManager.has_method("wipe_global_save"):
-		RunManager.wipe_global_save()
-		_update_token_display()
+	AudioManager.play_sfx("ui_click")
+	if _wipe_confirm_dialog == null:
+		_wipe_confirm_dialog = ConfirmationDialog.new()
+		_wipe_confirm_dialog.title = "Confirm Progress Reset"
+		_wipe_confirm_dialog.dialog_text = "Reset ALL progress, tokens, unlocks, custom fighters, and Hall of Fame?\nAudio & video settings will be kept."
+		_wipe_confirm_dialog.ok_button_text = "RESET EVERYTHING"
+		_wipe_confirm_dialog.confirmed.connect(func() -> void:
+			SaveBackupStore.wipe_all_progress()
+			_update_token_display()
+			if _backup_status_lbl:
+				_backup_status_lbl.text = "All progress wiped. Settings preserved."
+		)
+		add_child(_wipe_confirm_dialog)
+	_wipe_confirm_dialog.popup_centered()
 
 
 func _on_audio_changed(value: float, bus_name: String) -> void:

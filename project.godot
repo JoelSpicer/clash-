@@ -15,10 +15,11 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 [application]
 
 config/name="CLASH"
+config/version="1.0.0"
 run/main_scene="uid://7xkkr450y3g8"
 config/features=PackedStringArray("4.7", "Mobile")
 boot_splash/image="uid://uubvvpgfs52s"
-config/icon="res://icon.svg"
+config/icon="res://Art/logo-no-background.png"
 
 [audio]
 
