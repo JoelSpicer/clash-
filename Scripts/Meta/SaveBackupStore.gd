@@ -41,6 +41,7 @@ static func wipe_all_progress() -> void:
 		RunManager.clear_active_run_state()
 		RunManager.meta_data = GlobalSaveData.new()
 		RunManager._save_global_data()
+	CardCollectionStore.invalidate_cache()
 
 
 static func export_backup_code() -> String:
@@ -149,6 +150,7 @@ static func import_backup_code(raw_code: String) -> Dictionary:
 		RunManager.meta_data = md
 		RunManager._save_global_data()
 
+	CardCollectionStore.invalidate_cache()
 	return { "ok": true, "error": "" }
 
 

@@ -52,7 +52,7 @@ func _build_top_bar() -> void:
 	_mini_pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_mini_pill.add_theme_font_size_override("font_size", 12)
 	var pill_style: StyleBoxFlat = StyleBoxFlat.new()
-	pill_style.bg_color = Color(0.067, 0.067, 0.067, 0.94)
+	pill_style.bg_color = Color(0.038, 0.050, 0.095, 0.94)
 	pill_style.border_color = Color(0.45, 0.45, 0.45, 1.0)
 	pill_style.set_border_width_all(1)
 	pill_style.set_corner_radius_all(4)
@@ -65,8 +65,8 @@ func _build_top_bar() -> void:
 	_top_panel = PanelContainer.new()
 	_top_panel.custom_minimum_size = Vector2(320, 0)
 	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = Color(0.067, 0.067, 0.067, 0.94)
-	style.border_color = Color(0.267, 0.267, 0.267, 1.0)
+	style.bg_color = Color(0.038, 0.050, 0.095, 0.94)
+	style.border_color = Color(0.0, 0.76, 0.90, 0.72)
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(4)
 	style.content_margin_left = 10
@@ -185,7 +185,7 @@ func _build_modal() -> void:
 	_modal_panel = PanelContainer.new()
 	_modal_panel.custom_minimum_size = Vector2(640, 320)
 	var pstyle: StyleBoxFlat = StyleBoxFlat.new()
-	pstyle.bg_color = Color(0.067, 0.067, 0.067, 0.98)
+	pstyle.bg_color = Color(0.038, 0.050, 0.095, 0.94)
 	pstyle.border_color = Color(0.55, 0.55, 0.55, 1.0)
 	pstyle.set_border_width_all(2)
 	pstyle.set_corner_radius_all(4)

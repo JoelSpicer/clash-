@@ -214,7 +214,7 @@ func _create_reward_card(reward: Variant, slot_num: int = 0) -> void:
 	_reward_items.append(reward)
 
 	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = Color(0.067, 0.067, 0.067, 0.98)
+	style.bg_color = Color(0.038, 0.050, 0.095, 0.94)
 	style.set_corner_radius_all(4)
 	style.set_border_width_all(2)
 	style.border_color = Color(0.28, 0.28, 0.28, 1.0)

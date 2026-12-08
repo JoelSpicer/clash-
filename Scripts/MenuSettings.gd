@@ -70,8 +70,8 @@ func _make_dark_card(min_width: float = 300.0) -> PanelContainer:
 	panel.custom_minimum_size = Vector2(min_width, 0)
 	panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var st: StyleBoxFlat = StyleBoxFlat.new()
-	st.bg_color = Color(0.067, 0.067, 0.067, 0.96)
-	st.border_color = Color(0.267, 0.267, 0.267, 1.0)
+	st.bg_color = Color(0.038, 0.050, 0.095, 0.94)
+	st.border_color = Color(0.0, 0.76, 0.90, 0.72)
 	st.set_border_width_all(2)
 	st.set_corner_radius_all(4)
 	st.content_margin_left = 14
@@ -150,8 +150,8 @@ func _setup_combat_speed_and_dev_drawer() -> void:
 	juk_opt.custom_minimum_size = Vector2(120, 28)
 	juk_opt.fit_to_longest_item = false
 	juk_opt.clip_text = true
-	for tr: String in tracks:
-		juk_opt.add_item("Theme: %s" % tr)
+	for track_name: String in tracks:
+		juk_opt.add_item("Theme: %s" % track_name)
 	juk_opt.selected = maxi(0, tracks.find(SettingsManager.get_pinned_battle_music()))
 	juk_opt.item_selected.connect(func(idx: int) -> void:
 		SettingsManager.update_pinned_battle_music(tracks[clampi(idx, 0, tracks.size() - 1)])
@@ -182,11 +182,61 @@ func _setup_combat_speed_and_dev_drawer() -> void:
 	var video_nodes: Array[Control] = [
 		vb.get_node_or_null("Label5") as Control, brightness_slider,
 		vb.get_node_or_null("Label6") as Control, contrast_slider,
-		fullscreen_toggle,
 	]
 	for n: Control in video_nodes:
 		if n != null:
 			n.reparent(video_vb)
+	if fullscreen_toggle != null:
+		fullscreen_toggle.visible = false
+
+	var disp_hb: HBoxContainer = HBoxContainer.new()
+	disp_hb.name = "DesktopVideoRow"
+	disp_hb.add_theme_constant_override("separation", 4)
+	video_vb.add_child(disp_hb)
+
+	var win_opt: OptionButton = OptionButton.new()
+	win_opt.name = "WindowModeOption"
+	win_opt.custom_minimum_size = Vector2(0, 26)
+	win_opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	win_opt.add_theme_font_size_override("font_size", 11)
+	var win_modes: Array[String] = ["Windowed", "Borderless", "Fullscreen"]
+	for wm: String in win_modes:
+		win_opt.add_item(wm)
+	var cur_wm: String = str(SettingsManager.settings_data.video.get("window_mode", "Windowed"))
+	win_opt.selected = maxi(0, win_modes.find(cur_wm))
+	win_opt.visible = not OS.has_feature("web")
+	win_opt.item_selected.connect(func(idx: int) -> void:
+		SettingsManager.update_window_mode(win_modes[clampi(idx, 0, win_modes.size() - 1)])
+	)
+	disp_hb.add_child(win_opt)
+
+	var vsync_btn: CheckButton = CheckButton.new()
+	vsync_btn.name = "VSyncToggle"
+	vsync_btn.text = "VSync"
+	vsync_btn.custom_minimum_size = Vector2(0, 26)
+	vsync_btn.add_theme_font_size_override("font_size", 11)
+	vsync_btn.button_pressed = bool(SettingsManager.settings_data.video.get("vsync", true))
+	vsync_btn.visible = not OS.has_feature("web")
+	vsync_btn.toggled.connect(func(on: bool) -> void:
+		SettingsManager.update_vsync(on)
+	)
+	disp_hb.add_child(vsync_btn)
+
+	var fps_btn: Button = Button.new()
+	fps_btn.name = "FPSCapBtn"
+	fps_btn.custom_minimum_size = Vector2(68, 26)
+	fps_btn.add_theme_font_size_override("font_size", 11)
+	var fmt_fps: Callable = func(c: int) -> String:
+		return "FPS: Max" if c <= 0 else "FPS: %d" % c
+	fps_btn.text = fmt_fps.call(int(SettingsManager.settings_data.video.get("fps_cap", 0)))
+	fps_btn.pressed.connect(func() -> void:
+		var cur_c: int = int(SettingsManager.settings_data.video.get("fps_cap", 0))
+		var next_c: int = 60 if cur_c == 0 else (120 if cur_c == 60 else 0)
+		SettingsManager.update_fps_cap(next_c)
+		fps_btn.text = fmt_fps.call(next_c)
+		AudioManager.play_sfx("ui_click")
+	)
+	disp_hb.add_child(fps_btn)
 
 	_speed_btn = Button.new()
 	_speed_btn.name = "CombatSpeedBtn"
@@ -521,7 +571,7 @@ func _on_reset_tokens_pressed() -> void:
 		RunManager.meta_data.circuit_tokens = 0
 		RunManager._save_global_data()
 		_update_token_display()
-		print("DEBUG: Circuit Tokens reset to 0.")
+		DebugLog.log("DEBUG: Circuit Tokens reset to 0.")
 
 
 func _on_add_tokens_pressed() -> void:
@@ -529,7 +579,7 @@ func _on_add_tokens_pressed() -> void:
 		RunManager.meta_data.circuit_tokens += 1
 		RunManager._save_global_data()
 		_update_token_display()
-		print("DEBUG: Added 1 Circuit Token.")
+		DebugLog.log("DEBUG: Added 1 Circuit Token.")
 
 
 func _on_minus_tokens_pressed() -> void:
@@ -537,7 +587,7 @@ func _on_minus_tokens_pressed() -> void:
 		RunManager.meta_data.circuit_tokens = maxi(0, RunManager.meta_data.circuit_tokens - 1)
 		RunManager._save_global_data()
 		_update_token_display()
-		print("DEBUG: Removed 1 Circuit Token.")
+		DebugLog.log("DEBUG: Removed 1 Circuit Token.")
 
 
 func _on_wipe_save_pressed() -> void:
@@ -582,7 +632,7 @@ func _on_reset_tutorials_pressed() -> void:
 		RunManager.meta_data.seen_menu_tutorials.clear()
 		if RunManager.has_method("_save_global_data"):
 			RunManager._save_global_data()
-		print("DEBUG: All menu tutorials have been reset!")
+		DebugLog.log("DEBUG: All menu tutorials have been reset!")
 
 
 func _on_reset_trials_pressed() -> void:
@@ -590,4 +640,4 @@ func _on_reset_trials_pressed() -> void:
 		RunManager.meta_data.completed_trials.clear()
 		if RunManager.has_method("_save_global_data"):
 			RunManager._save_global_data()
-		print("DEBUG: All Dojo Trials progress has been reset!")
+		DebugLog.log("DEBUG: All Dojo Trials progress has been reset!")

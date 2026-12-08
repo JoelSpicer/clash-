@@ -16,8 +16,9 @@ var current_ghost: Control = null
 var _hotkey_label: Label = null
 
 # --- STYLING CONSTANTS ---
-const COL_OFFENCE: Color = Color("#ff6666")
-const COL_DEFENCE: Color = Color("#66a3ff")
+const COL_OFFENCE: Color = Color(0.95, 0.18, 0.45, 1.0)
+const COL_DEFENCE: Color = Color(0.0, 0.74, 0.95, 1.0)
+const FOIL_SHADER: Shader = preload("res://Data/Shaders/foil_sheen.gdshader")
 
 
 func _ready() -> void:
@@ -71,8 +72,15 @@ func setup(action: ActionData) -> void:
 		style.border_color = Color(1.0, 0.85, 0.25)
 		style.set_border_width_all(3)
 		title_label.modulate = Color(1.0, 0.94, 0.65)
+		if card_background != null and DisplayServer.get_name() != "headless":
+			var fmat: ShaderMaterial = ShaderMaterial.new()
+			fmat.shader = FOIL_SHADER
+			fmat.set_shader_parameter("sheen_speed", 0.0 if (SettingsManager != null and SettingsManager.is_reduce_motion()) else 0.9)
+			card_background.material = fmat
 	else:
 		title_label.modulate = Color.WHITE
+		if card_background != null:
+			card_background.material = null
 
 	card_border.add_theme_stylebox_override("panel", style)
 

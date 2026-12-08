@@ -92,8 +92,8 @@ func _apply_modern_panel_chrome() -> void:
 		tab_container.offset_bottom = -20.0 if is_overlay else -16.0
 
 		var panel_st: StyleBoxFlat = StyleBoxFlat.new()
-		panel_st.bg_color = Color(0.067, 0.067, 0.067, 0.96)
-		panel_st.border_color = Color(0.267, 0.267, 0.267, 1.0)
+		panel_st.bg_color = Color(0.038, 0.050, 0.095, 0.94)
+		panel_st.border_color = Color(0.0, 0.76, 0.90, 0.72)
 		panel_st.set_border_width_all(2)
 		panel_st.set_corner_radius_all(4)
 		panel_st.content_margin_left = 8

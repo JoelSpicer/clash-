@@ -57,14 +57,14 @@ func _load_roster() -> void:
 func _make_card() -> PanelContainer:
 	var p: PanelContainer = PanelContainer.new()
 	var s: StyleBoxFlat = StyleBoxFlat.new()
-	s.bg_color = Color(0.067, 0.067, 0.067, 0.96)
-	s.border_color = Color(0.267, 0.267, 0.267, 1.0)
+	s.bg_color = Color(0.038, 0.050, 0.095, 0.94)
+	s.border_color = Color(0.0, 0.76, 0.90, 0.72)
 	s.set_border_width_all(2)
 	s.set_corner_radius_all(4)
 	s.content_margin_left = 14
 	s.content_margin_right = 14
-	s.content_margin_top = 10
-	s.content_margin_bottom = 10
+	s.content_margin_top = 6
+	s.content_margin_bottom = 6
 	p.add_theme_stylebox_override("panel", s)
 	return p
 
@@ -74,14 +74,14 @@ func _build_shell() -> void:
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 18)
 	margin.add_theme_constant_override("margin_right", 18)
-	margin.add_theme_constant_override("margin_top", 56)
-	margin.add_theme_constant_override("margin_bottom", 14)
+	margin.add_theme_constant_override("margin_top", 10)
+	margin.add_theme_constant_override("margin_bottom", 8)
 	add_child(margin)
 
 	_root_vb = VBoxContainer.new()
 	_root_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_root_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_root_vb.add_theme_constant_override("separation", 10)
+	_root_vb.add_theme_constant_override("separation", 6)
 	margin.add_child(_root_vb)
 
 	_status_lbl = Label.new()
@@ -194,7 +194,7 @@ func _build_setup_view() -> void:
 
 	var rvb: VBoxContainer = VBoxContainer.new()
 	rvb.alignment = BoxContainer.ALIGNMENT_CENTER
-	rvb.add_theme_constant_override("separation", 10)
+	rvb.add_theme_constant_override("separation", 5)
 	right_card.add_child(rvb)
 
 	var rhdr: Label = Label.new()
@@ -238,13 +238,13 @@ func _build_setup_view() -> void:
 
 	var rand_btn: Button = Button.new()
 	rand_btn.text = "SHUFFLE SEEDS"
-	rand_btn.custom_minimum_size = Vector2(0, 36)
+	rand_btn.custom_minimum_size = Vector2(0, 30)
 	rand_btn.pressed.connect(_on_shuffle_seeds)
 	rvb.add_child(rand_btn)
 
 	var all_cpu_btn: Button = Button.new()
 	all_cpu_btn.text = "ALL CPU (SPECTATE CUP)"
-	all_cpu_btn.custom_minimum_size = Vector2(0, 36)
+	all_cpu_btn.custom_minimum_size = Vector2(0, 30)
 	all_cpu_btn.pressed.connect(func() -> void:
 		for b: Button in _seed_human_btns:
 			b.button_pressed = false

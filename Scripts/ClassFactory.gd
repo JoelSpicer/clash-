@@ -92,7 +92,7 @@ func pick_random_ai_profile() -> AIBehavior:
 	return AI_PRESETS.pick_random()
 
 
-static func create_ai_profile_by_name(style_name: String) -> AIBehavior:
+func create_ai_profile_by_name(style_name: String) -> AIBehavior:
 	match style_name:
 		"Balanced": return preload("res://Data/AI/AIBalanced.tres")
 		"Aggressive": return preload("res://Data/AI/AIAggressive.tres")

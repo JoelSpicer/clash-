@@ -33,7 +33,7 @@ func _build_ui() -> void:
 	main_vbox.add_theme_constant_override("separation", 10)
 	margin.add_child(main_vbox)
 
-	var header_panel: PanelContainer = _make_panel(Color(0.067, 0.067, 0.067, 0.96), Color(0.267, 0.267, 0.267, 1.0))
+	var header_panel: PanelContainer = _make_panel(Color(0.038, 0.050, 0.095, 0.94), Color(0.0, 0.76, 0.90, 0.72))
 	main_vbox.add_child(header_panel)
 
 	_header_label = RichTextLabel.new()
@@ -94,7 +94,7 @@ func _build_ui() -> void:
 	ach_root.add_theme_constant_override("separation", 10)
 	_tabs.add_child(ach_root)
 
-	var title_bar: PanelContainer = _make_panel(Color(0.067, 0.067, 0.067, 0.96), Color(0.267, 0.267, 0.267, 1.0))
+	var title_bar: PanelContainer = _make_panel(Color(0.038, 0.050, 0.095, 0.94), Color(0.0, 0.76, 0.90, 0.72))
 	ach_root.add_child(title_bar)
 
 	var title_hbox: HBoxContainer = HBoxContainer.new()

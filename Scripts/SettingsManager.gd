@@ -13,6 +13,9 @@ var settings_data: Dictionary = {
 	},
 	"video": {
 		"fullscreen": false,
+		"window_mode": "Windowed",
+		"vsync": true,
+		"fps_cap": 0,
 		"brightness": 0.0,
 		"contrast": 1.0
 	},
@@ -45,7 +48,11 @@ func load_settings() -> void:
 	settings_data.audio.pinned_battle_music = str(config.get_value("audio", "pinned_battle_music", "Auto"))
 	
 	# Load Video
-	settings_data.video.fullscreen = config.get_value("video", "fullscreen", false)
+	var old_fs: bool = bool(config.get_value("video", "fullscreen", false))
+	settings_data.video.fullscreen = old_fs
+	settings_data.video.window_mode = str(config.get_value("video", "window_mode", "Fullscreen" if old_fs else "Windowed"))
+	settings_data.video.vsync = bool(config.get_value("video", "vsync", true))
+	settings_data.video.fps_cap = int(config.get_value("video", "fps_cap", 0))
 	settings_data.video.brightness = config.get_value("video", "brightness", 0.0)
 	settings_data.video.contrast = config.get_value("video", "contrast", 1.0)
 	settings_data.gameplay.combat_speed = clampf(float(config.get_value("gameplay", "combat_speed", 1.0)), 1.0, 2.0)
@@ -63,6 +70,9 @@ func save_settings() -> void:
 	config.set_value("audio", "pinned_battle_music", settings_data.audio.pinned_battle_music)
 	
 	config.set_value("video", "fullscreen", settings_data.video.fullscreen)
+	config.set_value("video", "window_mode", settings_data.video.window_mode)
+	config.set_value("video", "vsync", settings_data.video.vsync)
+	config.set_value("video", "fps_cap", settings_data.video.fps_cap)
 	config.set_value("video", "brightness", settings_data.video.brightness)
 	config.set_value("video", "contrast", settings_data.video.contrast)
 	config.set_value("gameplay", "combat_speed", settings_data.gameplay.combat_speed)
@@ -82,8 +92,18 @@ func apply_all_settings() -> void:
 
 func _apply_visuals() -> void:
 	if DisplayServer.get_name() != "headless" and not OS.get_cmdline_args().has("--server"):
-		if settings_data.video.fullscreen:
-			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+		if not OS.has_feature("web"):
+			var wmode: String = str(settings_data.video.get("window_mode", "Windowed"))
+			match wmode:
+				"Fullscreen":
+					DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+				"Borderless":
+					DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN)
+				_:
+					DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+			var vs_on: bool = bool(settings_data.video.get("vsync", true))
+			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vs_on else DisplayServer.VSYNC_DISABLED)
+		Engine.max_fps = clampi(int(settings_data.video.get("fps_cap", 0)), 0, 240)
 	if GlobalCinematics:
 		GlobalCinematics.set_brightness(float(settings_data.video.brightness))
 		GlobalCinematics.set_contrast(float(settings_data.video.contrast))
@@ -107,9 +127,34 @@ func update_visual(key: String, value: float) -> void:
 	save_settings()
 
 func update_fullscreen(enabled: bool) -> void:
-	settings_data.video.fullscreen = enabled
+	update_window_mode("Fullscreen" if enabled else "Windowed")
+
+
+func update_window_mode(mode_name: String) -> void:
+	settings_data.video.window_mode = mode_name
+	settings_data.video.fullscreen = (mode_name == "Fullscreen" or mode_name == "Borderless")
+	if DisplayServer.get_name() != "headless" and not OS.has_feature("web"):
+		match mode_name:
+			"Fullscreen":
+				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+			"Borderless":
+				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN)
+			_:
+				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	save_settings()
+
+
+func update_vsync(enabled: bool) -> void:
+	settings_data.video.vsync = enabled
+	if DisplayServer.get_name() != "headless" and not OS.has_feature("web"):
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if enabled else DisplayServer.VSYNC_DISABLED)
+	save_settings()
+
+
+func update_fps_cap(cap: int) -> void:
+	settings_data.video.fps_cap = clampi(cap, 0, 240)
 	if DisplayServer.get_name() != "headless":
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if enabled else DisplayServer.WINDOW_MODE_WINDOWED)
+		Engine.max_fps = int(settings_data.video.fps_cap)
 	save_settings()
 
 func get_saved_volume(bus_name: String) -> float:

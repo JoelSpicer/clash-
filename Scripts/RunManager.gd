@@ -567,6 +567,7 @@ func advance_map() -> void:
 func handle_league_victory() -> void:
 	leagues_completed += 1
 	pending_league_victory = true
+	CardCollectionStore.grant_free_packs(1)
 	print("League %d Complete! Entering Victory Lap..." % leagues_completed)
 	if player_run_data != null:
 		var sp_name: String = active_sponsor.sponsor_name if active_sponsor != null else ""

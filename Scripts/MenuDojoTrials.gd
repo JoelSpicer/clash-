@@ -52,7 +52,7 @@ func _build_ui() -> void:
 	main_vbox.add_child(hbox)
 
 	# --- LEFT PANEL: SCROLLABLE TRIAL LIST ---
-	var left_panel: PanelContainer = _make_card_panel(Color(0.067, 0.067, 0.067, 0.96), Color(0.267, 0.267, 0.267, 1.0))
+	var left_panel: PanelContainer = _make_card_panel(Color(0.038, 0.050, 0.095, 0.94), Color(0.0, 0.76, 0.90, 0.72))
 	left_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	left_panel.size_flags_stretch_ratio = 1.05
@@ -72,7 +72,7 @@ func _build_ui() -> void:
 	scroll.add_child(_list_vbox)
 
 	# --- RIGHT PANEL: TRIAL DOSSIER ---
-	var right_panel: PanelContainer = _make_card_panel(Color(0.067, 0.067, 0.067, 0.96), Color(0.267, 0.267, 0.267, 1.0))
+	var right_panel: PanelContainer = _make_card_panel(Color(0.038, 0.050, 0.095, 0.94), Color(0.0, 0.76, 0.90, 0.72))
 	right_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right_panel.size_flags_stretch_ratio = 1.15

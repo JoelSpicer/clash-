@@ -15,11 +15,32 @@ const DUST_REFUND_NORMAL: int = 25
 const DUST_CRAFT_NORMAL: int = 100
 const DUST_REFUND_SUPER: int = 100
 const DUST_CRAFT_SUPER: int = 300
+const DAILY_DEAL_NORMAL_DUST: int = 75
+const DAILY_DEAL_SUPER_DUST: int = 225
 const SUPER_DROP_CHANCE: float = 0.06
 const FOIL_DROP_CHANCE: float = 0.03
 const STARTING_FREE_PACKS: int = 2
+const SUPER_PITY_LIMIT: int = 15
+
+const MILESTONES: Array[Dictionary] = [
+	{ "id": "owned_25", "kind": "owned_pct", "req": 25, "packs": 1, "title": "Card Collector" },
+	{ "id": "owned_50", "kind": "owned_pct", "req": 50, "packs": 2, "title": "Deck Architect" },
+	{ "id": "owned_75", "kind": "owned_pct", "req": 75, "packs": 2, "title": "Grand Archivist" },
+	{ "id": "owned_100", "kind": "owned_pct", "req": 100, "packs": 3, "title": "Master of CLASH" },
+	{ "id": "foil_5", "kind": "foil_count", "req": 5, "packs": 1, "title": "Foil Hunter" },
+	{ "id": "foil_15", "kind": "foil_count", "req": 15, "packs": 2, "title": "Prismatic Champion" },
+]
 
 static var dev_unlock_all: bool = false
+static var _all_actions_cache: Array[ActionData] = []
+static var _starter_names_cache: Array[String] = []
+static var _store_cache: Dictionary = {}
+static var _store_cache_valid: bool = false
+
+
+static func invalidate_cache() -> void:
+	_store_cache_valid = false
+	_store_cache.clear()
 
 
 static func _is_dev_allowed() -> bool:
@@ -35,6 +56,8 @@ static func is_dev_unlock_all_active() -> bool:
 
 
 static func get_all_actions() -> Array[ActionData]:
+	if not _all_actions_cache.is_empty():
+		return _all_actions_cache
 	var out: Array[ActionData] = []
 	for res: Resource in ResourceCatalog.load_dir(ACTIONS_DIR):
 		if res is ActionData:
@@ -44,15 +67,19 @@ static func get_all_actions() -> Array[ActionData]:
 	out.sort_custom(func(a: ActionData, b: ActionData) -> bool:
 		return a.display_name < b.display_name
 	)
-	return out
+	_all_actions_cache = out
+	return _all_actions_cache
 
 
 static func get_starter_card_names() -> Array[String]:
+	if not _starter_names_cache.is_empty():
+		return _starter_names_cache
 	var starters: Dictionary = {}
 	for a: ActionData in get_all_actions():
 		if a.is_basic:
 			starters[a.display_name] = true
-	if ClassFactory != null and ClassFactory.class_registry != null:
+	var has_classes: bool = ClassFactory != null and ClassFactory.class_registry != null and not ClassFactory.class_registry.is_empty()
+	if has_classes:
 		for key_v: Variant in ClassFactory.class_registry.keys():
 			var cdef: ClassDefinition = ClassFactory.class_registry[key_v] as ClassDefinition
 			if cdef != null:
@@ -63,10 +90,14 @@ static func get_starter_card_names() -> Array[String]:
 	for k: Variant in starters.keys():
 		list.append(str(k))
 	list.sort()
+	if has_classes and not list.is_empty():
+		_starter_names_cache = list
 	return list
 
 
 static func load_store(path: String = STORE_PATH) -> Dictionary:
+	if path == STORE_PATH and _store_cache_valid:
+		return _store_cache
 	var starters: Array[String] = get_starter_card_names()
 	var data: Dictionary = {
 		"schema_version": SCHEMA_VERSION,
@@ -74,6 +105,9 @@ static func load_store(path: String = STORE_PATH) -> Dictionary:
 		"foil_cards": [],
 		"dust": 0,
 		"free_packs": STARTING_FREE_PACKS,
+		"packs_since_super": 0,
+		"claimed_milestones": [],
+		"daily_deal_claimed_date": "",
 	}
 	if not FileAccess.file_exists(path):
 		return data
@@ -108,6 +142,18 @@ static func load_store(path: String = STORE_PATH) -> Dictionary:
 	data["foil_cards"] = foil_arr
 	data["dust"] = maxi(0, int(d.get("dust", 0)))
 	data["free_packs"] = maxi(0, int(d.get("free_packs", 0)))
+	data["packs_since_super"] = maxi(0, int(d.get("packs_since_super", 0)))
+	var cm_arr: Array[String] = []
+	if d.get("claimed_milestones", []) is Array:
+		for m_v: Variant in (d["claimed_milestones"] as Array):
+			var ms: String = str(m_v)
+			if ms != "" and not (ms in cm_arr):
+				cm_arr.append(ms)
+	data["claimed_milestones"] = cm_arr
+	data["daily_deal_claimed_date"] = str(d.get("daily_deal_claimed_date", ""))
+	if path == STORE_PATH:
+		_store_cache = data
+		_store_cache_valid = true
 	return data
 
 
@@ -118,7 +164,13 @@ static func save_store(data: Dictionary, path: String = STORE_PATH) -> void:
 		"foil_cards": data.get("foil_cards", []),
 		"dust": maxi(0, int(data.get("dust", 0))),
 		"free_packs": maxi(0, int(data.get("free_packs", 0))),
+		"packs_since_super": maxi(0, int(data.get("packs_since_super", 0))),
+		"claimed_milestones": data.get("claimed_milestones", []),
+		"daily_deal_claimed_date": str(data.get("daily_deal_claimed_date", "")),
 	}
+	if path == STORE_PATH:
+		_store_cache = out
+		_store_cache_valid = true
 	var tmp_path: String = path + ".tmp"
 	var f: FileAccess = FileAccess.open(tmp_path, FileAccess.WRITE)
 	if f == null:
@@ -126,6 +178,15 @@ static func save_store(data: Dictionary, path: String = STORE_PATH) -> void:
 	f.store_string(JSON.stringify(out, "\t"))
 	f.close()
 	DirAccess.rename_absolute(tmp_path, path)
+
+
+static func grant_free_packs(count: int, path: String = STORE_PATH) -> int:
+	if count <= 0:
+		return 0
+	var store: Dictionary = load_store(path)
+	store["free_packs"] = int(store.get("free_packs", 0)) + count
+	save_store(store, path)
+	return int(store["free_packs"])
 
 
 static func is_card_owned(action_name: String, path: String = STORE_PATH) -> bool:
@@ -206,14 +267,19 @@ static func open_pack(pack_type: String, use_free_if_available: bool = true, pat
 	var owned_arr: Array = (store.get("owned_cards", []) as Array).duplicate()
 	var foil_arr: Array = (store.get("foil_cards", []) as Array).duplicate()
 	var dust: int = int(store.get("dust", 0))
+	var pity: int = int(store.get("packs_since_super", 0)) + 1
+	var rolled_super_in_pack: bool = false
 	var total_dust_gained: int = 0
 	var total_bonus_tokens: int = 0
 	var pulled: Array[Dictionary] = []
 
-	for _slot: int in range(CARDS_PER_PACK):
-		var use_super: bool = (not super_pool.is_empty()) and (randf() < SUPER_DROP_CHANCE or normal_pool.is_empty())
+	for slot: int in range(CARDS_PER_PACK):
+		var pity_trigger: bool = (slot == CARDS_PER_PACK - 1) and (pity >= SUPER_PITY_LIMIT) and (not rolled_super_in_pack) and (not super_pool.is_empty())
+		var use_super: bool = pity_trigger or ((not super_pool.is_empty()) and (randf() < SUPER_DROP_CHANCE or normal_pool.is_empty()))
 		var pool: Array[ActionData] = super_pool if use_super else normal_pool
 		var picked: ActionData = pool[randi() % pool.size()]
+		if picked.is_super:
+			rolled_super_in_pack = true
 		var cname: String = picked.display_name
 		var was_owned: bool = cname in owned_arr
 		var was_foil: bool = cname in foil_arr
@@ -255,6 +321,7 @@ static func open_pack(pack_type: String, use_free_if_available: bool = true, pat
 	store["owned_cards"] = owned_arr
 	store["foil_cards"] = foil_arr
 	store["dust"] = dust
+	store["packs_since_super"] = 0 if rolled_super_in_pack else pity
 	save_store(store, path)
 
 	return {
@@ -266,6 +333,7 @@ static func open_pack(pack_type: String, use_free_if_available: bool = true, pat
 		"used_free_pack": used_free,
 		"dust": dust,
 		"free_packs": int(store["free_packs"]),
+		"packs_since_super": int(store["packs_since_super"]),
 	}
 
 
@@ -288,3 +356,87 @@ static func craft_card(action_name: String, path: String = STORE_PATH) -> Dictio
 	store["owned_cards"] = owned_arr
 	save_store(store, path)
 	return { "ok": true, "error": "", "dust": dust }
+
+
+static func get_daily_deal(path: String = STORE_PATH) -> Dictionary:
+	var store: Dictionary = load_store(path)
+	var today: String = Time.get_date_string_from_system()
+	var claimed: bool = str(store.get("daily_deal_claimed_date", "")) == today
+	var owned_arr: Array = store.get("owned_cards", []) as Array
+	var all_actions: Array[ActionData] = get_all_actions()
+	var pool: Array[ActionData] = []
+	for a: ActionData in all_actions:
+		if not (a.display_name in owned_arr):
+			pool.append(a)
+	if pool.is_empty():
+		pool = all_actions
+	if pool.is_empty():
+		return { "name": "", "cost": DAILY_DEAL_NORMAL_DUST, "claimed": true, "already_owned": true }
+	var seed_val: int = 0
+	for i: int in range(today.length()):
+		seed_val = (seed_val * 31 + today.unicode_at(i)) & 0x7FFFFFFF
+	var chosen: ActionData = pool[seed_val % pool.size()]
+	var deal_cost: int = DAILY_DEAL_SUPER_DUST if chosen.is_super else DAILY_DEAL_NORMAL_DUST
+	return {
+		"name": chosen.display_name,
+		"is_super": chosen.is_super,
+		"cost": deal_cost,
+		"claimed": claimed,
+		"already_owned": chosen.display_name in owned_arr,
+	}
+
+
+static func buy_daily_deal(path: String = STORE_PATH) -> Dictionary:
+	var deal: Dictionary = get_daily_deal(path)
+	if bool(deal.get("claimed", false)):
+		return { "ok": false, "error": "Daily Deal already claimed today." }
+	var cname: String = str(deal.get("name", ""))
+	if cname == "":
+		return { "ok": false, "error": "No Daily Deal available." }
+	var store: Dictionary = load_store(path)
+	var cost: int = int(deal.get("cost", DAILY_DEAL_NORMAL_DUST))
+	var dust: int = int(store.get("dust", 0))
+	if dust < cost:
+		return { "ok": false, "error": "Need %d Dust (have %d)." % [cost, dust] }
+	var owned_arr: Array = (store.get("owned_cards", []) as Array).duplicate()
+	if not (cname in owned_arr):
+		owned_arr.append(cname)
+		owned_arr.sort()
+	store["dust"] = dust - cost
+	store["owned_cards"] = owned_arr
+	store["daily_deal_claimed_date"] = Time.get_date_string_from_system()
+	save_store(store, path)
+	return { "ok": true, "error": "", "name": cname, "dust": int(store["dust"]) }
+
+
+static func evaluate_milestones(path: String = STORE_PATH) -> Array[Dictionary]:
+	var store: Dictionary = load_store(path)
+	var claimed: Array = (store.get("claimed_milestones", []) as Array).duplicate()
+	var owned_count: int = (store.get("owned_cards", []) as Array).size()
+	var foil_count: int = (store.get("foil_cards", []) as Array).size()
+	var total_cards: int = maxi(1, get_all_actions().size())
+	var owned_pct: int = int(floor(float(owned_count) * 100.0 / float(total_cards)))
+	var newly_claimed: Array[Dictionary] = []
+
+	for m: Dictionary in MILESTONES:
+		var mid: String = str(m["id"])
+		if mid in claimed:
+			continue
+		var kind: String = str(m["kind"])
+		var req: int = int(m["req"])
+		var met: bool = (owned_pct >= req) if kind == "owned_pct" else (foil_count >= req)
+		if met:
+			claimed.append(mid)
+			var bonus_packs: int = int(m.get("packs", 0))
+			store["free_packs"] = int(store.get("free_packs", 0)) + bonus_packs
+			var title_str: String = str(m.get("title", ""))
+			if title_str != "" and RunManager != null and RunManager.meta_data != null:
+				if not (title_str in RunManager.meta_data.unlocked_achievements):
+					RunManager.meta_data.unlocked_achievements.append(title_str)
+					RunManager._save_global_data()
+			newly_claimed.append(m.duplicate())
+
+	if not newly_claimed.is_empty():
+		store["claimed_milestones"] = claimed
+		save_store(store, path)
+	return newly_claimed

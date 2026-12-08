@@ -56,8 +56,8 @@ func _ready() -> void:
 func _make_dark_panel() -> PanelContainer:
 	var p: PanelContainer = PanelContainer.new()
 	var s: StyleBoxFlat = StyleBoxFlat.new()
-	s.bg_color = Color(0.067, 0.067, 0.067, 0.96)
-	s.border_color = Color(0.267, 0.267, 0.267, 1.0)
+	s.bg_color = Color(0.038, 0.050, 0.095, 0.94)
+	s.border_color = Color(0.0, 0.76, 0.90, 0.72)
 	s.set_border_width_all(2)
 	s.set_corner_radius_all(4)
 	s.content_margin_left = 16

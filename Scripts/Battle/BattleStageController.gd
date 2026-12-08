@@ -431,6 +431,10 @@ func _spawn_geometric_burst(
 func _on_game_over(winner_id: int) -> void:
 	if p1_actor == null or p2_actor == null:
 		return
+	if DisplayServer.get_name() != "headless" and not (SettingsManager != null and SettingsManager.is_reduce_motion()):
+		var tw: Tween = create_tween()
+		tw.tween_property(self, "scale", Vector2(1.045, 1.045), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(self, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	if winner_id == 1:
 		p1_actor.play_victory()
 		p2_actor.play_ko(1.0)

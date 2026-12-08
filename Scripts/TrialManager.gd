@@ -382,6 +382,13 @@ func _record_trial_clear(t: TrialData) -> int:
 		return 0
 	RunManager.meta_data.completed_trials.append(t.id)
 	RunManager.meta_data.circuit_tokens += t.token_reward
+	var tier_complete: bool = true
+	for other: TrialData in get_all_trials():
+		if other.category == t.category and not (other.id in RunManager.meta_data.completed_trials):
+			tier_complete = false
+			break
+	if tier_complete:
+		CardCollectionStore.grant_free_packs(1)
 	RunManager._save_global_data()
 	RunManager.check_achievements()
 	return t.token_reward

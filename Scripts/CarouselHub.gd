@@ -463,11 +463,11 @@ func _apply_strip_btn_style(btn: Button, is_active: bool, bottom_border_only: bo
 		st.border_color = border
 		return st
 
-	var normal_bg: Color = Color(0.26, 0.26, 0.26, 1.0) if is_active else Color(0.10, 0.10, 0.10, 0.90)
-	var normal_bd: Color = Color.WHITE if is_active else Color(0.28, 0.28, 0.28, 0.85)
-	var hover_bg: Color = Color(0.32, 0.32, 0.32, 1.0) if is_active else Color(0.18, 0.18, 0.18, 0.95)
-	var hover_bd: Color = Color.WHITE if is_active else Color(0.65, 0.65, 0.65, 0.95)
-	var press_bg: Color = Color(0.38, 0.38, 0.38, 1.0)
+	var normal_bg: Color = Color(0.085, 0.145, 0.250, 0.96) if is_active else Color(0.035, 0.050, 0.095, 0.92)
+	var normal_bd: Color = Color(0.0, 0.86, 0.98, 1.0) if is_active else Color(0.12, 0.45, 0.60, 0.75)
+	var hover_bg: Color = Color(0.115, 0.190, 0.320, 0.98) if is_active else Color(0.070, 0.110, 0.195, 0.96)
+	var hover_bd: Color = Color(0.0, 0.94, 1.0, 1.0) if is_active else Color(0.0, 0.76, 0.90, 0.92)
+	var press_bg: Color = Color(0.045, 0.080, 0.160, 1.0)
 
 	btn.add_theme_stylebox_override("normal", make_st.call(normal_bg, normal_bd))
 	btn.add_theme_stylebox_override("hover", make_st.call(hover_bg, hover_bd))
@@ -494,16 +494,17 @@ func _refresh_mode_strip() -> void:
 	var d_cfg: Dictionary = DailyChallengeStore.get_daily_config()
 	var d_open: bool = not (str(d_cfg.get("date", "")) in (DailyChallengeStore.load_store().get("completed_dates", []) as Array))
 	var cup_active: bool = bool(CupBracketStore.load_bracket().get("active", false))
+	var free_packs: int = int(CardCollectionStore.load_store().get("free_packs", 0))
 
 	var cat_indices: Array = HUB_CATEGORIES[active_cat]["indices"] as Array
 	for idx_var: Variant in cat_indices:
 		var idx: int = int(idx_var)
 		var b: Button = Button.new()
 		var lbl_txt: String = SLIDE_SHORT_NAMES[idx] if idx < SLIDE_SHORT_NAMES.size() else str(slides[idx].get("title", ""))
-		if idx == 3 and g_active:
+		if idx == 3 and (g_active or d_open):
 			lbl_txt += " •"
-		elif idx == 4 and d_open:
-			lbl_txt += " •"
+		elif idx == 5 and free_packs > 0:
+			lbl_txt += " (%d!)" % free_packs
 		elif idx == 10 and cup_active:
 			lbl_txt += " •"
 		b.text = lbl_txt
@@ -571,9 +572,9 @@ func _setup_tutorial_ui() -> void:
 	# -------------------------------
 	
 	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = Color(0.067, 0.067, 0.067, 0.98)
+	style.bg_color = Color(0.038, 0.050, 0.095, 0.94)
 	style.set_border_width_all(2)
-	style.border_color = Color(0.267, 0.267, 0.267, 1.0)
+	style.border_color = Color(0.0, 0.76, 0.90, 0.72)
 	style.set_corner_radius_all(4)
 	tut_panel.add_theme_stylebox_override("panel", style)
 	
@@ -731,7 +732,7 @@ func _check_and_show_onboarding() -> bool:
 	var panel: PanelContainer = PanelContainer.new()
 	panel.custom_minimum_size = Vector2(540, 270)
 	var st: StyleBoxFlat = StyleBoxFlat.new()
-	st.bg_color = Color(0.067, 0.067, 0.08, 0.98)
+	st.bg_color = Color(0.038, 0.050, 0.095, 0.94)
 	st.border_color = Color(0.45, 0.82, 1.0, 0.95)
 	st.set_border_width_all(2)
 	st.set_corner_radius_all(6)

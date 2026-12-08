@@ -298,7 +298,7 @@ func _create_outcome_banner() -> void:
 	_outcome_banner.offset_bottom = 138.0
 
 	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = Color(0.067, 0.067, 0.067, 0.94)
+	style.bg_color = Color(0.038, 0.050, 0.095, 0.94)
 	style.border_color = Color(0.85, 0.85, 0.85, 1.0)
 	style.border_width_left = 4
 	style.border_width_right = 2

@@ -122,7 +122,7 @@ static func _show_next_toast(host: Node) -> void:
 	panel.offset_bottom = 104.0
 
 	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = Color(0.067, 0.067, 0.067, 0.96)
+	style.bg_color = Color(0.038, 0.050, 0.095, 0.94)
 	style.border_color = Color(0.85, 0.85, 0.85, 1.0)
 	style.border_width_left = 4
 	style.border_width_top = 2

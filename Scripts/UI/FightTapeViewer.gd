@@ -47,7 +47,7 @@ func _build_ui() -> void:
 	var panel: PanelContainer = PanelContainer.new()
 	panel.custom_minimum_size = Vector2(860, 520)
 	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = Color(0.067, 0.067, 0.067, 0.98)
+	style.bg_color = Color(0.038, 0.050, 0.095, 0.94)
 	style.border_color = Color(0.75, 0.75, 0.75, 1.0)
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(4)

@@ -718,10 +718,11 @@ func _test_match_telemetry_and_achievements() -> void:
 		tl.size() == 1 and int(ms.get("key_clash_index", -1)) == 0 and "KEY CLASH #1" in tl_bb,
 		"tl=%d key=%d" % [tl.size(), int(ms.get("key_clash_index", -1))])
 
+	var expected_ach_tokens: int = 20 if ("custom_crafter" in RunManager.meta_data.unlocked_achievements) else 15
 	_check("AchievementManager unlocks First Blood & Untouchable and grants 15T once (no double grant)",
 		"first_blood" in RunManager.meta_data.unlocked_achievements
 		and "untouchable" in RunManager.meta_data.unlocked_achievements
-		and RunManager.meta_data.circuit_tokens == 15,
+		and RunManager.meta_data.circuit_tokens == expected_ach_tokens,
 		"unlocked=%s tokens=%d" % [str(RunManager.meta_data.unlocked_achievements), RunManager.meta_data.circuit_tokens])
 
 	var second_pass: Array[Dictionary] = AchievementManagerScript.evaluate(RunManager, RunManager.meta_data, 0, false)
@@ -1289,6 +1290,55 @@ func _test_new_feature_suite() -> void:
 	# 23. SaveBackupStore includes card_collection.json
 	_check("SaveBackupStore tracks card_collection.json",
 		"user://card_collection.json" in SaveBackupStore.JSON_STORE_PATHS)
+
+	# 24. CardCollectionStore Super Pity Timer, Daily Deal & Milestones
+	var tmp_pity_path: String = "user://__regression_pity.json"
+	if FileAccess.file_exists(tmp_pity_path):
+		DirAccess.remove_absolute(tmp_pity_path)
+	var p_store: Dictionary = CardCollectionStore.load_store(tmp_pity_path)
+	p_store["packs_since_super"] = CardCollectionStore.SUPER_PITY_LIMIT - 1
+	p_store["free_packs"] = 1
+	CardCollectionStore.save_store(p_store, tmp_pity_path)
+	var pity_res: Dictionary = CardCollectionStore.open_pack("standard", true, tmp_pity_path)
+	var got_super: bool = false
+	for ce_v: Variant in (pity_res.get("cards", []) as Array):
+		if ce_v is Dictionary and bool((ce_v as Dictionary).get("is_super", false)):
+			got_super = true
+	var deal: Dictionary = CardCollectionStore.get_daily_deal(tmp_pity_path)
+	var p_store2: Dictionary = CardCollectionStore.load_store(tmp_pity_path)
+	p_store2["dust"] = 300
+	p_store2["foil_cards"] = ["Basic Light", "Basic Heavy", "Basic Block", "Basic Dodge", "Basic Parry"]
+	CardCollectionStore.save_store(p_store2, tmp_pity_path)
+	var deal_res: Dictionary = CardCollectionStore.buy_daily_deal(tmp_pity_path)
+	var deal_after: Dictionary = CardCollectionStore.get_daily_deal(tmp_pity_path)
+	var ms_res: Array[Dictionary] = CardCollectionStore.evaluate_milestones(tmp_pity_path)
+	if FileAccess.file_exists(tmp_pity_path):
+		DirAccess.remove_absolute(tmp_pity_path)
+	_check("CardCollectionStore Super Pity (15), Daily Deal & Milestones",
+		got_super
+		and int(pity_res.get("packs_since_super", -1)) == 0
+		and str(deal.get("name", "")) != ""
+		and bool(deal_res.get("ok", false))
+		and bool(deal_after.get("claimed", false))
+		and ms_res.size() >= 1,
+		"super=%s pity=%s deal=%s ms=%d" % [str(got_super), str(pity_res.get("packs_since_super", -1)), str(deal_res.get("ok", false)), ms_res.size()])
+
+	# 25. SettingsManager Desktop Video Settings persistence
+	var prev_wm: String = str(SettingsManager.settings_data.video.get("window_mode", "Windowed"))
+	var prev_vs: bool = bool(SettingsManager.settings_data.video.get("vsync", true))
+	var prev_fps: int = int(SettingsManager.settings_data.video.get("fps_cap", 0))
+	SettingsManager.update_window_mode("Borderless")
+	SettingsManager.update_vsync(false)
+	SettingsManager.update_fps_cap(120)
+	var vid_ok: bool = (
+		str(SettingsManager.settings_data.video.get("window_mode", "")) == "Borderless"
+		and not bool(SettingsManager.settings_data.video.get("vsync", true))
+		and int(SettingsManager.settings_data.video.get("fps_cap", 0)) == 120
+	)
+	SettingsManager.update_window_mode(prev_wm)
+	SettingsManager.update_vsync(prev_vs)
+	SettingsManager.update_fps_cap(prev_fps)
+	_check("SettingsManager persists window_mode, vsync & fps_cap", vid_ok)
 
 
 func _test_all_28_dojo_trials() -> void:

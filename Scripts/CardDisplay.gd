@@ -10,10 +10,11 @@ extends Control
 var _pending_action: ActionData = null
 var _pending_cost: int = -1
 
-const COL_OFFENCE: Color = Color("#ff6666")
-const COL_DEFENCE: Color = Color("#66a3ff")
+const COL_OFFENCE: Color = Color(0.95, 0.18, 0.45, 1.0)
+const COL_DEFENCE: Color = Color(0.0, 0.74, 0.95, 1.0)
 const COL_SUPER: Color = Color.WHITE
 const COL_UTIL: Color = Color("#cfcfcf")
+const FOIL_SHADER: Shader = preload("res://Data/Shaders/foil_sheen.gdshader")
 
 
 func _ready() -> void:
@@ -117,10 +118,19 @@ func set_card_data(action: ActionData, override_cost: int = -1) -> void:
 		stats_label.modulate = COL_DEFENCE
 
 	var trait_pills: Array[String] = []
-	if CardCollectionStore.is_card_foil(action.display_name):
+	var is_foil_card: bool = CardCollectionStore.is_card_foil(action.display_name)
+	if is_foil_card:
 		trait_pills.append("✦ FOIL")
 		style.border_color = Color(1.0, 0.85, 0.25)
 		style.set_border_width_all(4)
+	if card_background != null:
+		if is_foil_card and DisplayServer.get_name() != "headless":
+			var fmat: ShaderMaterial = ShaderMaterial.new()
+			fmat.shader = FOIL_SHADER
+			fmat.set_shader_parameter("sheen_speed", 0.0 if (SettingsManager != null and SettingsManager.is_reduce_motion()) else 0.9)
+			card_background.material = fmat
+		else:
+			card_background.material = null
 	if action.is_super: trait_pills.append("[SUPER]")
 	if action.is_opener: trait_pills.append("[OPENER]")
 	if action.guard_break: trait_pills.append("[GUARD BREAK]")

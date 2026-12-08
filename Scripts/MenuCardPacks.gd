@@ -7,11 +7,17 @@ var _free_lbl: Label = null
 var _std_btn: Button = null
 var _off_btn: Button = null
 var _def_btn: Button = null
+var _rates_lbl: Label = null
 var _reveal_status_lbl: Label = null
+var _reveal_all_btn: Button = null
 var _reveal_hb: HBoxContainer = null
+var _deal_lbl: Label = null
+var _deal_btn: Button = null
 var _collection_vb: VBoxContainer = null
 var _filter_btns: Array[Button] = []
 var _filter_mode: String = "ALL"
+var _pending_flips: Array[Callable] = []
+var _unrevealed_count: int = 0
 
 
 func _ready() -> void:
@@ -21,10 +27,10 @@ func _ready() -> void:
 	_refresh_all()
 
 
-func _make_panel(border_col: Color = Color(0.28, 0.28, 0.34, 1.0)) -> PanelContainer:
+func _make_panel(border_col: Color = Color(0.0, 0.76, 0.90, 0.72)) -> PanelContainer:
 	var p: PanelContainer = PanelContainer.new()
 	var s: StyleBoxFlat = StyleBoxFlat.new()
-	s.bg_color = Color(0.067, 0.067, 0.08, 0.96)
+	s.bg_color = Color(0.038, 0.050, 0.095, 0.94)
 	s.border_color = border_col
 	s.set_border_width_all(2)
 	s.set_corner_radius_all(4)
@@ -41,14 +47,14 @@ func _build_ui() -> void:
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 12)
 	margin.add_theme_constant_override("margin_right", 12)
-	margin.add_theme_constant_override("margin_top", 6)
-	margin.add_theme_constant_override("margin_bottom", 6)
+	margin.add_theme_constant_override("margin_top", 4)
+	margin.add_theme_constant_override("margin_bottom", 4)
 	add_child(margin)
 
 	var root_vb: VBoxContainer = VBoxContainer.new()
 	root_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root_vb.add_theme_constant_override("separation", 6)
+	root_vb.add_theme_constant_override("separation", 5)
 	margin.add_child(root_vb)
 
 	# Header bar
@@ -61,7 +67,7 @@ func _build_ui() -> void:
 	var title_lbl: Label = Label.new()
 	title_lbl.text = "CARD PACKS & COLLECTION"
 	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_lbl.add_theme_font_size_override("font_size", 16)
+	title_lbl.add_theme_font_size_override("font_size", 15)
 	hdr_hb.add_child(title_lbl)
 
 	_owned_lbl = Label.new()
@@ -86,7 +92,7 @@ func _build_ui() -> void:
 	body_hb.add_theme_constant_override("separation", 10)
 	root_vb.add_child(body_hb)
 
-	# Left column: Pack Shop & 3-Card Reveal
+	# Left column: Pack Shop & 3-Card Click-to-Flip Reveal
 	var left_panel: PanelContainer = _make_panel()
 	left_panel.custom_minimum_size = Vector2(360, 0)
 	left_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -95,7 +101,7 @@ func _build_ui() -> void:
 	var left_vb: VBoxContainer = VBoxContainer.new()
 	left_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left_vb.add_theme_constant_override("separation", 6)
+	left_vb.add_theme_constant_override("separation", 5)
 	left_panel.add_child(left_vb)
 
 	var pack_hdr: Label = Label.new()
@@ -112,38 +118,49 @@ func _build_ui() -> void:
 	left_vb.add_child(_free_lbl)
 
 	_std_btn = Button.new()
-	_std_btn.custom_minimum_size = Vector2(0, 32)
+	_std_btn.custom_minimum_size = Vector2(0, 30)
 	_std_btn.add_theme_font_size_override("font_size", 12)
 	_std_btn.pressed.connect(func() -> void: _on_buy_pack("standard"))
 	left_vb.add_child(_std_btn)
 
 	_off_btn = Button.new()
-	_off_btn.custom_minimum_size = Vector2(0, 32)
+	_off_btn.custom_minimum_size = Vector2(0, 30)
 	_off_btn.add_theme_font_size_override("font_size", 12)
 	_off_btn.pressed.connect(func() -> void: _on_buy_pack("offence"))
 	left_vb.add_child(_off_btn)
 
 	_def_btn = Button.new()
-	_def_btn.custom_minimum_size = Vector2(0, 32)
+	_def_btn.custom_minimum_size = Vector2(0, 30)
 	_def_btn.add_theme_font_size_override("font_size", 12)
 	_def_btn.pressed.connect(func() -> void: _on_buy_pack("defence"))
 	left_vb.add_child(_def_btn)
 
-	var rates_lbl: Label = Label.new()
-	rates_lbl.text = "Super: 6% · Foil: 3% (All Cards) · Dupes = Dust (4:1 Craft)"
-	rates_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	rates_lbl.add_theme_font_size_override("font_size", 10)
-	rates_lbl.add_theme_color_override("font_color", Color(0.7, 0.75, 0.82))
-	left_vb.add_child(rates_lbl)
+	_rates_lbl = Label.new()
+	_rates_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_rates_lbl.add_theme_font_size_override("font_size", 10)
+	_rates_lbl.add_theme_color_override("font_color", Color(0.7, 0.75, 0.82))
+	left_vb.add_child(_rates_lbl)
 
 	left_vb.add_child(HSeparator.new())
 
+	var rev_row: HBoxContainer = HBoxContainer.new()
+	rev_row.add_theme_constant_override("separation", 6)
+	left_vb.add_child(rev_row)
+
 	_reveal_status_lbl = Label.new()
-	_reveal_status_lbl.text = "Select a pack above to reveal 3 cards."
-	_reveal_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_reveal_status_lbl.text = "Select a pack above to open 3 cards."
+	_reveal_status_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_reveal_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_reveal_status_lbl.add_theme_font_size_override("font_size", 11)
-	left_vb.add_child(_reveal_status_lbl)
+	rev_row.add_child(_reveal_status_lbl)
+
+	_reveal_all_btn = Button.new()
+	_reveal_all_btn.text = "REVEAL ALL"
+	_reveal_all_btn.custom_minimum_size = Vector2(84, 24)
+	_reveal_all_btn.add_theme_font_size_override("font_size", 10)
+	_reveal_all_btn.visible = false
+	_reveal_all_btn.pressed.connect(_on_reveal_all_pressed)
+	rev_row.add_child(_reveal_all_btn)
 
 	_reveal_hb = HBoxContainer.new()
 	_reveal_hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -151,7 +168,7 @@ func _build_ui() -> void:
 	_reveal_hb.add_theme_constant_override("separation", 6)
 	left_vb.add_child(_reveal_hb)
 
-	# Right column: Collection & Dust Crafting
+	# Right column: Daily Featured Deal + Collection & Dust Crafting
 	var right_panel: PanelContainer = _make_panel()
 	right_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -160,8 +177,26 @@ func _build_ui() -> void:
 	var right_vb: VBoxContainer = VBoxContainer.new()
 	right_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right_vb.add_theme_constant_override("separation", 6)
+	right_vb.add_theme_constant_override("separation", 5)
 	right_panel.add_child(right_vb)
+
+	var deal_hb: HBoxContainer = HBoxContainer.new()
+	deal_hb.name = "DailyDealRow"
+	deal_hb.add_theme_constant_override("separation", 8)
+	right_vb.add_child(deal_hb)
+
+	_deal_lbl = Label.new()
+	_deal_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_deal_lbl.clip_text = true
+	_deal_lbl.add_theme_font_size_override("font_size", 12)
+	_deal_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.38))
+	deal_hb.add_child(_deal_lbl)
+
+	_deal_btn = Button.new()
+	_deal_btn.custom_minimum_size = Vector2(118, 24)
+	_deal_btn.add_theme_font_size_override("font_size", 11)
+	_deal_btn.pressed.connect(_on_buy_daily_deal)
+	deal_hb.add_child(_deal_btn)
 
 	var filter_hb: HBoxContainer = HBoxContainer.new()
 	filter_hb.add_theme_constant_override("separation", 4)
@@ -171,7 +206,7 @@ func _build_ui() -> void:
 		var fb: Button = Button.new()
 		fb.text = fkey
 		fb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		fb.custom_minimum_size = Vector2(0, 26)
+		fb.custom_minimum_size = Vector2(0, 24)
 		fb.add_theme_font_size_override("font_size", 11)
 		var cap_key: String = fkey
 		fb.pressed.connect(func() -> void:
@@ -195,6 +230,9 @@ func _build_ui() -> void:
 
 
 func _on_buy_pack(pack_type: String) -> void:
+	if _unrevealed_count > 0:
+		AudioManager.play_sfx("error")
+		return
 	var res: Dictionary = CardCollectionStore.open_pack(pack_type, true)
 	if not bool(res.get("ok", false)):
 		AudioManager.play_sfx("error")
@@ -204,15 +242,38 @@ func _on_buy_pack(pack_type: String) -> void:
 		return
 
 	AudioManager.play_sfx("ui_confirm")
-	_show_revealed_cards(res)
+	var milestones: Array[Dictionary] = CardCollectionStore.evaluate_milestones()
+	_show_revealed_cards(res, milestones)
 	_refresh_all()
 
 
-func _show_revealed_cards(res: Dictionary) -> void:
+func _on_buy_daily_deal() -> void:
+	var res: Dictionary = CardCollectionStore.buy_daily_deal()
+	if not bool(res.get("ok", false)):
+		AudioManager.play_sfx("error")
+		if _reveal_status_lbl != null:
+			_reveal_status_lbl.text = str(res.get("error", "Cannot claim deal."))
+			_reveal_status_lbl.modulate = Color(1.0, 0.45, 0.45)
+		return
+	AudioManager.play_sfx("ui_confirm")
+	var milestones: Array[Dictionary] = CardCollectionStore.evaluate_milestones()
+	if _reveal_status_lbl != null:
+		var msg: String = "Claimed Daily Deal: %s!" % str(res.get("name", ""))
+		if not milestones.is_empty():
+			msg += " · Milestone: +%d Pack!" % int(milestones[0].get("packs", 1))
+		_reveal_status_lbl.text = msg
+		_reveal_status_lbl.modulate = Color(0.65, 1.0, 0.78)
+	_refresh_all()
+
+
+func _show_revealed_cards(res: Dictionary, milestones: Array[Dictionary]) -> void:
+	_pending_flips.clear()
 	for c: Node in _reveal_hb.get_children():
 		c.queue_free()
 
 	var cards: Array = res.get("cards", []) as Array
+	_unrevealed_count = cards.size()
+	_update_pack_buttons_locked()
 	var dust_gain: int = int(res.get("total_dust_gained", 0))
 	var bonus_t: int = int(res.get("total_bonus_tokens", 0))
 	if _reveal_status_lbl != null:
@@ -220,54 +281,91 @@ func _show_revealed_cards(res: Dictionary) -> void:
 		if dust_gain > 0:
 			extra += " · +%d Dust" % dust_gain
 		if bonus_t > 0:
-			extra += " · +%dT Foil Bonus!" % bonus_t
-		_reveal_status_lbl.text = "Opened %d cards%s" % [cards.size(), extra]
+			extra += " · +%dT Foil!" % bonus_t
+		if not milestones.is_empty():
+			extra += " · Milestone +%d Pack!" % int(milestones[0].get("packs", 1))
+		_reveal_status_lbl.text = "Click cards to flip!%s" % extra
 		_reveal_status_lbl.modulate = Color(0.85, 0.95, 1.0)
+	if _reveal_all_btn != null:
+		_reveal_all_btn.visible = true
 
 	for i: int in range(cards.size()):
 		var entry: Dictionary = cards[i] as Dictionary
 		var is_foil: bool = bool(entry.get("is_foil", false))
+		var is_super: bool = bool(entry.get("is_super", false))
 		var is_off: bool = bool(entry.get("is_offence", true))
-		var bcol: Color = Color(1.0, 0.85, 0.25) if is_foil else (Color(1.0, 0.45, 0.45) if is_off else Color(0.45, 0.7, 1.0))
-		var card_panel: PanelContainer = _make_panel(bcol)
-		card_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		_reveal_hb.add_child(card_panel)
+		var hint_col: Color = Color(1.0, 0.85, 0.25) if is_foil else (Color.WHITE if is_super else Color(0.4, 0.42, 0.5))
 
-		var cvb: VBoxContainer = VBoxContainer.new()
-		cvb.alignment = BoxContainer.ALIGNMENT_CENTER
-		cvb.add_theme_constant_override("separation", 4)
-		card_panel.add_child(cvb)
+		var card_btn: Button = Button.new()
+		card_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card_btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		var back_style: StyleBoxFlat = StyleBoxFlat.new()
+		back_style.bg_color = Color(0.11, 0.12, 0.16, 0.96)
+		back_style.border_color = hint_col
+		back_style.set_border_width_all(3 if (is_foil or is_super) else 2)
+		back_style.set_corner_radius_all(5)
+		card_btn.add_theme_stylebox_override("normal", back_style)
+		card_btn.text = "✦ ?" if is_foil else ("★ ?" if is_super else "?")
+		card_btn.add_theme_font_size_override("font_size", 22)
+		_reveal_hb.add_child(card_btn)
 
-		var tag_lbl: Label = Label.new()
-		var tags: Array[String] = []
-		if is_foil:
-			tags.append("✦ FOIL")
-		if bool(entry.get("is_super", false)):
-			tags.append("★ SUPER")
-		if bool(entry.get("is_new", false)):
-			tags.append("NEW!")
-		else:
-			tags.append("+%dD" % int(entry.get("dust_gained", 0)))
-		tag_lbl.text = " ".join(tags)
-		tag_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		tag_lbl.add_theme_font_size_override("font_size", 10)
-		tag_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.35) if is_foil else Color(0.65, 1.0, 0.75))
-		cvb.add_child(tag_lbl)
+		var flipped: Array[bool] = [false]
+		var do_flip: Callable = func() -> void:
+			if flipped[0] or not is_instance_valid(card_btn):
+				return
+			flipped[0] = true
+			_unrevealed_count = maxi(0, _unrevealed_count - 1)
+			if _unrevealed_count == 0:
+				_pending_flips.clear()
+				if _reveal_all_btn != null:
+					_reveal_all_btn.visible = false
+				_update_pack_buttons_locked()
+			if is_foil or is_super:
+				AudioManager.play_sfx("clash_win", 0.05)
+			else:
+				AudioManager.play_sfx("ui_click", 0.06)
+			var bcol: Color = Color(1.0, 0.85, 0.25) if is_foil else (Color(1.0, 0.45, 0.45) if is_off else Color(0.45, 0.7, 1.0))
+			var tw: Tween = card_btn.create_tween()
+			card_btn.pivot_offset = card_btn.size / 2.0
+			tw.tween_property(card_btn, "scale:x", 0.05, 0.09)
+			tw.tween_callback(func() -> void:
+				var face_st: StyleBoxFlat = StyleBoxFlat.new()
+				face_st.bg_color = Color(0.038, 0.050, 0.095, 0.94)
+				face_st.border_color = bcol
+				face_st.set_border_width_all(3 if (is_foil or is_super) else 2)
+				face_st.set_corner_radius_all(5)
+				card_btn.add_theme_stylebox_override("normal", face_st)
+				var tags: Array[String] = []
+				if is_foil: tags.append("✦ FOIL")
+				if is_super: tags.append("★ SUPER")
+				tags.append("NEW!" if bool(entry.get("is_new", false)) else "+%dD" % int(entry.get("dust_gained", 0)))
+				card_btn.add_theme_font_size_override("font_size", 11)
+				card_btn.text = "%s\n\n%s" % [" ".join(tags), str(entry.get("name", "Card"))]
+			)
+			tw.tween_property(card_btn, "scale:x", 1.0, 0.11)
 
-		var name_lbl: Label = Label.new()
-		name_lbl.text = str(entry.get("name", "Card"))
-		name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		name_lbl.add_theme_font_size_override("font_size", 11)
-		cvb.add_child(name_lbl)
+		card_btn.pressed.connect(do_flip)
+		_pending_flips.append(do_flip)
 
-		card_panel.modulate.a = 0.0
-		card_panel.scale = Vector2(0.85, 0.85)
-		var tw: Tween = card_panel.create_tween()
-		tw.tween_interval(float(i) * 0.09)
-		tw.tween_property(card_panel, "modulate:a", 1.0, 0.18)
-		tw.parallel().tween_property(card_panel, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+func _on_reveal_all_pressed() -> void:
+	for cb: Callable in _pending_flips:
+		cb.call()
+	_pending_flips.clear()
+	_unrevealed_count = 0
+	if _reveal_all_btn != null:
+		_reveal_all_btn.visible = false
+	_update_pack_buttons_locked()
+
+
+func _update_pack_buttons_locked() -> void:
+	var locked: bool = _unrevealed_count > 0
+	if _std_btn != null:
+		_std_btn.disabled = locked
+	if _off_btn != null:
+		_off_btn.disabled = locked
+	if _def_btn != null:
+		_def_btn.disabled = locked
 
 
 func _refresh_all() -> void:
@@ -275,14 +373,13 @@ func _refresh_all() -> void:
 	var tokens: int = RunManager.meta_data.circuit_tokens if (RunManager != null and RunManager.meta_data != null) else 0
 	var dust: int = int(store.get("dust", 0))
 	var free_p: int = int(store.get("free_packs", 0))
+	var pity: int = int(store.get("packs_since_super", 0))
 	var all_actions: Array[ActionData] = CardCollectionStore.get_all_actions()
-	var owned_count: int = 0
-	var foil_count: int = 0
-	for a: ActionData in all_actions:
-		if CardCollectionStore.is_card_owned(a.display_name):
-			owned_count += 1
-		if CardCollectionStore.is_card_foil(a.display_name):
-			foil_count += 1
+	var dev_all: bool = CardCollectionStore.is_dev_unlock_all_active()
+	var owned_arr: Array = store.get("owned_cards", []) as Array
+	var foil_arr: Array = store.get("foil_cards", []) as Array
+	var owned_count: int = all_actions.size() if dev_all else owned_arr.size()
+	var foil_count: int = foil_arr.size()
 
 	if _tokens_lbl:
 		_tokens_lbl.text = "TOKENS: %dT" % tokens
@@ -293,6 +390,8 @@ func _refresh_all() -> void:
 		_owned_lbl.text = "OWNED: %d/%d · FOIL: %d%s" % [owned_count, all_actions.size(), foil_count, dev_tag]
 	if _free_lbl:
 		_free_lbl.text = "FREE STARTER PACKS AVAILABLE: %d" % free_p if free_p > 0 else "Earn Circuit Tokens in any mode to buy packs"
+	if _rates_lbl:
+		_rates_lbl.text = "Super Pity: %d/%d · Foil: 3%% · Dupes = Dust (4:1 Craft)" % [pity, CardCollectionStore.SUPER_PITY_LIMIT]
 
 	if _std_btn:
 		_std_btn.text = "STANDARD PACK (FREE!)" if free_p > 0 else "STANDARD PACK (2T)"
@@ -300,6 +399,16 @@ func _refresh_all() -> void:
 		_off_btn.text = "OFFENCE PACK (3T)"
 	if _def_btn:
 		_def_btn.text = "DEFENCE PACK (3T)"
+	_update_pack_buttons_locked()
+
+	var deal: Dictionary = CardCollectionStore.get_daily_deal()
+	if _deal_lbl != null and _deal_btn != null:
+		var d_name: String = str(deal.get("name", ""))
+		var d_cost: int = int(deal.get("cost", 75))
+		var d_claimed: bool = bool(deal.get("claimed", false))
+		_deal_lbl.text = "DAILY DEAL (25%% OFF): %s" % d_name
+		_deal_btn.text = "CLAIMED TODAY" if d_claimed else "BUY (%dD)" % d_cost
+		_deal_btn.disabled = d_claimed or dust < d_cost
 
 	_refresh_collection()
 
@@ -313,11 +422,18 @@ func _refresh_collection() -> void:
 
 	var store: Dictionary = CardCollectionStore.load_store()
 	var dust: int = int(store.get("dust", 0))
+	var dev_all: bool = CardCollectionStore.is_dev_unlock_all_active()
+	var owned_map: Dictionary = {}
+	for cn_v: Variant in (store.get("owned_cards", []) as Array):
+		owned_map[str(cn_v)] = true
+	var foil_map: Dictionary = {}
+	for fn_v: Variant in (store.get("foil_cards", []) as Array):
+		foil_map[str(fn_v)] = true
 	var all_actions: Array[ActionData] = CardCollectionStore.get_all_actions()
 
 	for a: ActionData in all_actions:
-		var owned: bool = CardCollectionStore.is_card_owned(a.display_name)
-		var foil: bool = CardCollectionStore.is_card_foil(a.display_name)
+		var owned: bool = dev_all or owned_map.has(a.display_name)
+		var foil: bool = foil_map.has(a.display_name)
 		if _filter_mode == "OWNED" and not owned:
 			continue
 		if _filter_mode == "MISSING" and owned:
@@ -375,6 +491,7 @@ func _refresh_collection() -> void:
 				var cres: Dictionary = CardCollectionStore.craft_card(cap_name)
 				if bool(cres.get("ok", false)):
 					AudioManager.play_sfx("ui_confirm")
+					CardCollectionStore.evaluate_milestones()
 					_refresh_all()
 				else:
 					AudioManager.play_sfx("error")

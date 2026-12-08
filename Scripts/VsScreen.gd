@@ -275,7 +275,7 @@ func _build_fighter_side(
 	bubble_panel.modulate.a = 0.0
 	bubble_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var bstyle: StyleBoxFlat = StyleBoxFlat.new()
-	bstyle.bg_color = Color(0.067, 0.067, 0.067, 0.94)
+	bstyle.bg_color = Color(0.038, 0.050, 0.095, 0.94)
 	bstyle.border_color = Color(0.75, 0.75, 0.75, 0.95)
 	bstyle.set_border_width_all(2)
 	bstyle.set_corner_radius_all(4)
@@ -309,7 +309,7 @@ func _build_fighter_side(
 	card.offset_bottom = -68.0
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var cstyle: StyleBoxFlat = StyleBoxFlat.new()
-	cstyle.bg_color = Color(0.067, 0.067, 0.067, 0.96)
+	cstyle.bg_color = Color(0.038, 0.050, 0.095, 0.94)
 	cstyle.border_color = Color.WHITE if not is_right else Color(0.68, 0.68, 0.68, 1.0)
 	cstyle.border_width_left = 5 if not is_right else 2
 	cstyle.border_width_right = 2 if not is_right else 5

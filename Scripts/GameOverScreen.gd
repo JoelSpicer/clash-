@@ -101,10 +101,10 @@ func setup(data: CharacterData, log_text: String = "") -> void:
 	match_log_text = log_text
 
 	if log_text == "":
-		print("GameOverScreen: WARNING - log_text is empty!")
+		DebugLog.log("GameOverScreen: WARNING - log_text is empty!")
 		match_log_text = "[center]No log data recorded.[/center]"
 	else:
-		print("GameOverScreen: Log text received. Length: " + str(log_text.length()))
+		DebugLog.log("GameOverScreen: Log text received. Length: " + str(log_text.length()))
 
 	if log_label:
 		log_label.text = match_log_text
@@ -184,8 +184,8 @@ func _build_summary_panel() -> void:
 	summary_panel = PanelContainer.new()
 	summary_panel.name = "SummaryPanel"
 	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = Color(0.067, 0.067, 0.067, 0.96)
-	style.border_color = Color(0.267, 0.267, 0.267, 1.0)
+	style.bg_color = Color(0.038, 0.050, 0.095, 0.94)
+	style.border_color = Color(0.0, 0.76, 0.90, 0.72)
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(4)
 	style.content_margin_left = 12
@@ -339,6 +339,7 @@ func _on_main_action() -> void:
 			RunManager.add_circuit_tokens(1)
 			if bool(res.get("first_clear_today", false)):
 				RunManager.add_circuit_tokens(DailyChallengeStore.FIRST_CLEAR_TOKENS)
+				CardCollectionStore.grant_free_packs(1)
 		else:
 			DailyChallengeStore.record_attempt_loss(dstore)
 		RunManager.clear_active_run_state()
@@ -362,6 +363,8 @@ func _on_main_action() -> void:
 					var w_idx: int = int(md["p1_idx"]) if p1_won_cup else int(md["p2_idx"])
 					CupBracketStoreScript.record_match_winner(bracket, r_i, m_i, w_idx)
 					CupBracketStoreScript.save_bracket(bracket)
+					if bool(bracket.get("ended", false)) and int(bracket.get("champion_idx", -1)) == 0:
+						CardCollectionStore.grant_free_packs(1)
 		GameManager.p1_is_cpu = false
 		GameManager.p2_is_custom = false
 		RunManager.clear_active_run_state()
@@ -388,6 +391,8 @@ func _on_main_action() -> void:
 		if p1_won_sd and not GameManager.p1_is_cpu:
 			RunManager.add_circuit_tokens(1)
 		SealedDraftStoreScript.record_bout_result(sd_draft, p1_won_sd)
+		if bool(sd_draft.get("won_run", false)):
+			CardCollectionStore.grant_free_packs(1)
 		GameManager.p1_is_cpu = false
 		GameManager.p2_is_custom = false
 		RunManager.clear_active_run_state()
