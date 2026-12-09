@@ -1,5 +1,14 @@
 extends CanvasLayer
 
+var _additive_mat: CanvasItemMaterial = null
+
+
+func _get_additive_mat() -> CanvasItemMaterial:
+	if _additive_mat == null:
+		_additive_mat = CanvasItemMaterial.new()
+		_additive_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	return _additive_mat
+
 
 func _ready() -> void:
 	layer = 5
@@ -34,12 +43,13 @@ func _create_clash_particles() -> GPUParticles2D:
 	mat.scale_min = 4.0
 	mat.scale_max = 4.0
 	var grad: Gradient = Gradient.new()
-	grad.set_color(0, Color.YELLOW)
-	grad.set_color(1, Color(1, 0.5, 0, 0))
+	grad.set_color(0, UITheme.FOIL_GOLD)
+	grad.set_color(1, Color(UITheme.OFFENCE_COL.r, UITheme.OFFENCE_COL.g, UITheme.OFFENCE_COL.b, 0.0))
 	var grad_tex: GradientTexture1D = GradientTexture1D.new()
 	grad_tex.gradient = grad
 	mat.color_ramp = grad_tex
 	p.process_material = mat
+	p.material = _get_additive_mat()
 	return p
 
 
@@ -63,7 +73,7 @@ func _create_block_particles() -> GPUParticles2D:
 	p.texture = tex
 	var mat: ParticleProcessMaterial = ParticleProcessMaterial.new()
 	mat.gravity = Vector3(0, 0, 0)
-	mat.color = Color(0.2, 0.8, 1.0, 0.8)
+	mat.color = Color(UITheme.DEFENCE_COL.r, UITheme.DEFENCE_COL.g, UITheme.DEFENCE_COL.b, 0.85)
 	var curve: Curve = Curve.new()
 	curve.add_point(Vector2(0, 0.5))
 	curve.add_point(Vector2(1, 1.2))
@@ -71,6 +81,7 @@ func _create_block_particles() -> GPUParticles2D:
 	curve_tex.curve = curve
 	mat.scale_curve = curve_tex
 	p.process_material = mat
+	p.material = _get_additive_mat()
 	return p
 
 
@@ -92,8 +103,8 @@ func _create_hit_particles() -> GPUParticles2D:
 	mat.scale_min = 3.0
 	mat.scale_max = 5.0
 	var grad: Gradient = Gradient.new()
-	grad.set_color(0, Color(1, 0.1, 0.1))
-	grad.set_color(1, Color(0.5, 0, 0, 0))
+	grad.set_color(0, UITheme.OFFENCE_COL)
+	grad.set_color(1, Color(0.55, 0.04, 0.16, 0.0))
 	var grad_tex: GradientTexture1D = GradientTexture1D.new()
 	grad_tex.gradient = grad
 	mat.color_ramp = grad_tex
@@ -279,12 +290,13 @@ func _create_spark_burst() -> GPUParticles2D:
 	mat.scale_max = 1.6
 	mat.particle_flag_align_y = true
 	var grad: Gradient = Gradient.new()
-	grad.set_color(0, Color(1.0, 0.96, 0.72, 1.0))
-	grad.set_color(1, Color(1.0, 0.45, 0.1, 0.0))
+	grad.set_color(0, UITheme.FOIL_GOLD)
+	grad.set_color(1, Color(UITheme.OFFENCE_COL.r, UITheme.OFFENCE_COL.g, UITheme.OFFENCE_COL.b, 0.0))
 	var grad_tex: GradientTexture1D = GradientTexture1D.new()
 	grad_tex.gradient = grad
 	mat.color_ramp = grad_tex
 	p.process_material = mat
+	p.material = _get_additive_mat()
 	return p
 
 
@@ -302,7 +314,7 @@ func _create_parry_ring() -> GPUParticles2D:
 	var grad: Gradient = Gradient.new()
 	grad.remove_point(0)
 	grad.add_point(0.58, Color(1, 1, 1, 0))
-	grad.add_point(0.70, Color(0.85, 0.98, 1.0, 1.0))
+	grad.add_point(0.70, UITheme.ACCENT_CYAN)
 	grad.add_point(0.78, Color(1, 1, 1, 0))
 	tex.gradient = grad
 	p.texture = tex
@@ -315,6 +327,7 @@ func _create_parry_ring() -> GPUParticles2D:
 	curve_tex.curve = curve
 	mat.scale_curve = curve_tex
 	p.process_material = mat
+	p.material = _get_additive_mat()
 	return p
 
 
@@ -412,7 +425,10 @@ func _warm_up_particles() -> void:
 		_create_heal_particles(),
 		_create_dodge_particles(),
 		_create_super_particles(),
-		_create_wall_debris()
+		_create_wall_debris(),
+		_create_spark_burst(),
+		_create_parry_ring(),
+		_create_guard_break_shards()
 	]
 
 	for p: GPUParticles2D in particles_to_test:

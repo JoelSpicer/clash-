@@ -93,9 +93,7 @@ static func create_equipment_badge(item: EquipmentData) -> Control:
 	panel.custom_minimum_size = Vector2(40, 40)
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	panel.mouse_default_cursor_shape = Control.CURSOR_HELP
-	var st: StyleBoxFlat = StyleBoxFlat.new()
-	st.bg_color = Color(0.08, 0.08, 0.08, 0.92)
-	st.border_color = Color(0.55, 0.55, 0.55, 0.95)
+	var st: StyleBoxFlat = UITheme.make_panel_style(UITheme.BORDER_CYAN, UITheme.BG_PANEL, 4, 4)
 	st.set_border_width_all(1)
 	st.set_corner_radius_all(6)
 	panel.add_theme_stylebox_override("panel", st)

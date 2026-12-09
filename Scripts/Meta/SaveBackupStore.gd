@@ -6,6 +6,7 @@ const SCHEMA_VERSION: int = 1
 
 const JSON_STORE_PATHS: Array[String] = [
 	"user://boss_rush.json",
+	"user://bounties.json",
 	"user://card_collection.json",
 	"user://circuit_hall_of_fame.json",
 	"user://cup_bracket.json",

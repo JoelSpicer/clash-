@@ -82,11 +82,17 @@ func setup(action: ActionData) -> void:
 		if card_background != null:
 			card_background.material = null
 
+	style.shadow_color = Color(style.border_color.r, style.border_color.g, style.border_color.b, 0.30)
+	style.shadow_size = 5
 	card_border.add_theme_stylebox_override("panel", style)
 
-	var cost_style: StyleBoxFlat = StyleBoxFlat.new()
-	cost_style.bg_color = Color(0, 0, 0, 0.5)
-	cost_style.set_corner_radius_all(4)
+	var cost_style: StyleBoxFlat = UITheme.make_pill_style(
+		Color(style.border_color.r, style.border_color.g, style.border_color.b, 0.65),
+		UITheme.BG_ALT,
+		4,
+		4,
+		1
+	)
 	$InnerMargin/VBox/CostPanel.add_theme_stylebox_override("panel", cost_style)
 
 

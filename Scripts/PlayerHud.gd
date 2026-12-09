@@ -199,8 +199,8 @@ func _update_combo_badge(combo_count: int) -> void:
 		_combo_label.name = "ComboBadge"
 		_combo_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_combo_label.add_theme_font_size_override("font_size", 22)
-		_combo_label.add_theme_color_override("font_color", Color.WHITE)
-		_combo_label.add_theme_color_override("font_outline_color", Color.BLACK)
+		_combo_label.add_theme_color_override("font_color", UITheme.FOIL_GOLD)
+		_combo_label.add_theme_color_override("font_outline_color", UITheme.BG_ALT)
 		_combo_label.add_theme_constant_override("outline_size", 5)
 		_combo_label.visible = false
 		add_child(_combo_label)
@@ -383,11 +383,7 @@ func _add_icon(icon_name: String, tooltip: String, tint: Color) -> void:
 	var pill: PanelContainer = PanelContainer.new()
 	pill.custom_minimum_size = Vector2(26, 24)
 	pill.tooltip_text = tooltip
-	var st: StyleBoxFlat = StyleBoxFlat.new()
-	st.bg_color = Color(0.08, 0.08, 0.08, 0.92)
-	st.border_color = tint
-	st.set_border_width_all(1)
-	st.set_corner_radius_all(4)
+	var st: StyleBoxFlat = UITheme.make_pill_style(tint, UITheme.BG_PANEL, 4, 2, 2)
 	pill.add_theme_stylebox_override("panel", st)
 
 	var lbl: Label = Label.new()

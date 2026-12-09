@@ -439,3 +439,6 @@ func _on_game_over(winner_id: int) -> void:
 
 		RunSaveManagerScript.save_global_save(meta)
 		RunManager.last_unlocked_achievements = AchievementManagerScript.evaluate(RunManager, meta)
+		var bounty_script: GDScript = load("res://Scripts/Meta/BountyStore.gd") as GDScript
+		if bounty_script != null:
+			bounty_script.call("record_match_progress", _current_match, local_won)

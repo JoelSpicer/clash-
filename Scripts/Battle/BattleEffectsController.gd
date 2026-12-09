@@ -298,13 +298,15 @@ func _create_outcome_banner() -> void:
 	_outcome_banner.offset_bottom = 138.0
 
 	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = Color(0.038, 0.050, 0.095, 0.94)
-	style.border_color = Color(0.85, 0.85, 0.85, 1.0)
+	style.bg_color = UITheme.BG_PANEL
+	style.border_color = UITheme.BORDER_CYAN
 	style.border_width_left = 4
 	style.border_width_right = 2
 	style.border_width_top = 2
 	style.border_width_bottom = 2
 	style.set_corner_radius_all(4)
+	style.shadow_color = UITheme.SHADOW_GLOW
+	style.shadow_size = 8
 	style.content_margin_left = 14
 	style.content_margin_right = 14
 	style.content_margin_top = 6
@@ -335,18 +337,22 @@ func _create_outcome_banner() -> void:
 	host_layer.add_child(_outcome_banner)
 
 
-func show_clash_outcome_banner(headline: String, detail: String, _accent: Color) -> void:
+func show_clash_outcome_banner(headline: String, detail: String, accent: Color) -> void:
 	if _outcome_banner == null or DisplayServer.get_name() == "headless":
 		return
 	if _outcome_tween != null and _outcome_tween.is_valid():
 		_outcome_tween.kill()
 
+	var resolved_accent: Color = accent if accent.a > 0.01 else UITheme.ACCENT_CYAN
 	var style: StyleBoxFlat = _outcome_banner.get_theme_stylebox("panel") as StyleBoxFlat
 	if style != null:
-		style.border_color = Color(0.85, 0.85, 0.85, 1.0)
+		style.bg_color = UITheme.BG_PANEL
+		style.border_color = resolved_accent
+		style.shadow_color = Color(resolved_accent.r, resolved_accent.g, resolved_accent.b, 0.24)
+		style.shadow_size = 8
 
 	_outcome_headline.text = headline
-	_outcome_headline.add_theme_color_override("font_color", Color.WHITE)
+	_outcome_headline.add_theme_color_override("font_color", resolved_accent.lerp(UITheme.TEXT_PRIMARY, 0.35))
 	_outcome_detail.text = detail
 	_outcome_detail.visible = detail != ""
 

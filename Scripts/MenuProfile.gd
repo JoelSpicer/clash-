@@ -179,6 +179,102 @@ func _build_ui() -> void:
 	hof_pad.add_child(hof_vbox)
 	_populate_hall_of_fame(hof_vbox)
 
+	# --- TAB 6: COLLECTION & MILESTONES ---
+	var col_tab: ScrollContainer = ScrollContainer.new()
+	col_tab.name = "Collection"
+	col_tab.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_tabs.add_child(col_tab)
+
+	var col_pad: MarginContainer = MarginContainer.new()
+	col_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col_pad.add_theme_constant_override("margin_left", 16)
+	col_pad.add_theme_constant_override("margin_right", 16)
+	col_pad.add_theme_constant_override("margin_top", 14)
+	col_pad.add_theme_constant_override("margin_bottom", 14)
+	col_tab.add_child(col_pad)
+
+	var col_vbox: VBoxContainer = VBoxContainer.new()
+	col_vbox.name = "CollectionMilestonesVBox"
+	col_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col_vbox.add_theme_constant_override("separation", 10)
+	col_pad.add_child(col_vbox)
+	_populate_collection_milestones(col_vbox)
+
+
+func _populate_collection_milestones(vbox: VBoxContainer) -> void:
+	for c: Node in vbox.get_children():
+		c.queue_free()
+	var store: Dictionary = CardCollectionStore.load_store()
+	var all_actions: Array[ActionData] = CardCollectionStore.get_all_actions()
+	var total_cards: int = maxi(1, all_actions.size())
+	var owned_count: int = (store.get("owned_cards", []) as Array).size()
+	var foil_count: int = (store.get("foil_cards", []) as Array).size()
+	var dust: int = int(store.get("dust", 0))
+	var free_p: int = int(store.get("free_packs", 0))
+	var claimed: Array = store.get("claimed_milestones", []) as Array
+	var pct: int = roundi(100.0 * float(owned_count) / float(total_cards))
+
+	var summary: PanelContainer = _make_panel(UITheme.BG_PANEL, UITheme.BORDER_CYAN)
+	vbox.add_child(summary)
+	var sum_lbl: Label = Label.new()
+	sum_lbl.text = "COLLECTION: %d / %d (%d%%)   ·   ✦ FOILS: %d / %d   ·   DUST: %d   ·   FREE PACKS: %d" % [
+		owned_count, total_cards, pct, foil_count, total_cards, dust, free_p
+	]
+	sum_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sum_lbl.add_theme_font_size_override("font_size", 15)
+	sum_lbl.add_theme_color_override("font_color", UITheme.ACCENT_CYAN)
+	summary.add_child(sum_lbl)
+
+	for m: Dictionary in CardCollectionStore.MILESTONES:
+		var mid: String = str(m.get("id", ""))
+		var is_done: bool = claimed.has(mid)
+		var kind: String = str(m.get("kind", "owned_pct"))
+		var target_val: int = int(m.get("target", 1))
+		var cur_val: int = pct if kind == "owned_pct" else foil_count
+		var unit: String = "%" if kind == "owned_pct" else " Foils"
+
+		var card: PanelContainer = _make_panel(
+			UITheme.BG_PANEL,
+			UITheme.FOIL_GOLD if is_done else UITheme.BORDER_CYAN
+		)
+		vbox.add_child(card)
+		var hb: HBoxContainer = HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 12)
+		card.add_child(hb)
+
+		var info: VBoxContainer = VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.add_theme_constant_override("separation", 4)
+		hb.add_child(info)
+
+		var title_lbl: Label = Label.new()
+		title_lbl.text = "%s  —  Title: \"%s\"  (+%d Free Pack%s)" % [
+			str(m.get("label", mid)),
+			str(m.get("title", "")),
+			int(m.get("packs", 1)),
+			"s" if int(m.get("packs", 1)) != 1 else ""
+		]
+		title_lbl.add_theme_font_size_override("font_size", 14)
+		title_lbl.add_theme_color_override("font_color", UITheme.FOIL_GOLD if is_done else UITheme.TEXT_PRIMARY)
+		info.add_child(title_lbl)
+
+		var bar: ProgressBar = ProgressBar.new()
+		bar.custom_minimum_size = Vector2(0, 12)
+		bar.max_value = float(target_val)
+		bar.value = float(mini(cur_val, target_val))
+		bar.show_percentage = false
+		bar.modulate = UITheme.FOIL_GOLD if is_done else UITheme.ACCENT_CYAN
+		info.add_child(bar)
+
+		var badge: Label = Label.new()
+		badge.text = "UNLOCKED ✓" if is_done else "%d / %d%s" % [mini(cur_val, target_val), target_val, unit]
+		badge.custom_minimum_size = Vector2(120, 0)
+		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		badge.add_theme_font_size_override("font_size", 14)
+		badge.add_theme_color_override("font_color", UITheme.FOIL_GOLD if is_done else UITheme.TEXT_MUTED)
+		hb.add_child(badge)
+
 
 func _populate_hall_of_fame(vbox: VBoxContainer) -> void:
 	for c: Node in vbox.get_children():
@@ -352,6 +448,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif ke.keycode == KEY_5 and _tabs.get_tab_count() > 4:
 		_tabs.current_tab = 4
+		get_viewport().set_input_as_handled()
+	elif ke.keycode == KEY_6 and _tabs.get_tab_count() > 5:
+		_tabs.current_tab = 5
 		get_viewport().set_input_as_handled()
 
 

@@ -73,6 +73,9 @@ func _create_passive_toggles() -> void:
 	rage_toggle.text = "[R] RAGE (Pay HP)"
 	rage_toggle.tooltip_text = "RAGE [R]: Pay HP instead of SP when low. Tiring also drains HP when you are out of SP."
 	rage_toggle.visible = false
+	rage_toggle.add_theme_stylebox_override("normal", UITheme.make_button_style(UITheme.OFFENCE_COL, UITheme.BG_PANEL, 8, 4))
+	rage_toggle.add_theme_stylebox_override("hover", UITheme.make_button_style(UITheme.OFFENCE_COL, UITheme.BG_BTN_HOVER, 8, 4))
+	rage_toggle.add_theme_color_override("font_color", UITheme.TEXT_PRIMARY)
 	rage_toggle.toggled.connect(func(_on: bool) -> void: refresh_grid())
 	container.add_child(rage_toggle)
 
@@ -84,6 +87,9 @@ func _create_passive_toggles() -> void:
 	tech_dropdown.add_item("+Momentum 1 (1 SP)")
 	tech_dropdown.selected = 0
 	tech_dropdown.visible = false
+	tech_dropdown.add_theme_stylebox_override("normal", UITheme.make_button_style(UITheme.BORDER_CYAN, UITheme.BG_PANEL, 8, 4))
+	tech_dropdown.add_theme_stylebox_override("hover", UITheme.make_button_style(UITheme.ACCENT_CYAN, UITheme.BG_BTN_HOVER, 8, 4))
+	tech_dropdown.add_theme_color_override("font_color", UITheme.TEXT_PRIMARY)
 	tech_dropdown.item_selected.connect(func(_idx: int) -> void: refresh_grid())
 	container.add_child(tech_dropdown)
 
@@ -156,10 +162,24 @@ func lock_ui() -> void:
 func switch_tab(type: ActionData.Type) -> void:
 	current_tab = type
 	refresh_grid()
-	if not btn_offence.disabled:
-		btn_offence.modulate = Color.WHITE if type == ActionData.Type.OFFENCE else Color(0.6, 0.6, 0.6)
-	if not btn_defence.disabled:
-		btn_defence.modulate = Color.WHITE if type == ActionData.Type.DEFENCE else Color(0.6, 0.6, 0.6)
+	_apply_tab_style(btn_offence, type == ActionData.Type.OFFENCE, UITheme.OFFENCE_COL)
+	_apply_tab_style(btn_defence, type == ActionData.Type.DEFENCE, UITheme.DEFENCE_COL)
+
+
+func _apply_tab_style(btn: Button, is_active: bool, accent: Color) -> void:
+	if btn == null:
+		return
+	if btn.disabled:
+		btn.modulate = Color(0.35, 0.35, 0.40)
+		btn.add_theme_stylebox_override("disabled", UITheme.make_button_style(Color(0.25, 0.30, 0.38, 0.5), UITheme.BG_ALT, 12, 6))
+		return
+	btn.modulate = Color.WHITE
+	var border_col: Color = accent if is_active else Color(accent.r, accent.g, accent.b, 0.32)
+	var bg_col: Color = UITheme.BG_BTN_HOVER if is_active else UITheme.BG_ALT
+	btn.add_theme_stylebox_override("normal", UITheme.make_button_style(border_col, bg_col, 12, 6))
+	btn.add_theme_stylebox_override("hover", UITheme.make_button_style(accent, UITheme.BG_BTN_HOVER, 12, 6))
+	btn.add_theme_stylebox_override("pressed", UITheme.make_button_style(accent, UITheme.BG_BTN_HOVER, 12, 6))
+	btn.add_theme_color_override("font_color", UITheme.TEXT_PRIMARY if is_active else UITheme.TEXT_MUTED)
 
 
 func toggle_tab_if_allowed() -> bool:

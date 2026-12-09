@@ -11,6 +11,39 @@ const CLASS_ORDER: Array[CharacterData.ClassType] = [
 	CharacterData.ClassType.TECHNICAL,
 ]
 
+const DECK_RECIPES: Array[Dictionary] = [
+	{
+		"name": "Heavy Crusher",
+		"class_type": CharacterData.ClassType.HEAVY,
+		"cards": ["Basic Light", "Basic Block", "Adept Heavy", "Adept Block", "Drive Forward", "Shoulder Charge", "Headbutt", "Master Heavy"],
+	},
+	{
+		"name": "Patient Counter",
+		"class_type": CharacterData.ClassType.PATIENT,
+		"cards": ["Basic Light", "Basic Block", "Adept Parry", "Guarded Parry", "Read Defence", "Resounding Parry", "Master Parry", "Final Strike"],
+	},
+	{
+		"name": "Quick Rushdown",
+		"class_type": CharacterData.ClassType.QUICK,
+		"cards": ["Basic Light", "Basic Dodge", "Adept Light", "Adept Dodge", "One Two", "Quick Dodge", "Toppling Kick", "Master Light"],
+	},
+	{
+		"name": "Technical Lock",
+		"class_type": CharacterData.ClassType.TECHNICAL,
+		"cards": ["Basic Light", "Basic Technical", "Adept Tech", "Adept Positioning", "Lead In", "Strike Back", "Slip & Reverse", "Master Tech"],
+	},
+	{
+		"name": "Wall Crush Rush",
+		"class_type": CharacterData.ClassType.HEAVY,
+		"cards": ["Basic Light", "Basic Block", "Drive Forward", "Lariat", "Drop Kick", "Immovable Stance", "Create Space", "Overwhelming Aura"],
+	},
+	{
+		"name": "Balanced Dojo",
+		"class_type": CharacterData.ClassType.PATIENT,
+		"cards": ["Basic Light", "Basic Heavy", "Basic Block", "Basic Dodge", "Adept Parry", "Adept Tech", "Perfect Block", "Inner Peace"],
+	},
+]
+
 var _saved_fighters: Array[Dictionary] = []
 var _editing_id: String = ""
 var _selected_class: CharacterData.ClassType = CharacterData.ClassType.HEAVY
@@ -37,6 +70,9 @@ var _warning_lbl: Label
 var _status_lbl: Label
 var _card_grid: GridContainer
 var _deck_stats_bar: DeckStatsBar = null
+var _recipe_option: OptionButton = null
+var _recipe_status_lbl: Label = null
+var _recipe_craft_btn: Button = null
 var _sparring_opp_opt: OptionButton = null
 var _sparring_presets: Array[PresetCharacter] = []
 var _import_overlay: ColorRect = null
@@ -339,6 +375,36 @@ func _build_ui() -> void:
 		)
 		filter_hb.add_child(fbtn)
 
+	var recipe_hb: HBoxContainer = HBoxContainer.new()
+	recipe_hb.add_theme_constant_override("separation", 6)
+	right_vb.add_child(recipe_hb)
+
+	_recipe_option = OptionButton.new()
+	_recipe_option.custom_minimum_size = Vector2(150, 28)
+	for rec: Dictionary in DECK_RECIPES:
+		_recipe_option.add_item(str(rec["name"]))
+	_recipe_option.item_selected.connect(func(_idx: int) -> void: _refresh_recipe_status())
+	recipe_hb.add_child(_recipe_option)
+
+	_recipe_status_lbl = Label.new()
+	_recipe_status_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_recipe_status_lbl.clip_text = true
+	_recipe_status_lbl.add_theme_font_size_override("font_size", 12)
+	_recipe_status_lbl.add_theme_color_override("font_color", UITheme.TEXT_MUTED)
+	recipe_hb.add_child(_recipe_status_lbl)
+
+	var apply_rec_btn: Button = Button.new()
+	apply_rec_btn.text = "APPLY OWNED"
+	apply_rec_btn.custom_minimum_size = Vector2(104, 28)
+	apply_rec_btn.pressed.connect(_on_apply_recipe_pressed)
+	recipe_hb.add_child(apply_rec_btn)
+
+	_recipe_craft_btn = Button.new()
+	_recipe_craft_btn.text = "CRAFT MISSING"
+	_recipe_craft_btn.custom_minimum_size = Vector2(118, 28)
+	_recipe_craft_btn.pressed.connect(_on_craft_recipe_pressed)
+	recipe_hb.add_child(_recipe_craft_btn)
+
 	_deck_stats_bar = DeckStatsBarScript.new()
 	right_vb.add_child(_deck_stats_bar)
 
@@ -588,7 +654,97 @@ func _refresh_editor_visuals() -> void:
 	_hand_count_lbl.modulate = Color.WHITE
 
 	_update_deck_warnings()
+	_refresh_recipe_status()
 	_refresh_card_pool()
+
+
+static func evaluate_recipe(recipe_cards: Array, path: String = CardCollectionStore.STORE_PATH) -> Dictionary:
+	var owned: Array[String] = []
+	var missing: Array[String] = []
+	var total_dust: int = 0
+	var all_actions: Array[ActionData] = CardCollectionStore.get_all_actions()
+	var action_by_name: Dictionary = {}
+	for a: ActionData in all_actions:
+		action_by_name[a.display_name] = a
+	for c_var: Variant in recipe_cards:
+		var cname: String = str(c_var)
+		if CardCollectionStore.is_card_owned(cname, path):
+			owned.append(cname)
+		else:
+			missing.append(cname)
+			var act: ActionData = action_by_name.get(cname) as ActionData
+			total_dust += CardCollectionStore.get_craft_cost(act)
+	return { "owned": owned, "missing": missing, "total_dust": total_dust }
+
+
+func _refresh_recipe_status() -> void:
+	if _recipe_option == null or _recipe_status_lbl == null or _recipe_craft_btn == null:
+		return
+	var idx: int = clampi(_recipe_option.selected, 0, DECK_RECIPES.size() - 1)
+	var rec: Dictionary = DECK_RECIPES[idx]
+	var cards: Array = rec.get("cards", []) as Array
+	var eval: Dictionary = evaluate_recipe(cards)
+	var owned_arr: Array[String] = eval["owned"] as Array[String]
+	var miss_arr: Array[String] = eval["missing"] as Array[String]
+	var dust_needed: int = int(eval["total_dust"])
+	var my_dust: int = int(CardCollectionStore.load_store().get("dust", 0))
+	if miss_arr.is_empty():
+		_recipe_status_lbl.text = "Owned %d/%d — Ready!" % [owned_arr.size(), cards.size()]
+		_recipe_status_lbl.add_theme_color_override("font_color", UITheme.ACCENT_CYAN)
+		_recipe_craft_btn.disabled = true
+		_recipe_craft_btn.text = "ALL OWNED"
+	else:
+		_recipe_status_lbl.text = "Owned %d/%d · %d missing (%d Dust)" % [owned_arr.size(), cards.size(), miss_arr.size(), dust_needed]
+		_recipe_status_lbl.add_theme_color_override("font_color", UITheme.FOIL_GOLD if my_dust >= dust_needed else UITheme.TEXT_MUTED)
+		_recipe_craft_btn.disabled = my_dust < dust_needed
+		_recipe_craft_btn.text = "CRAFT (%dD)" % dust_needed
+
+
+func _on_apply_recipe_pressed() -> void:
+	if _recipe_option == null:
+		return
+	var idx: int = clampi(_recipe_option.selected, 0, DECK_RECIPES.size() - 1)
+	var rec: Dictionary = DECK_RECIPES[idx]
+	_selected_class = rec.get("class_type", CharacterData.ClassType.HEAVY) as CharacterData.ClassType
+	var cls_idx: int = CLASS_ORDER.find(_selected_class)
+	if cls_idx >= 0 and _class_option != null:
+		_class_option.selected = cls_idx
+	var eval: Dictionary = evaluate_recipe(rec.get("cards", []) as Array)
+	var owned_arr: Array[String] = eval["owned"] as Array[String]
+	_selected_cards.clear()
+	var legal_pool: Array[ActionData] = CustomFighterStoreScript.get_legal_card_pool(_selected_class, _is_sandbox)
+	var legal_names: Dictionary = {}
+	for a: ActionData in legal_pool:
+		legal_names[a.display_name] = true
+	for cname: String in owned_arr:
+		if legal_names.has(cname) and _selected_cards.size() < ClassFactory.HAND_LIMIT:
+			_selected_cards.append(cname)
+	for a: ActionData in legal_pool:
+		if _selected_cards.size() >= ClassFactory.HAND_LIMIT:
+			break
+		if CardCollectionStore.is_card_owned(a.display_name) and not _selected_cards.has(a.display_name):
+			_selected_cards.append(a.display_name)
+	AudioManager.play_sfx("ui_confirm")
+	_status_lbl.text = "Applied %s (%d/%d cards)." % [str(rec["name"]), _selected_cards.size(), ClassFactory.HAND_LIMIT]
+	_refresh_editor_visuals()
+
+
+func _on_craft_recipe_pressed() -> void:
+	if _recipe_option == null:
+		return
+	var idx: int = clampi(_recipe_option.selected, 0, DECK_RECIPES.size() - 1)
+	var rec: Dictionary = DECK_RECIPES[idx]
+	var eval: Dictionary = evaluate_recipe(rec.get("cards", []) as Array)
+	var miss_arr: Array[String] = eval["missing"] as Array[String]
+	var dust_needed: int = int(eval["total_dust"])
+	var my_dust: int = int(CardCollectionStore.load_store().get("dust", 0))
+	if miss_arr.is_empty() or my_dust < dust_needed:
+		AudioManager.play_sfx("error")
+		return
+	for cname: String in miss_arr:
+		CardCollectionStore.craft_card(cname)
+	AudioManager.play_sfx("ui_confirm")
+	_on_apply_recipe_pressed()
 
 
 func _update_deck_warnings() -> void:

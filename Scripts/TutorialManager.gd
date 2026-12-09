@@ -89,53 +89,40 @@ const SCRIPTS = {
 	
 	"begin": {
 		"config": {
-			"environment": "Street",
-			"p1_name": "Nobody",
-			"p1_hp": 2,
-			"p1_sp": 8,
-			"p1_class": CharacterData.ClassType.NONE, 
+			"environment": "Dojo",
+			"p1_name": "Challenger",
+			"p1_hp": 4,
+			"p1_sp": 6,
+			"p1_class": CharacterData.ClassType.NONE,
 			"p1_deck": "toobasic",
-			
-			"p2_name": "Bad Kid",
-			"p2_hp": 5,
-			"p2_sp": 2,
+			"p2_name": "Sensei",
+			"p2_hp": 4,
+			"p2_sp": 6,
 			"p2_class": CharacterData.ClassType.NONE,
 			"p2_deck": "basic"
 		},
 		"steps": [
 			{
-				"sensei_text": "Who do you think you are kid? Some kind of fighter? Just try and hit me, see how that works out!",
-				"bot_card": "Basic Dodge",
+				"sensei_text": "[b]Turn 1 — Priority & Momentum[/b]\nLower SP Cost wins the opening Clash! Sensei is winding up [color=red]Basic Heavy (3 SP)[/color]. Play [color=cyan]Basic Light (1 SP)[/color] to strike first and seize Momentum!",
+				"bot_card": "Basic Heavy",
 				"player_card": "Basic Light",
 				"highlight": "card:Basic Light"
 			},
 			{
-				"sensei_text": "Nice try, think you got a combo going huh? Go on, I won't even dodge this time.",
-				"bot_card": "Basic Block",
-				"player_card": "Basic Light",
-				"highlight": "card:Basic Light"
+				"sensei_text": "[b]Turn 2 — Block & SP Recovery[/b]\nSensei answers with [color=red]Basic Light[/color]! Play [color=cyan]Basic Block[/color] to stop the hit and recover SP.",
+				"bot_card": "Basic Light",
+				"player_card": "Basic Block",
+				"highlight": "card:Basic Block"
 			},
 			{
-				"sensei_text": "Heh, didn't feel a thing. In fact I feel better than ever. You don't even have a technique, just flailing away!",
+				"sensei_text": "[b]Turn 3 — Guard Break Finisher[/b]\nSensei is turtling behind [color=cyan]Basic Block[/color]. Play [color=yellow]Basic Technical[/color] (Guard Break) to shatter their guard!",
 				"bot_card": "Basic Block",
 				"player_card": "Basic Technical",
 				"highlight": "card:Basic Technical"
 			},
-			{
-				"sensei_text": "Damn, broke through huh? [i]Better dodge this little runt instead, if he's just gonna keep tossing out light attacks...[/i]",
-				"bot_card": "Basic Dodge",
-				"player_card": "Basic Heavy",
-				"highlight": "card:Basic Heavy"
-			},
-			{
-				"sensei_text": "[b]WOAH,[/b] okay kid, I get it, I'll tell you where the circuit starts, just don't hit me like that again, catch your breath!",
-				"bot_card": "Basic Block",
-				"player_card": "Basic Positioning",
-				"highlight": "card:Basic Positioning"
-			},
 		],
-		"outro_text": "Alright, alright — [color=yellow]The Circuit[/color] is right through those doors! Head in to start a run, jump into Quick Match, or test your skills in [color=cyan]Dojo Trials[/color] to learn every trait interaction.",
-		"outro_button": "Enter The Circuit"
+		"outro_text": "First Clash Complete!\n\n[color=yellow]+1 Free Standard Pack unlocked![/color] Visit [color=cyan]Shop & Packs[/color] on the hub to rip it open.",
+		"outro_button": "Claim Pack & Enter Hub"
 	}
 }
 
@@ -236,8 +223,13 @@ func advance_step() -> bool:
 
 
 # --- UPDATED: END TUTORIAL ---
-func end_tutorial() -> void:
-	print("--- TUTORIAL COMPLETE (", active_tutorial_id, ") ---")
+func end_tutorial(skipped: bool = false) -> void:
+	print("--- TUTORIAL COMPLETE (", active_tutorial_id, ", skipped=", skipped, ") ---")
+	if active_tutorial_id == "begin" and not skipped and RunManager != null and RunManager.meta_data != null:
+		if not RunManager.meta_data.seen_menu_tutorials.has("ftue_pack_awarded"):
+			RunManager.meta_data.seen_menu_tutorials["ftue_pack_awarded"] = true
+			RunManager._save_global_data()
+			CardCollectionStore.grant_free_packs(1)
 	var target_scene: String = "res://Scenes/CarouselHub.tscn"
 
 	# 1. Reset variables

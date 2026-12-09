@@ -247,11 +247,6 @@ func apply_camera_impact(zoom_amount: float, shake_amount: float) -> void:
 
 
 func play_clash_animation(p1_card: ActionData, p2_card: ActionData) -> void:
-	if _effects_ctrl:
-		if p1_card != null and p1_card.is_super and GameManager.p1_data != null:
-			_effects_ctrl.call("play_super_cut_in", 1, GameManager.p1_data.character_name, p1_card.display_name, Color(0.25, 0.85, 1.0))
-		elif p2_card != null and p2_card.is_super and GameManager.p2_data != null:
-			_effects_ctrl.call("play_super_cut_in", 2, GameManager.p2_data.character_name, p2_card.display_name, Color(1.0, 0.32, 0.25))
 	if _stage_ctrl:
 		_stage_ctrl.call("play_clash_choreography", p1_card, p2_card)
 	if _effects_ctrl:
@@ -326,15 +321,7 @@ func set_spectator_mode(active: bool) -> void:
 			_spectator_bar.offset_right = 310.0
 			_spectator_bar.offset_top = -62.0
 			_spectator_bar.offset_bottom = -14.0
-			var st: StyleBoxFlat = StyleBoxFlat.new()
-			st.bg_color = Color(0.055, 0.055, 0.055, 0.94)
-			st.border_color = Color(0.55, 0.85, 1.0, 0.95)
-			st.set_border_width_all(2)
-			st.set_corner_radius_all(6)
-			st.content_margin_left = 14
-			st.content_margin_right = 14
-			st.content_margin_top = 6
-			st.content_margin_bottom = 6
+			var st: StyleBoxFlat = UITheme.make_panel_style(UITheme.BORDER_CYAN, UITheme.BG_PANEL, 14, 6)
 			_spectator_bar.add_theme_stylebox_override("panel", st)
 
 			var hb: HBoxContainer = HBoxContainer.new()
@@ -417,15 +404,8 @@ func _update_constraint_strip(
 		_constraint_panel.offset_right = 360.0
 		_constraint_panel.offset_top = -238.0
 		_constraint_panel.offset_bottom = -208.0
-		var st: StyleBoxFlat = StyleBoxFlat.new()
-		st.bg_color = Color(0.05, 0.05, 0.05, 0.92)
-		st.border_color = Color(0.85, 0.85, 0.85, 0.85)
+		var st: StyleBoxFlat = UITheme.make_panel_style(UITheme.FOIL_GOLD, UITheme.BG_PANEL, 12, 3)
 		st.set_border_width_all(1)
-		st.set_corner_radius_all(4)
-		st.content_margin_left = 12
-		st.content_margin_right = 12
-		st.content_margin_top = 3
-		st.content_margin_bottom = 3
 		_constraint_panel.add_theme_stylebox_override("panel", st)
 		_constraint_label = Label.new()
 		_constraint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -783,15 +763,7 @@ func _build_breadcrumb_pill() -> void:
 	_breadcrumb_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	_breadcrumb_panel.visible = false
 
-	var st: StyleBoxFlat = StyleBoxFlat.new()
-	st.bg_color = Color(0.05, 0.05, 0.07, 0.84)
-	st.border_color = Color(0.32, 0.34, 0.40, 0.85)
-	st.set_border_width_all(1)
-	st.set_corner_radius_all(10)
-	st.content_margin_left = 8
-	st.content_margin_right = 8
-	st.content_margin_top = 2
-	st.content_margin_bottom = 2
+	var st: StyleBoxFlat = UITheme.make_pill_style(UITheme.BORDER_CYAN, UITheme.BG_PANEL, 10, 8, 2)
 	_breadcrumb_panel.add_theme_stylebox_override("panel", st)
 	add_child(_breadcrumb_panel)
 	if inspect_popup != null:
@@ -821,15 +793,7 @@ func _build_breadcrumb_pill() -> void:
 	_breadcrumb_explain_panel.offset_bottom = 172.0
 	_breadcrumb_explain_panel.visible = false
 	_breadcrumb_explain_panel.z_index = 65
-	var est: StyleBoxFlat = StyleBoxFlat.new()
-	est.bg_color = Color(0.05, 0.06, 0.09, 0.96)
-	est.border_color = Color(0.45, 0.78, 1.0, 0.95)
-	est.set_border_width_all(2)
-	est.set_corner_radius_all(6)
-	est.content_margin_left = 12
-	est.content_margin_right = 12
-	est.content_margin_top = 6
-	est.content_margin_bottom = 6
+	var est: StyleBoxFlat = UITheme.make_panel_style(UITheme.ACCENT_CYAN, UITheme.BG_PANEL, 12, 6)
 	_breadcrumb_explain_panel.add_theme_stylebox_override("panel", est)
 	add_child(_breadcrumb_explain_panel)
 
@@ -911,15 +875,7 @@ func _build_online_hud_strip() -> void:
 	_online_timer_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_online_timer_panel.visible = false
 
-	var st: StyleBoxFlat = StyleBoxFlat.new()
-	st.bg_color = Color(0.05, 0.05, 0.07, 0.88)
-	st.border_color = Color(0.45, 0.45, 0.50, 0.90)
-	st.set_border_width_all(1)
-	st.set_corner_radius_all(6)
-	st.content_margin_left = 8
-	st.content_margin_right = 8
-	st.content_margin_top = 2
-	st.content_margin_bottom = 2
+	var st: StyleBoxFlat = UITheme.make_pill_style(UITheme.BORDER_CYAN, UITheme.BG_PANEL, 6, 8, 2)
 	_online_timer_panel.add_theme_stylebox_override("panel", st)
 	add_child(_online_timer_panel)
 
@@ -1018,18 +974,23 @@ func update_momentum(val: int) -> void:
 
 		slot.modulate = Color.WHITE
 		if val == 0:
-			style.bg_color = Color(0.1, 0.4, 0.5, 0.3) if slot_num <= GameManager.MOMENTUM_P1_MAX else Color(0.5, 0.1, 0.1, 0.3)
+			style.bg_color = UITheme.BG_ALT.lerp(UITheme.DEFENCE_COL, 0.22) if slot_num <= GameManager.MOMENTUM_P1_MAX else UITheme.BG_ALT.lerp(UITheme.OFFENCE_COL, 0.22)
+			style.shadow_size = 0
 			slot.scale = Vector2.ONE
 		elif slot_num == val:
-			style.bg_color = Color.CYAN if slot_num <= GameManager.MOMENTUM_P1_MAX else Color.RED
+			var active_col: Color = UITheme.ACCENT_CYAN if slot_num <= GameManager.MOMENTUM_P1_MAX else UITheme.OFFENCE_COL
+			style.bg_color = active_col
 			style.bg_color.a = 1.0
+			style.shadow_color = Color(active_col.r, active_col.g, active_col.b, 0.55)
+			style.shadow_size = 6
 			slot.pivot_offset = slot.size / 2.0
 			slot.scale = Vector2(1.35, 1.35)
 			var tween: Tween = create_tween()
 			tween.tween_property(slot, "scale", Vector2.ONE, 0.32).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 			_momentum_tweens[i] = tween
 		else:
-			style.bg_color = Color(0.1, 0.4, 0.5, 0.4) if slot_num <= GameManager.MOMENTUM_P1_MAX else Color(0.5, 0.1, 0.1, 0.4)
+			style.bg_color = UITheme.BG_ALT.lerp(UITheme.DEFENCE_COL, 0.30) if slot_num <= GameManager.MOMENTUM_P1_MAX else UITheme.BG_ALT.lerp(UITheme.OFFENCE_COL, 0.30)
+			style.shadow_size = 0
 			slot.scale = Vector2.ONE
 
 		slot.queue_redraw()
@@ -1063,15 +1024,15 @@ func _build_momentum_track() -> void:
 		style.set_corner_radius_all(2)
 
 		if i <= GameManager.MOMENTUM_P1_MAX:
-			style.bg_color = Color(0.1, 0.4, 0.5, 0.5)
+			style.bg_color = UITheme.BG_ALT.lerp(UITheme.DEFENCE_COL, 0.30)
 			if i == 1:
 				style.border_width_left = 4
-				style.border_color = Color.CYAN
+				style.border_color = UITheme.ACCENT_CYAN
 		else:
-			style.bg_color = Color(0.5, 0.1, 0.1, 0.5)
+			style.bg_color = UITheme.BG_ALT.lerp(UITheme.OFFENCE_COL, 0.30)
 			if i == GameManager.TOTAL_MOMENTUM_SLOTS:
 				style.border_width_right = 4
-				style.border_color = Color.RED
+				style.border_color = UITheme.OFFENCE_COL
 
 		slot.add_theme_stylebox_override("panel", style)
 		if SettingsManager != null and SettingsManager.is_colorblind_markers():

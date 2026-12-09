@@ -189,7 +189,9 @@ func _on_status_applied(target_id: int, status_name: String) -> void:
 		return
 	var actor: FighterActor = p1_actor if target_id == 1 else p2_actor
 	if actor != null:
-		actor.play_action(&"dodge", 1.0 if target_id == 1 else -1.0, 1.2)
+		var facing_dir: float = 1.0 if target_id == 1 else -1.0
+		actor.play_action(&"dodge", facing_dir, 1.2)
+		_spawn_hit_sparks(actor.get_torso_global_position(), -facing_dir, UITheme.ACCENT_CYAN, 10, 280.0)
 
 
 func _on_wall_crush(target_id: int, _damage: int) -> void:

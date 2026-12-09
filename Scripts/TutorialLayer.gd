@@ -32,12 +32,10 @@ func _ready() -> void:
 
 	# Polish MessageBox framing & add keyboard hint
 	if message_box != null:
-		var st: StyleBoxFlat = StyleBoxFlat.new()
-		st.bg_color = Color(0.06, 0.06, 0.06, 0.96)
-		st.border_color = Color(0.85, 0.85, 0.85, 1.0)
-		st.set_border_width_all(2)
-		st.set_corner_radius_all(6)
-		message_box.add_theme_stylebox_override("panel", st)
+		message_box.add_theme_stylebox_override("panel", UITheme.make_panel_style(UITheme.BORDER_CYAN, UITheme.BG_PANEL, 16, 12))
+	if skip_btn != null:
+		skip_btn.add_theme_stylebox_override("normal", UITheme.make_button_style(UITheme.BORDER_CYAN, UITheme.BG_BTN, 10, 6))
+		skip_btn.add_theme_stylebox_override("hover", UITheme.make_button_style(UITheme.ACCENT_CYAN, UITheme.BG_BTN_HOVER, 10, 6))
 
 	var vb: VBoxContainer = get_node_or_null("MessageBox/MarginContainer/VBoxContainer") as VBoxContainer
 	if vb != null:
@@ -159,4 +157,4 @@ func _on_skip_pressed() -> void:
 	get_tree().paused = false
 	if darkener.material:
 		darkener.material.set_shader_parameter("radius_px", 0.0)
-	TutorialManager.end_tutorial()
+	TutorialManager.end_tutorial(true)

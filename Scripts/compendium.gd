@@ -193,6 +193,24 @@ func _build_library_filter_bar() -> void:
 	_lib_count_lbl.add_theme_color_override("font_color", Color(0.75, 0.75, 0.75))
 	bar.add_child(_lib_count_lbl)
 
+	var milestone_strip: Label = Label.new()
+	var cstore: Dictionary = CardCollectionStore.load_store()
+	var all_cnt: int = maxi(1, CardCollectionStore.get_all_actions().size())
+	var owned_cnt: int = (cstore.get("owned_cards", []) as Array).size()
+	var foil_cnt: int = (cstore.get("foil_cards", []) as Array).size()
+	var claimed_m: Array = cstore.get("claimed_milestones", []) as Array
+	var next_m: String = "All Set & Foil Milestones Unlocked!"
+	for m: Dictionary in CardCollectionStore.MILESTONES:
+		if not claimed_m.has(str(m.get("id", ""))):
+			next_m = "Next: %s (+%d Pack%s)" % [str(m.get("label", "")), int(m.get("packs", 1)), "s" if int(m.get("packs", 1)) != 1 else ""]
+			break
+	milestone_strip.text = "Set: %d/%d (%d%%)  ·  ✦ Foils: %d  ·  %s" % [
+		owned_cnt, all_cnt, roundi(100.0 * float(owned_cnt) / float(all_cnt)), foil_cnt, next_m
+	]
+	milestone_strip.add_theme_font_size_override("font_size", 12)
+	milestone_strip.add_theme_color_override("font_color", UITheme.ACCENT_CYAN)
+	wrapper.add_child(milestone_strip)
+
 	margin_parent.remove_child(card_grid)
 	wrapper.add_child(card_grid)
 	margin_parent.add_child(wrapper)

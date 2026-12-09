@@ -1,9 +1,12 @@
 extends Control
 
+const BountyStoreScript = preload("res://Scripts/Meta/BountyStore.gd")
+
 const TABS: Array[Dictionary] = [
 	{ "key": "daily", "label": "DAILY CHALLENGE", "scene": "res://Scenes/MenuDailyChallenge.tscn" },
 	{ "key": "gauntlet", "label": "IRON GAUNTLET", "scene": "res://Scenes/MenuGauntlet.tscn" },
 	{ "key": "boss_rush", "label": "BOSS RUSH", "scene": "res://Scenes/MenuBossRush.tscn" },
+	{ "key": "bounties", "label": "BOUNTIES", "script": "res://Scripts/MenuBounties.gd" },
 ]
 
 var _tab_btns: Array[Button] = []
@@ -23,10 +26,20 @@ func _ready() -> void:
 				initial_idx = 1
 			"boss_rush":
 				initial_idx = 2
+			"bounties":
+				initial_idx = 3
 			_:
 				initial_idx = 0
 		RunManager.return_to_subtab = ""
+	refresh_bounty_badge()
 	select_tab(initial_idx)
+
+
+func refresh_bounty_badge() -> void:
+	if _tab_btns.size() <= 3:
+		return
+	var claimable: int = BountyStoreScript.get_claimable_count()
+	_tab_btns[3].text = "BOUNTIES (%d!)" % claimable if claimable > 0 else "BOUNTIES"
 
 
 func _build_shell() -> void:
@@ -77,7 +90,16 @@ func select_tab(tab_idx: int) -> void:
 	for ch: Node in _body.get_children():
 		_body.remove_child(ch)
 		ch.queue_free()
-	var packed: PackedScene = load(str(TABS[_active_idx]["scene"])) as PackedScene
+	var tab_def: Dictionary = TABS[_active_idx]
+	if tab_def.has("script"):
+		var scr: Script = load(str(tab_def["script"])) as Script
+		if scr != null:
+			var ctrl: Control = Control.new()
+			ctrl.set_script(scr)
+			ctrl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			_body.add_child(ctrl)
+		return
+	var packed: PackedScene = load(str(tab_def["scene"])) as PackedScene
 	if packed != null:
 		var inst: Node = packed.instantiate()
 		_body.add_child(inst)

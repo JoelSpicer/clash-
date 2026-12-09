@@ -9,6 +9,8 @@ const MatchTelemetryScript = preload("res://Scripts/Meta/MatchTelemetry.gd")
 const AchievementCatalogScript = preload("res://Scripts/Data/AchievementCatalog.gd")
 const AchievementManagerScript = preload("res://Scripts/Meta/AchievementManager.gd")
 const CustomFighterStoreScript = preload("res://Scripts/Meta/CustomFighterStore.gd")
+const CustomFighterBuilderScript = preload("res://Scripts/CustomFighterBuilder.gd")
+const BountyStoreScript = preload("res://Scripts/Meta/BountyStore.gd")
 
 var _passed: int = 0
 var _failed: int = 0
@@ -78,6 +80,7 @@ func _ready() -> void:
 	_test_fight_tape_gauntlet_and_daily_challenge()
 	_test_new_feature_suite()
 	_test_all_28_dojo_trials()
+	_test_packs_bounties_recipes_and_ftue()
 
 	# Restore user's meta save data cleanly
 	TrialManager.clear_active_trial()
@@ -1465,5 +1468,87 @@ func _find_card(c: CharacterData, card_name: String) -> ActionData:
 		if a.display_name == card_name:
 			return a
 	return null
+
+
+func _test_packs_bounties_recipes_and_ftue() -> void:
+	var test_col_path: String = "user://test_fresh_collection.json"
+	var test_bounty_path: String = "user://test_bounties.json"
+	if FileAccess.file_exists(test_col_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(test_col_path))
+	if FileAccess.file_exists(test_bounty_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(test_bounty_path))
+
+	# 1. Fresh collection defaults & 5T/8T pack costs
+	var fresh: Dictionary = CardCollectionStore.load_store(test_col_path)
+	var starters: Array[String] = CardCollectionStore.get_starter_card_names()
+	_check("Fresh collection starts with STARTING_FREE_PACKS (2)", int(fresh.get("free_packs", 0)) == CardCollectionStore.STARTING_FREE_PACKS)
+	_check("Fresh collection starts with 0 dust", int(fresh.get("dust", -1)) == 0)
+	_check("Fresh collection owns exact starter set", (fresh.get("owned_cards", []) as Array).size() == starters.size())
+	_check("Standard pack costs 5T", int(CardCollectionStore.PACK_COSTS.get("standard", 0)) == 5)
+	_check("Offence pack costs 8T", int(CardCollectionStore.PACK_COSTS.get("offence", 0)) == 8)
+	_check("Defence pack costs 8T", int(CardCollectionStore.PACK_COSTS.get("defence", 0)) == 8)
+
+	# 2. Opening a free pack grants 3 cards cleanly on isolated path
+	var pack_res: Dictionary = CardCollectionStore.open_pack("standard", true, test_col_path)
+	_check("Opening free standard pack succeeds", bool(pack_res.get("ok", false)))
+	var pulled: Array = pack_res.get("cards", []) as Array
+	_check("Standard pack grants 3 cards", pulled.size() == CardCollectionStore.CARDS_PER_PACK)
+	var after_open: Dictionary = CardCollectionStore.load_store(test_col_path)
+	_check("Free pack count decrements by 1", int(after_open.get("free_packs", -1)) == CardCollectionStore.STARTING_FREE_PACKS - 1)
+
+	# 3. BountyStore deterministic generation, progress & double-claim block
+	var bstore: Dictionary = BountyStoreScript.load_store(test_bounty_path, "2026-12-09")
+	var daily: Array = bstore.get("daily", []) as Array
+	var weekly: Array = bstore.get("weekly", []) as Array
+	_check("BountyStore generates 3 daily bounties", daily.size() == BountyStoreScript.DAILY_COUNT)
+	_check("BountyStore generates 2 weekly bounties", weekly.size() == BountyStoreScript.WEEKLY_COUNT)
+
+	var fake_stats: Dictionary = {
+		"wins": 1,
+		"matches": 1,
+		"parries": 10,
+		"dodges": 10,
+		"guard_breaks": 10,
+		"damage_dealt": 30,
+		"supers_used": 10,
+		"wall_crushes_inflicted": 10,
+		"clashes": 40,
+	}
+	var completed_cnt: int = BountyStoreScript.record_match_progress(fake_stats, true, test_bounty_path, "2026-12-09")
+	BountyStoreScript.record_match_progress(fake_stats, true, test_bounty_path, "2026-12-09")
+	_check("BountyStore records match progress & completes bounties", completed_cnt >= 1)
+	var first_daily_id: String = str((daily[0] as Dictionary).get("id", ""))
+	var claim1: Dictionary = BountyStoreScript.claim_bounty(first_daily_id, test_bounty_path, false, "2026-12-09")
+	_check("Claiming completed bounty succeeds with positive reward", bool(claim1.get("ok", false)) and int(claim1.get("reward", 0)) > 0)
+	var claim2: Dictionary = BountyStoreScript.claim_bounty(first_daily_id, test_bounty_path, false, "2026-12-09")
+	_check("Double-claiming the same bounty is blocked", not bool(claim2.get("ok", true)))
+
+	# 4. Deck Recipe evaluation against isolated collection
+	var rec_cards: Array = CustomFighterBuilderScript.DECK_RECIPES[0].get("cards", []) as Array
+	var eval: Dictionary = CustomFighterBuilderScript.evaluate_recipe(rec_cards, test_col_path)
+	var owned_arr: Array = eval.get("owned", []) as Array
+	var miss_arr: Array = eval.get("missing", []) as Array
+	_check("evaluate_recipe partitions all recipe cards into owned + missing", owned_arr.size() + miss_arr.size() == rec_cards.size())
+	_check("evaluate_recipe computes non-negative total_dust", int(eval.get("total_dust", -1)) >= 0)
+
+	# 5. FTUE 3-turn Interactive First Clash validation
+	var ftue: Dictionary = TutorialManager.SCRIPTS.get("begin", {}) as Dictionary
+	var ftue_steps: Array = ftue.get("steps", []) as Array
+	_check("FTUE begin script has exactly 3 interactive steps", ftue_steps.size() == 3)
+	var all_actions: Array[ActionData] = CardCollectionStore.get_all_actions()
+	var action_names: Dictionary = {}
+	for a: ActionData in all_actions:
+		action_names[a.display_name] = true
+	var all_ftue_cards_valid: bool = true
+	for st: Variant in ftue_steps:
+		var sd: Dictionary = st as Dictionary
+		if not action_names.has(str(sd.get("player_card", ""))) or not action_names.has(str(sd.get("bot_card", ""))):
+			all_ftue_cards_valid = false
+	_check("All FTUE step player_card and bot_card names exist in ActionData catalog", all_ftue_cards_valid)
+
+	if FileAccess.file_exists(test_col_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(test_col_path))
+	if FileAccess.file_exists(test_bounty_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(test_bounty_path))
 
 #endregion

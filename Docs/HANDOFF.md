@@ -1,86 +1,42 @@
 # Session Handoff Log
 
-**Last Updated:** 2026-12-07
-**Current Branch / Sync Status:** `main` (base `1eb4c9e` + uncommitted 8-feature polish & Tournament Cup milestone ready to commit & push).
+**Last Updated:** 2026-12-09
+**Current Branch / Sync Status:** `main` (base `e13e301` + uncommitted Battle HUD/VFX, Bounties, Deck Recipes, Collection Milestones UI & 3-Turn FTUE milestone).
 **Engine:** Godot **4.7.2-stable** (GDScript 2.0, strict static typing)
 
 ## Active Focus
-- **Major Content, 7-Arena, 14-Preset, Lab Mode, Balance & Audit Milestone Complete (`ALL_ASSETS_CHECKED=152 LOAD_ERRORS=0`, `120 PASSED / 0 FAILED` Regression, `30 PASSED / 0 FAILED` Scene Smoke, `EXPORT_EXIT=0`):**
-  - Shipped **4 New Arenas** (`Cage` 4-slot, `Subway` 6-slot, `Rooftop` 8-slot, `Colosseum` 12-slot — 7 total wired everywhere with 1600×900 stage art, ambient VFX, and League 2+ Hazards).
-  - Shipped **4 New Signature Preset Fighters** (Lv.1 & Lv.6 — *Bastion Vance*, *Vesper Kaine*, *Volt Reyes*, *Cipher Sato* — 14 presets total).
-  - Shipped **Training Room / Lab Mode** (`MenuTraining.tscn`, `TrainingLabOverlay.gd`), **Circuit 2.0 Content Drop** (+8 Equipment → 25 total, +6 EventRoom encounters → 16 total, Boss Intro & Phase II barks for all 12 modifiers), **Accessibility Suite & Gamepad Focus** (`SettingsManager`, `MenuSettings`, `FocusHelper`), and **Live-Scene Smoke Test Suite** (`SceneSmokeSuite.tscn`).
-  - Completed **1,792-match Balance Telemetry Pass** (`Master Light` buffed to Cost 2 Opener → `Quick_Lv6` lifted from `39.0%` → `48.8%`, Lv.6 classes converged to `41.8%–58.5%`) and **Full Zero-Warning Code Audit**.
-  - **Fresh Web Export Built:** `../Web Export/index.html` rebuilt cleanly (`EXPORT_EXIT=0`).
+- **Cyber-Dojo Battle HUD/VFX, Progression, FTUE & Release-Prep Milestone Complete (`ALL_ASSETS_CHECKED=176 LOAD_ERRORS=0`, `149 PASSED / 0 FAILED` Regression, `60 PASSED / 0 FAILED` Scene Smoke, Web Export `EXPORT_EXIT=0`):**
+  - **Battle HUD & Combat VFX Cyber-Dojo Pass (`UITheme.gd`, `BattleUI.gd`, `PlayerHud.gd`, `BattleEffectsController.gd`, `BattleTooltipController.gd`, `BattleInspectPanel.gd`, `CardButton.gd`, `BattleHandController.gd`, `VFXManager.gd`, `BattleStageController.gd`):**
+    - Unified all Battle HUD panels (`SpectatorBar`, `ActiveConstraintStrip`, `ClashBreadcrumbPill`, `ClashRuleExplainPanel`, `OnlineTurnTimerPanel`, `PlayerHud` combo/status pills, `CardButton` neon glow & `CostPanel`, `BattleHandController` tabs/passive toggles, `BattleTooltipController` badges, `BattleInspectPanel` traits banner) onto `UITheme` (`make_panel_style`, `make_button_style`, `make_pill_style`).
+    - Upgraded Momentum track with Cyber-Dojo cyan/crimson slots and glowing active slot, fixed `show_clash_outcome_banner()` to honor its `accent` parameter, deduplicated double Super Cut-In playback, added additive `CanvasItemMaterial` + Cyber-Dojo tints + full particle warmup in `VFXManager.gd`, and added Dodge dash sparks in `BattleStageController.gd`.
+  - **Daily & Weekly Bounties (`BountyStore.gd`, `MenuBounties.gd`, `MenuChallengesHub.gd`, `MatchTelemetry.gd`, `SaveBackupStore.gd`):**
+    - Deterministic UTC date/week seeded **3 Daily (`2T`–`3T`) + 2 Weekly (`5T`–`6T`)** bounties stored in `user://bounties.json`, automatically updated post-match via `MatchTelemetry._on_game_over()`, with a `BOUNTIES` tab + claimable badge inside `MenuChallengesHub`.
+  - **Deck Recipes & Crafting (`CustomFighterBuilder.gd`):**
+    - Added 6 curated 8-card `DECK_RECIPES` with `evaluate_recipe()` ownership/dust breakdown (`Owned X/8 · Y missing (Z Dust)`), `APPLY OWNED`, and `CRAFT MISSING` buttons.
+  - **Collection & Foil Milestones UI (`MenuProfile.gd`, `compendium.gd`):**
+    - Added Tab 6 (`Collection`, hotkey `6`) in `MenuProfile.gd` showing Set Completion %, Foil count, Dust, Free Packs, and all 6 `CardCollectionStore.MILESTONES` progress cards; added compact Set & Foil progress strip in `compendium.gd`.
+  - **3-Turn Interactive First Clash FTUE (`TutorialManager.gd`, `TutorialLayer.gd`):**
+    - Streamlined `SCRIPTS["begin"]` into a crisp 3-turn Dojo clash (Priority/Momentum, Block/SP Recovery, Guard Break Finisher) awarding `+1 Free Standard Pack` once upon completion (skipped if the player uses `Skip Tutorial [Esc]`).
 
 ## Completed Recently (Chronological Highlights)
-- [x] **12-Feature VFX, Boss Rush, Coaching, Replay & Web Release Pass (Working Tree on `main`):**
-  - **Arena Atmosphere & Hit-Spark/Clash VFX (`BattleStageController.gd`):** Dojo sakura petals, Ring overhead spotlights + heavy-hit crowd flash, Street rain + neon rims; directional hit sparks, Parry golden hex burst, Guard Break shatter burst, and Wall Crush shockwave.
-  - **Low-HP Clutch Vignette & Super Cut-In (`BattleEffectsController.gd`, `BattleUI.gd`):** Pulsing crimson clutch vignette + danger audio at `≤2 HP`, and 0.42s diagonal `★ SUPER ART ★` cut-in banner with speed lines.
-  - **Fighter Mastery & Titles (`AchievementCatalog.gd`, `AchievementManager.gd`, `MenuProfile.gd`, `Multi.gd`):** Expanded to 24 achievements with per-class mastery ranks (`UNRANKED`→`GRANDMASTER`), 6 new titles, and equipped title badge in Online Lobby.
-  - **Endless Boss Rush Mode (`BossRushStore.gd`, `MenuBossRush.tscn`, `MenuBossRush.gd`, `CarouselHub.gd`, `GameOverScreen.gd`):** Escalating 12-Boss queue with `+2 HP` recovery + 3-pick Gear/Heal pitstop rewards and persistent best streak (`user://boss_rush.json`).
-  - **Builder Sparring Dummy & Deck Archetype Meter (`DeckStatsBar.gd`, `CustomFighterBuilder.gd`, `DeckEditScreen.gd`, `pausemenu.gd`):** 1-click `TEST IN ARENA` with instant draft restore + live Offence/Defence/Avg SP/Opener/GB/Parry archetype strip.
-  - **Interactive Clash Rule Breakdown & Combat Hotkeys (`MatchTelemetry.gd`, `BattleUI.gd`, `GameOverScreen.gd`, `BattleHandController.gd`):** Clickable rule explanations on Breadcrumb & Key Clashes + `1–8` / `Q` / `E` / `R` / `T` / `Space` combat hotkeys.
-  - **Rivalry Ledger & `TAPE1:` Replay Share Codes (`FightTapeStore.gd`, `FightTapeViewer.gd`, `MenuProfile.gd`):** Head-to-head W/L rivalry table + Base64 `TAPE1:` copy/paste replay sharing.
-  - **Web Release Polish (`CarouselHub.gd`, `export_presets.cfg`):** First-launch Dojo Basics vs Jump In prompt, top-bar `AUDIO: ON/OFF` mute toggle, and dark Web canvas styling.
-  - **Regression Tests:** Expanded `CombatRegressionSuite.gd` to **`116 PASSED / 0 FAILED`**.
-- [x] **8-Feature Visual, Tournament Cup & Online Upgrade Pass (Working Tree on `main`):**
-  - **Full-Body Sprites in Menus & Victory Screens:** Added `Scripts/UI/FighterSpritePreview.gd` (live `AnimatedSprite2D` + idle/buff/ko poses + optional Boss aura + portrait fallback) and wired it into `MenuQuick`, `MenuArcade`, `Multi`, `VsScreen`, `GameOverScreen`, and `LeagueVictoryScreen`.
-  - **Boss & Rival Visual Variants:** Added `Data/Shaders/fighter_aura.gdshader` (WebGL-safe rim glow + tint + animated pulse) and `FighterActor.resolve_variant_accent()` + `CPUParticles2D` aura wisps + Phase II surge for all 12 Boss modifiers and Rival matches.
-  - **Hitstop & Impact Freeze Polish:** Added `FighterActor.apply_hitstop()` / `BattleStageController.trigger_hitstop()` (non-`time_scale`) on heavy hits (`≥3` dmg), Guard Breaks, Parries, and Wall Crushes, plus anticipation, squash/stretch, and KO bounce juice.
-  - **In-Combat 3-Clash Breadcrumb Pill:** Added compact `ClashBreadcrumbPill` below MomentumTracker in `BattleUI.gd` showing the last 3 clashes.
-  - **Post-Match "Key Clash" Timeline:** Extended `MatchTelemetry.gd` with per-clash swing tracking & `format_timeline_bbcode()`; added 1-line `★ Key Clash` highlight + `KEY CLASHES` modal beside `VIEW LOG` and `FIGHT TAPE` in `GameOverScreen.gd`.
-  - **8-Fighter Tournament Cup Mode:** Created `Scripts/Meta/CupBracketStore.gd`, `Scenes/MenuCup.tscn`, and `Scripts/MenuCup.gd` (Premade/Custom 8-seed setup, Human/CPU toggles, Play / Spectate / Fast-Sim / Fast-Sim-to-Human, Champion pedestal); wired into `CarouselHub` (`PLAY` category), `RunManager`, `CombatArena`, and `GameOverScreen`.
-  - **Custom Fighter Share Codes:** Added `CLASH1:` Base64 encode/decode with legal card-pool validation & Point-Buy clamping in `CustomFighterStore.gd`, plus Copy/Import modal in `CustomFighterBuilder.gd`.
-  - **Online Private Room Codes, 20s Turn Timer & Best-of-3 Rematch:** Extended `NetworkManager.gd` (preserving all existing RPC signatures), `Multi.gd`, `CombatArena.gd`, `BattleUI.gd`, and `GameOverScreen.gd`.
-  - **Regression Tests:** Expanded `CombatRegressionSuite.gd` from `105` → `110` tests (`110 PASSED / 0 FAILED`).
-- [x] **Full Code Audit & Product Polish (`8c2b151`, `e24a490`):**
-  - Hardened server-side card validation in `CombatArena`, peer guards in `NetworkManager`, modernized legacy string RPCs, atomic `.tmp` + rename JSON saves, 100% strict static typing across all scripts.
-  - Freed `165.9 MB` of unused Art/Audio assets; added PauseMenu audio sliders + `1.0×/1.5×/2.0×` Combat Speed, Active Constraint Strip, archetype card icons, wired `buff.wav`/`clash_win.wav`/`game_start.ogg`, `+6` Equipment, and `+6` Boss Modifiers.
-- [x] **3-Category `CarouselHub` & Nav Strip Stability (`5f01323`, `05a370c`):**
-  - Reorganized hub into 3 categories (`PLAY` / `DOJO & CODEX` / `META & SETTINGS`) with locked identical stylebox margins/borders across normal/hover/pressed/focus states so the nav strip never shifts size.
-- [x] **Full-Body Animated Fighter Sprites in Combat (`1619bce`, `abfb369`):**
-  - Built `FighterAnimResolver`, `FighterActor`, `BattleStageController`, and 48 transparent `320×320` key-pose PNGs + 4 `SpriteFrames` `.tres` in `Data/Sprites/` (12 poses per archetype: Heavy, Patient, Quick, Technical).
-  - Hid redundant HUD portraits in combat, anchored VFX to live fighter torsos, and moved clash reveal cards to the outer left/right flanks (`22px` margins) so sprite clashes stay 100% unobstructed.
-- [x] **CPU vs CPU Spectator Mode (`99d3337`):**
-  - Added `CPU vs CPU (Spectate)` option in Quick Match with live bottom Spectator Bar (`SPEED` cycle + mid-match `TAKE OVER P1`).
-- [x] **Removed `FEINT_CHECK` Phase Completely (`3379240`):**
-  - Removed the two-phase Feint flow across `GameManager`, `CombatArena`, `BattleUI`, `BotDecisionMaker`, and `MatchState`; reworked all 4 former Feint cards (`Read Defence`, `Read Offence`, `Go with the Flow`, `Wind Up`) into clean single-phase Read/Bait actions and updated Dojo Trials + tests.
-- [x] **Restyled All 5 Legacy Menus (`38b3951`, `bd6ddb0`, `d0648c1`):**
-  - Upgraded `MenuArcade.gd` (The Circuit), `Multi.gd` (Online Multiplayer), `compendium.gd` (Compendium), `ShopTerminal.gd` (Network Terminal), and `MenuSettings.gd` (3 side-by-side cards: `AUDIO`, `VIDEO & GAMEPLAY`, collapsible `DEVELOPER TOOLS`) purely in GDScript to match the `#111111` dark-card UI without editing `.tscn` files.
-  - Fixed `Multi.gd` `0×0` anchor collapse inside `CarouselHub` and `MenuArcade.gd` card sizing/overflow.
-- [x] **CPU vs CPU Telemetry Balance Passes 1–3 (`45a3bb5`, `582fe00`, `bddfd22`, `c30e95e`):**
-  - Added reusable 1,200-match headless simulator: `Scenes/Tests/BalanceTelemetrySuite.tscn` + `Scripts/Tests/BalanceTelemetrySuite.gd` (Tier 1 Lv.1 Base Classes, Tier 2 Lv.1 Presets, Tier 3 Lv.6 Presets, Tier 4 Lv.6 All-4-Classes).
-  - Tuned `Discombobulate` (`Cost 0 → 1`), `Weave` (`Dodge 2, FB 0`), `Preparation` (`Fall Back 2 → 3`), `Adept Light` (`Opener, Cost 2, Dmg 2`), `Read Defence` (`Cost 2, Dmg 1, GB, Open 2`), `Read Offence` (`Cost 2, Ddg 1, Open 2, Opp 1`), `Wind Up` (`Cost 2, Blk 1, Dmg 1, Mom 1, Opp 2`), `Quick Dodge` (`Cost 0, Ddg 1, Mom 1`), `Slip Behind` (`Cost 2, Ddg 2, Open 2`), `Advancing Parry` (`Cost 2, Ddg 1, Mom 1, Parry`), `Headbutt` (`Cost 1, Mom 1, Tir 2`), and `AIBalanced.gd` (`opportunity` + `recover_value` scoring).
-  - Result: **0 exact duplicates**, **0 strict-dominance pairs** across all 88 actions; Lv.1 presets `42.5%–59.9%`; Lv.6 `Crash` vs `Kaiji` `53.2% vs 46.7%`; zero P1/P2 side bias (`~50/50`).
-- [x] **12 Action Renames & Casing Polish (`ea6fd22`):**
-  - Renamed 9 role-mismatched actions (`Unassailable Stance → Lead In`, `Untouchable Dodge → Slip & Reverse`, `Master Dodge → Opportunistic Dodge`, `Drop Punch → Cross Counter`, `Active Block → Guarded Parry`, `Uppercut → Drive Forward`, `Knee Crush → Shoulder Charge`, `Pummel → Harass`, `Push Kick → Create Space`) + title-cased 3 (`Wind Up`, `Step Up`, `Parry Follow-Up`).
-  - Kept `.tres` filenames/UIDs intact and added `ACTION_NAME_TO_FILE` in `Scripts/ClassFactory.gd` so existing saves & custom fighters stay 100% compatible; synced `ID_TO_NAME_MAP`, Lv.6 presets, `TrialCatalog.gd`, `BalanceTelemetrySuite.gd`, and `CombatRegressionSuite.gd`.
+- [x] **Card Packs, Owned Collection, Dust Crafting, Foils & 5T/8T Economy (`cc1b028`, `0aac01d`, `e13e301`):**
+  - `CardCollectionStore.gd` (`user://card_collection.json`) with `5T` Standard / `8T` Offence & Defence packs, `STARTING_FREE_PACKS = 2`, 15-pack Super Pity, 3% Foil sheen (`foil_sheen.gdshader`), Dust crafting, Daily Deals, universal Circuit Token payouts, and Dev Unlock-All toggle.
+- [x] **10-Pillar CarouselHub Consolidation (`c3840a5`):**
+  - Unified 4-mode Quick Match (`MenuQuick.gd`: P1 vs CPU, CPU vs CPU, Local 2P, Online), Shop & Packs (`MenuShopHub.gd`), Challenges (`MenuChallengesHub.gd`), and Dojo (`MenuDojoHub.gd`).
+- [x] **Cyber-Dojo Global Theme & MainMenu Overhaul (`0aac01d`):**
+  - `UITheme.gd` (`#090D18` / `#00DCF9` / `#F22E73` / `#FAB81A`), live `MainMenu.gd` hero fighter previews, ambient particles, and Video settings.
+- [x] **Release Polish & Save Backups (`bdcc4fe`):**
+  - `SaveBackupStore.gd`, trimmed unused assets, Credits/Controls modal, and network handshake hardening.
 
 ## Known Issues & Blockers
-- **Console / Build Errors:** **None** (`ALL_ASSETS_CHECKED=152 LOAD_ERRORS=0`, `0` warnings, `CombatRegressionSuite.tscn`: **120 PASSED / 0 FAILED**, `SceneSmokeSuite.tscn`: **30 PASSED / 0 FAILED**, Web Export `EXPORT_EXIT=0`).
-  - *Minor headless-only Godot exit note:* Headless `--quit` occasionally logs `WARNING: 1 ObjectDB instance was leaked at exit` / `1 resources still in use at exit` — harmless autoload teardown noise, not a gameplay bug.
-- **Uncommitted Work:** All new arenas, presets, Lab Mode, Circuit 2.0 content, Accessibility, balance tuning, and tests are ready to commit and push to `origin/main`.
+- **Console / Build Errors:** **None** (`ALL_ASSETS_CHECKED=176 LOAD_ERRORS=0`, `0` warnings, `CombatRegressionSuite.tscn`: **149 PASSED / 0 FAILED**, `SceneSmokeSuite.tscn`: **60 PASSED / 0 FAILED**, Web Export `EXPORT_EXIT=0`).
+- **Windows Desktop Export Blocked by Missing Templates:** `Godot --export-release "Windows Desktop"` exited with `1` because Godot 4.7.2-stable Windows export templates are not installed at:
+  - `C:/Users/js24afn/AppData/Roaming/Godot/export_templates/4.7.2.stable/windows_debug_x86_64.exe`
+  - `C:/Users/js24afn/AppData/Roaming/Godot/export_templates/4.7.2.stable/windows_release_x86_64.exe`
+  Install them in Godot Editor via `Editor -> Manage Export Templates` to enable `CLASH.exe` export.
 
-## Exact Next Steps (Resume on Other PC)
-1. **Commit & Sync Repo:** Commit the 8-feature milestone on `main` and `git push` (then `git pull origin main` on the other PC).
-2. **Interactive Playtest:** Spot-check in Godot Editor / Web Export:
-   - Full-body sprites in Quick Match, Circuit, Online, VS Screen, Game Over, and League Victory.
-   - Tournament Cup (`PLAY` → `TOURNAMENT CUP`): 8-seed setup, Play/Spectate/Fast-Sim, Champion pedestal.
-   - Custom Fighter Builder: Copy & Import `CLASH1:` share code.
-   - Boss/Rival shader rim aura + Hitstop freeze on Heavy/Parry/Guard Break/Wall Crush + 3-Clash Breadcrumb + `KEY CLASHES` modal.
-   - Online Lobby: 4-char Room Code, 20s Turn Timer, Best-of-3 rematch flow.
-3. **Optional Next Backlog Items:**
-   - **#7 Daily Circuit Challenge** (1-attempt daily seeded ladder with curated mutators) — skipped by choice in this pass.
-   - **#8 League 2+ Arena Hazards** (optional stage modifiers on higher Circuit leagues) — skipped by choice in this pass.
-   - **Re-zip Web Export** (`../Web Export/`) for itch.io upload after playtesting.
-
-## Preserved Architectural Constraints
-- **Verification Commands (Godot 4.7.2-stable):**
-  - Boot check: `Godot_v4.7.2-stable_win64.exe --headless --path . --quit`
-  - Regression suite (120 tests): `Godot_v4.7.2-stable_win64.exe --headless --path . Scenes/Tests/CombatRegressionSuite.tscn -- --quit-after-tests`
-  - Live-scene smoke suite (30 checks): `Godot_v4.7.2-stable_win64.exe --headless --path . Scenes/Tests/SceneSmokeSuite.tscn -- --quit-after-tests`
-  - Balance telemetry (1,200 matches): `Godot_v4.7.2-stable_win64.exe --headless --path . Scenes/Tests/BalanceTelemetrySuite.tscn -- --quit-after-tests`
-- Keep `MenuSettings.gd` Developer Tools accessible (collapsible side drawer, do not hide behind `OS.is_debug_build()`).
-- Keep Online Multiplayer (`Multi.gd`) preset-fighters only (no custom fighters).
-- Keep `ClassFactory.TREE_CONNECTIONS`, `ID_TO_NAME_MAP`, `ACTION_NAME_TO_FILE`, and `CLASS_ROOT_IDS` in sync for Circuit drafting and save compatibility.
-- Maintain strict GDScript 2.0 static typing and preserve all multiplayer RPC signatures.
+## Verification Commands (Godot 4.7.2-stable)
+- **Regression suite (149 tests):** `Godot_v4.7.2-stable_win64_console.exe --headless --path . Scenes/Tests/CombatRegressionSuite.tscn -- --quit-after-tests`
+- **Live-scene smoke suite (60 checks):** `Godot_v4.7.2-stable_win64_console.exe --headless --path . Scenes/Tests/SceneSmokeSuite.tscn -- --quit-after-tests`
+- **Web Export:** `Godot_v4.7.2-stable_win64_console.exe --headless --path . --export-release "Web" "../Web Export/index.html"`
+- **Windows Export (once templates installed):** `Godot_v4.7.2-stable_win64_console.exe --headless --path . --export-release "Windows Desktop" "../Windows Export/CLASH.exe"`
