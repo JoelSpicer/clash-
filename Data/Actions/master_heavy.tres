@@ -8,10 +8,11 @@ script = ExtResource("1_l2u22")
 id = "master_heavy"
 display_name = "Master Heavy"
 icon = ExtResource("1_uf01r")
-description = "Offence, Cost 4, Momentum 3, Damage 4, Injure"
+description = "Offence, Cost 4, Guard Break, Momentum 3, Damage 4, Injure"
 cost = 4
 damage = 4
 momentum_gain = 3
+guard_break = true
 statuses_to_apply = Array[Dictionary]([{
 "amount": 1,
 "name": "Injured",

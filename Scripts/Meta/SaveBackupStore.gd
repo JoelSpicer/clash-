@@ -3,6 +3,7 @@ class_name SaveBackupStore
 
 const BACKUP_PREFIX: String = "CLASH_SAVE1:"
 const SCHEMA_VERSION: int = 1
+const SaveServiceScript = preload("res://Scripts/Meta/SaveService.gd")
 
 const JSON_STORE_PATHS: Array[String] = [
 	"user://boss_rush.json",
@@ -30,11 +31,9 @@ const SAVE_SUBDIRS: Array[String] = [
 
 static func wipe_all_progress() -> void:
 	for p: String in JSON_STORE_PATHS:
-		if FileAccess.file_exists(p):
-			DirAccess.remove_absolute(p)
+		SaveServiceScript.remove(p)
 	for p: String in EXTRA_SAVE_FILES:
-		if FileAccess.file_exists(p):
-			DirAccess.remove_absolute(p)
+		SaveServiceScript.remove(p)
 	for dir_path: String in SAVE_SUBDIRS:
 		_clear_directory_files(dir_path)
 
@@ -63,24 +62,17 @@ static func export_backup_code() -> String:
 
 	var stores: Dictionary = {}
 	for p: String in JSON_STORE_PATHS:
-		if FileAccess.file_exists(p):
-			var txt: String = FileAccess.get_file_as_string(p)
+		if SaveServiceScript.exists(p):
+			var txt: String = SaveServiceScript.read_text(p)
 			if txt != "":
 				stores[p.get_file()] = txt
 
 	var custom_fighters: Dictionary = {}
-	var cf_dir: DirAccess = DirAccess.open("user://custom_fighters/")
-	if cf_dir != null:
-		cf_dir.list_dir_begin()
-		var fname: String = cf_dir.get_next()
-		while fname != "":
-			if not cf_dir.current_is_dir() and fname.ends_with(".json"):
-				var full: String = "user://custom_fighters/" + fname
-				var ftxt: String = FileAccess.get_file_as_string(full)
-				if ftxt != "":
-					custom_fighters[fname] = ftxt
-			fname = cf_dir.get_next()
-		cf_dir.list_dir_end()
+	for fname: String in SaveServiceScript.list_files("user://custom_fighters/", ".json"):
+		var full: String = "user://custom_fighters/" + fname
+		var ftxt: String = SaveServiceScript.read_text(full)
+		if ftxt != "":
+			custom_fighters[fname] = ftxt
 
 	var payload: Dictionary = {
 		"schema_version": SCHEMA_VERSION,
@@ -163,23 +155,9 @@ static func _assign_string_array(target: Array[String], src_v: Variant) -> void:
 
 
 static func _clear_directory_files(dir_path: String) -> void:
-	var dir: DirAccess = DirAccess.open(dir_path)
-	if dir == null:
-		return
-	dir.list_dir_begin()
-	var fname: String = dir.get_next()
-	while fname != "":
-		if not dir.current_is_dir():
-			DirAccess.remove_absolute(dir_path + fname)
-		fname = dir.get_next()
-	dir.list_dir_end()
+	for fname: String in SaveServiceScript.list_files(dir_path):
+		SaveServiceScript.remove(dir_path + fname)
 
 
 static func _write_text_atomic(path: String, content: String) -> void:
-	var tmp_path: String = path + ".tmp"
-	var f: FileAccess = FileAccess.open(tmp_path, FileAccess.WRITE)
-	if f == null:
-		return
-	f.store_string(content)
-	f.close()
-	DirAccess.rename_absolute(tmp_path, path)
+	SaveServiceScript.write_text_atomic(path, content)

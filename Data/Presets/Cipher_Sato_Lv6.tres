@@ -8,4 +8,4 @@ character_name = "Cipher Sato"
 class_type = 3
 level = 6
 description = "Stamina-choke tactician combining Guard Break, Grab/Throw chains, and Tiring Parries."
-extra_skills = Array[String](["Adept Tech", "Master Tech", "Twist Arm", "Grab", "Throw", "Leg Sweep", "Breakout", "Tiring Parry"])
+extra_skills = Array[String](["Master Tech", "Twist Arm", "Grab", "Throw", "Breakout", "Tiring Parry", "Read Defence", "Master Reversal"])

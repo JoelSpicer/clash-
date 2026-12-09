@@ -8,4 +8,4 @@ character_name = "Cipher Sato (Lv.1)"
 class_type = 3
 level = 1
 description = "Clinical technician who cracks blocks with Guard Break and bleeds enemy stamina dry."
-extra_skills = Array[String](["Adept Tech", "Twist Arm"])
+extra_skills = Array[String](["Grab", "Twist Arm"])

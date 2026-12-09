@@ -6,34 +6,22 @@ const STORE_PATH: String = "user://cup_bracket.json"
 const PRESETS_DIR: String = "res://Data/Presets/"
 const CustomFighterStoreScript = preload("res://Scripts/Meta/CustomFighterStore.gd")
 const CombatSimulatorScript = preload("res://Scripts/Balance/CombatSimulator.gd")
+const SaveServiceScript = preload("res://Scripts/Meta/SaveService.gd")
 
 
 static func load_bracket() -> Dictionary:
-	if not FileAccess.file_exists(STORE_PATH):
-		return {}
-	var f: FileAccess = FileAccess.open(STORE_PATH, FileAccess.READ)
-	if f == null:
-		return {}
-	var parsed: Variant = JSON.parse_string(f.get_as_text())
-	f.close()
+	var parsed: Variant = SaveServiceScript.read_json(STORE_PATH, {})
 	if not (parsed is Dictionary):
 		return {}
 	return parsed as Dictionary
 
 
 static func save_bracket(bracket: Dictionary) -> Error:
-	var tmp_path: String = STORE_PATH + ".tmp"
-	var f: FileAccess = FileAccess.open(tmp_path, FileAccess.WRITE)
-	if f == null:
-		return ERR_CANT_OPEN
-	f.store_string(JSON.stringify(bracket, "  "))
-	f.close()
-	return DirAccess.rename_absolute(tmp_path, STORE_PATH)
+	return SaveServiceScript.write_json(STORE_PATH, bracket, "  ")
 
 
 static func clear_bracket() -> void:
-	if FileAccess.file_exists(STORE_PATH):
-		DirAccess.remove_absolute(STORE_PATH)
+	SaveServiceScript.remove(STORE_PATH)
 
 
 static func create_bracket(

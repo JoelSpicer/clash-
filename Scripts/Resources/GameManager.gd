@@ -4,6 +4,8 @@ extends Node
 
 const KEYWORD_DEFS: Dictionary = CombatGlossary.KEYWORD_DEFS
 const CombatRulesScript = preload("res://Scripts/Battle/CombatRules.gd")
+const CombatSnapshotScript = preload("res://Scripts/Battle/CombatSnapshot.gd")
+const CombatEngineScript = preload("res://Scripts/Battle/CombatEngine.gd")
 const FightTapeStoreScript = preload("res://Scripts/Meta/FightTapeStore.gd")
 
 var current_fight_tape: Dictionary = {}
@@ -339,245 +341,63 @@ func _enter_reveal_phase() -> void:
 ### ==============================================================================
 
 func resolve_clash() -> void:
-	state.attacker_override = 0
-
-	# --- RECORD AI MEMORY BEFORE QUEUES ARE CLEARED ---
 	if state.p1_action_queue != null:
-		state.p1_last_action_name = state.p1_action_queue.display_name
-		state.p1_last_cost = state.p1_action_queue.cost
 		AIAdaptive.record_opponent_card(1, state.p1_action_queue)
-	else:
-		state.p1_last_action_name = ""
-		state.p1_last_cost = 0
-
 	if state.p2_action_queue != null:
-		state.p2_last_action_name = state.p2_action_queue.display_name
-		state.p2_last_cost = state.p2_action_queue.cost
 		AIAdaptive.record_opponent_card(2, state.p2_action_queue)
-	else:
-		state.p2_last_action_name = ""
-		state.p2_last_cost = 0
 
-	state.p1_action_queue = state.p1_action_queue.duplicate()
-	state.p2_action_queue = state.p2_action_queue.duplicate()
-
-	var winner_id: int = 0
-	var initial_clash_reason: String = ""
-
-	if state.p1_action_queue.type == ActionData.Type.OFFENCE and state.p2_action_queue.type == ActionData.Type.DEFENCE:
-		winner_id = 1
-		initial_clash_reason = "Offence beats Defence"
-	elif state.p2_action_queue.type == ActionData.Type.OFFENCE and state.p1_action_queue.type == ActionData.Type.DEFENCE:
-		winner_id = 2
-		initial_clash_reason = "Offence beats Defence"
-	elif state.p1_action_queue.cost < state.p2_action_queue.cost:
-		winner_id = 1
-		initial_clash_reason = "Lower Cost (%d vs %d)" % [state.p1_action_queue.cost, state.p2_action_queue.cost]
-	elif state.p2_action_queue.cost < state.p1_action_queue.cost:
-		winner_id = 2
-		initial_clash_reason = "Lower Cost (%d vs %d)" % [state.p2_action_queue.cost, state.p1_action_queue.cost]
-	else:
-		combat_log_updated.emit("Tie! Priority Token Used.")
-		winner_id = state.priority_player
-		initial_clash_reason = "Cost Tie · Priority Token!"
-		swap_priority()
-
-	var pre_clash_mom: int = state.momentum
-	var log_text: String = "Clash Winner: P" + str(winner_id)
-	clash_resolved.emit(winner_id, state.p1_action_queue, state.p2_action_queue, {"log_text": log_text})
-
-	var is_initial_clash: bool = (state.momentum == 0)
-
-	var p1_started_injured: bool = has_status(1, "Injured")
-	var p2_started_injured: bool = has_status(2, "Injured")
-
-	var p1_hits: int = _pay_cost_for_hits(1, state.p1_action_queue)
-	var p2_hits: int = _pay_cost_for_hits(2, state.p2_action_queue)
-	var p1_active: bool = (p1_hits > 0)
-	var p2_active: bool = (p2_hits > 0)
-
-	var p1_consumed_bide: bool = false
-	var p2_consumed_bide: bool = false
-	if p1_active:
-		p1_consumed_bide = _consume_patient_bide(1, state.p1_action_queue)
-	if p2_active:
-		p2_consumed_bide = _consume_patient_bide(2, state.p2_action_queue)
-
-	# Count each Repeat hit toward combo_action_count & Relentless SP recovery
-	if p1_active and winner_id == 1 and state.p1_action_queue.type == ActionData.Type.OFFENCE:
-		if state.current_combo_attacker != 1:
-			p1_data.combo_action_count = 0
-		_advance_combo_hits(1, p1_hits)
-	else:
-		p1_data.combo_action_count = 0
-
-	if p2_active and winner_id == 2 and state.p2_action_queue.type == ActionData.Type.OFFENCE:
-		if state.current_combo_attacker != 2:
-			p2_data.combo_action_count = 0
-		_advance_combo_hits(2, p2_hits)
-	else:
-		p2_data.combo_action_count = 0
-
-	if p1_active and state.p1_action_queue.is_super:
-		p1_data.has_used_super = true
-		combat_log_updated.emit(">> P1 unleashes their Ultimate Art!")
-	if p2_active and state.p2_action_queue.is_super:
-		p2_data.has_used_super = true
-		combat_log_updated.emit(">> P2 unleashes their Ultimate Art!")
-
-	if p1_active: _apply_phase_1_self_effects(1, state.p1_action_queue, p1_hits)
-	if p2_active: _apply_phase_1_self_effects(2, state.p2_action_queue, p2_hits)
-
-	var p1_is_dodged: bool = false
-	var p2_is_dodged: bool = false
-	
-	var p1_reps: int = p1_hits if p1_active else 1
-	var p2_reps: int = p2_hits if p2_active else 1
-	
-	var p1_total_cost: int = state.p1_action_queue.cost * p1_reps
-	var p2_total_cost: int = state.p2_action_queue.cost * p2_reps
-
-	if p2_active and state.p2_action_queue.dodge_value > 0 and state.p2_action_queue.dodge_value >= p1_total_cost:
-		p1_is_dodged = true
-		combat_callout.emit(2, "DODGED!", Color(0.4, 0.9, 1.0))
-	if p1_active and state.p1_action_queue.dodge_value > 0 and state.p1_action_queue.dodge_value >= p2_total_cost:
-		p2_is_dodged = true
-		combat_callout.emit(1, "DODGED!", Color(0.4, 0.9, 1.0))
-
-	var p1_parries: bool = (p1_active and state.p1_action_queue.is_parry)
-	var p2_parries: bool = (p2_active and state.p2_action_queue.is_parry)
-
-	var daily_mom_bonus: int = 1 if (RunManager.is_daily_mode and RunManager.active_daily_mutator == "DOUBLE_MOMENTUM") else 0
-	var p1_single_gain: int = (state.p1_action_queue.momentum_gain + (daily_mom_bonus if state.p1_action_queue.momentum_gain > 0 else 0) + _get_opportunity_value(1)) if p1_active else 0
-	var p2_single_gain: int = (state.p2_action_queue.momentum_gain + (daily_mom_bonus if state.p2_action_queue.momentum_gain > 0 else 0) + _get_opportunity_value(2)) if p2_active else 0
-
-	var p1_total_gain: int = _calculate_projected_momentum(1, state.p1_action_queue, p1_active, p1_hits)
-	var p2_total_gain: int = _calculate_projected_momentum(2, state.p2_action_queue, p2_active, p2_hits)
-
-	var p1_stolen: int = p2_single_gain if p1_parries else 0
-	var p2_stolen: int = p1_single_gain if p2_parries else 0
-
-	var p1_fb: int = (state.p1_action_queue.fall_back_value * p1_reps) if p1_active else 0
-	var p2_fb: int = (state.p2_action_queue.fall_back_value * p2_reps) if p2_active else 0
-
-	var wall_crush_target: int = 0
-	if p1_fb > 0 and state.momentum >= TOTAL_MOMENTUM_SLOTS:
-		_apply_wall_crush(1, p1_fb)
-		wall_crush_target = 1
-		p1_fb = 0
-		
-	if p2_fb > 0 and state.momentum <= 1:
-		_apply_wall_crush(2, p2_fb)
-		wall_crush_target = 2
-		p2_fb = 0 
-
-	var p1_contribution: int = p1_total_gain
-	if p2_parries: p1_contribution = max(0, p1_contribution - p1_single_gain)
-	if p1_is_dodged: p1_contribution = 0
-
-	var p2_contribution: int = p2_total_gain
-	if p1_parries: p2_contribution = max(0, p2_contribution - p2_single_gain)
-	if p2_is_dodged: p2_contribution = 0
-
-	var p1_final_push: int = p1_contribution + p1_stolen
-	var p2_final_push: int = p2_contribution + p2_stolen
-
-	var delta: int = (-p1_final_push + p1_fb) + (p2_final_push - p2_fb)
-
-	# Glossary rule: Parry succeeds iff it causes the momentum tracker to move in the parrier's direction
-	var p1_parry_success: bool = (p1_parries and delta < 0)
-	var p2_parry_success: bool = (p2_parries and delta > 0)
-	if p1_parry_success:
-		combat_callout.emit(1, "PARRIED!", Color(1.0, 0.88, 0.25))
-	if p2_parry_success:
-		combat_callout.emit(2, "PARRIED!", Color(1.0, 0.88, 0.25))
-
-	var p1_results: Dictionary = { "fatal": false, "opening": 0, "opportunity": 0, "dmg_dealt": 0, "blocked": false, "guard_broken": false, "retaliated": 0 }
-	var p2_results: Dictionary = { "fatal": false, "opening": 0, "opportunity": 0, "dmg_dealt": 0, "blocked": false, "guard_broken": false, "retaliated": 0 }
-
-	var p2_immune_or_dodged: bool = p2_parry_success or p1_is_dodged
-	var p1_immune_or_dodged: bool = p1_parry_success or p2_is_dodged
-
-	if p1_active:
-		p1_results = _apply_phase_2_combat_effects(1, 2, state.p1_action_queue, state.p2_action_queue, p2_immune_or_dodged, p1_hits, p2_active)
-	if p2_active:
-		p2_results = _apply_phase_2_combat_effects(2, 1, state.p2_action_queue, state.p1_action_queue, p1_immune_or_dodged, p2_hits, p1_active)
-
-	var p1_took_dmg: bool = int(p2_results.get("dmg_dealt", 0)) > 0 or int(p2_results.get("retaliated", 0)) > 0
-	var p2_took_dmg: bool = int(p1_results.get("dmg_dealt", 0)) > 0 or int(p1_results.get("retaliated", 0)) > 0
-	if p1_active:
-		_grant_patient_bide_if_clean_defence(1, state.p1_action_queue, p1_took_dmg, p1_consumed_bide)
-	if p2_active:
-		_grant_patient_bide_if_clean_defence(2, state.p2_action_queue, p2_took_dmg, p2_consumed_bide)
-
-	_update_turn_constraints(p1_results, p2_results, state.p1_action_queue, state.p2_action_queue, p1_parry_success, p2_parry_success, p1_active, p2_active)
-
-	var p1_reversed: bool = (p1_active and state.p1_action_queue.reversal and delta < 0)
-	var p2_reversed: bool = (p2_active and state.p2_action_queue.reversal and delta > 0)
-
-	if p1_results.get("fatal", false) or p2_results.get("fatal", false):
-		_emit_clash_outcome_banner(
-			winner_id, is_initial_clash, initial_clash_reason, pre_clash_mom, state.momentum,
-			state.p1_action_queue, state.p2_action_queue, p1_active, p2_active,
-			p1_parry_success, p2_parry_success, p1_is_dodged, p2_is_dodged,
-			p1_reversed, p2_reversed, wall_crush_target, p1_results, p2_results, true
-		)
-		_handle_death(winner_id)
-		return
-
-	if is_initial_clash:
-		state.momentum = MOMENTUM_P1_MAX if winner_id == 1 else MOMENTUM_P2_START
-		print("DEBUG: Initial Clash Winner: P", winner_id, " | Set Mom: ", state.momentum)
-		
-		if p1_reversed:
-			state.attacker_override = 1
-			combat_callout.emit(1, "REVERSAL!", Color(0.35, 1.0, 0.85))
-			combat_log_updated.emit(">> P1 Reverses! Seizing Offence.")
-		elif p2_reversed:
-			state.attacker_override = 2
-			combat_callout.emit(2, "REVERSAL!", Color(0.35, 1.0, 0.85))
-			combat_log_updated.emit(">> P2 Reverses! Seizing Offence.")
-	else:
-		state.momentum = clamp_momentum(state.momentum + delta)
-		_update_super_unlocks(true)
-		
-		if p1_reversed:
-			state.attacker_override = 1
-			combat_callout.emit(1, "REVERSAL!", Color(0.35, 1.0, 0.85))
-			combat_log_updated.emit(">> P1 REVERSAL SUCCESSFUL!")
-		elif p2_reversed:
-			state.attacker_override = 2
-			combat_callout.emit(2, "REVERSAL!", Color(0.35, 1.0, 0.85))
-			combat_log_updated.emit(">> P2 REVERSAL SUCCESSFUL!")
-
-	_emit_clash_outcome_banner(
-		winner_id, is_initial_clash, initial_clash_reason, pre_clash_mom, state.momentum,
-		state.p1_action_queue, state.p2_action_queue, p1_active, p2_active,
-		p1_parry_success, p2_parry_success, p1_is_dodged, p2_is_dodged,
-		p1_reversed, p2_reversed, wall_crush_target, p1_results, p2_results, false
+	var snap: CombatSnapshotScript = CombatSnapshotScript.from_game_manager(self, RunManager) as CombatSnapshotScript
+	var res: Dictionary = CombatEngineScript.resolve_clash(
+		snap,
+		{ "card": state.p1_action_queue, "rage": state.p1_rage_active },
+		{ "card": state.p2_action_queue, "rage": state.p2_rage_active }
 	)
+	var next_snap: CombatSnapshotScript = res["snapshot"] as CombatSnapshotScript
+	next_snap.apply_to_game_manager(self)
 
-	_handle_status_damage(p1_started_injured, p2_started_injured)
-	_check_reversal_state() 
-	_handle_locks(winner_id, p1_active, p2_active)
-	_update_dynamic_music()
-
-	state.p1_action_queue = null
-	state.p2_action_queue = null
-
-	if p1_data.current_hp <= 0 or p2_data.current_hp <= 0:
-		_handle_death(winner_id)
-		return
-
-	# [NEW] Optional intermediate POST_CLASH phase, removed double SELECTION call
-	change_state(State.POST_CLASH)
-
-	# [NEW SYNC TRIGGER] 
-	# Force clients to align with the server's final calculation before the next turn starts
-	if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
-		broadcast_state_snapshot()
-		
-	change_state(State.SELECTION)
+	for ev: Dictionary in (res.get("events", []) as Array):
+		var etype: String = str(ev.get("type", ""))
+		match etype:
+			"log":
+				combat_log_updated.emit(str(ev.get("text", "")))
+			"clash_resolved":
+				clash_resolved.emit(int(ev.get("winner_id", 0)), ev.get("p1_card") as ActionData, ev.get("p2_card") as ActionData, ev.get("results", {}) as Dictionary)
+			"callout":
+				combat_callout.emit(int(ev.get("target_id", 1)), str(ev.get("text", "")), ev.get("color", Color.WHITE) as Color)
+			"wall_crush":
+				wall_crush_occurred.emit(int(ev.get("target_id", 1)), int(ev.get("amount", 0)))
+			"heal":
+				healing_received.emit(int(ev.get("target_id", 1)), int(ev.get("amount", 0)))
+			"status":
+				status_applied.emit(int(ev.get("target_id", 1)), str(ev.get("status", "")))
+			"damage":
+				damage_dealt.emit(int(ev.get("target_id", 1)), int(ev.get("amount", 0)), bool(ev.get("is_blocked", false)))
+			"check_danger":
+				if RunManager != null:
+					RunManager.check_danger_state()
+			"outcome_banner":
+				clash_outcome_banner.emit(str(ev.get("headline", "")), str(ev.get("detail", "")), ev.get("accent", Color.WHITE) as Color)
+				if not current_fight_tape.is_empty() and p1_data != null and p2_data != null:
+					FightTapeStoreScript.record_clash(current_fight_tape, ev.get("tape_entry", {}) as Dictionary)
+			"game_over":
+				_update_dynamic_music()
+				if current_state != State.GAME_OVER:
+					current_state = State.GAME_OVER
+					var gw: int = int(ev.get("winner_id", 1))
+					if not is_fast_simulating and not current_fight_tape.is_empty():
+						last_completed_fight_tape = FightTapeStoreScript.finish_and_save_tape(current_fight_tape, gw)
+						current_fight_tape = {}
+					if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
+						broadcast_state_snapshot()
+					emit_signal("game_over", gw)
+				return
+			"state_change":
+				_update_dynamic_music()
+				var st_val: int = int(ev.get("state", int(State.SELECTION)))
+				change_state(st_val as State)
+			"broadcast_snapshot":
+				if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
+					broadcast_state_snapshot()
 
 # ==============================================================================
 # PHASE IMPLEMENTATIONS
@@ -1236,7 +1056,7 @@ func apply_environment_rules(env_type: String) -> void:
 	
 	print(">>> ENVIRONMENT SET: " + env_type + " (Momentum: " + str(TOTAL_MOMENTUM_SLOTS) + ")")
 
-const MAX_BIDE_STACKS: int = 3
+const MAX_BIDE_STACKS: int = 2
 
 func _consume_patient_bide(player_id: int, card: ActionData) -> bool:
 	var character: CharacterData = p1_data if player_id == 1 else p2_data

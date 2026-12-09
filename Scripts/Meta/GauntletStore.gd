@@ -4,6 +4,7 @@ extends RefCounted
 const SAVE_PATH: String = "user://gauntlet_save.json"
 const BOSS_MODIFIERS_DIR: String = "res://Data/BossModifiers/"
 const ResourceCatalogScript = preload("res://Scripts/Resources/ResourceCatalog.gd")
+const SaveServiceScript = preload("res://Scripts/Meta/SaveService.gd")
 
 
 static func load_store(path: String = SAVE_PATH) -> Dictionary:
@@ -12,13 +13,7 @@ static func load_store(path: String = SAVE_PATH) -> Dictionary:
 		"total_bouts_won": 0,
 		"active_run": {},
 	}
-	if not FileAccess.file_exists(path):
-		return default_data
-	var f: FileAccess = FileAccess.open(path, FileAccess.READ)
-	if f == null:
-		return default_data
-	var parsed: Variant = JSON.parse_string(f.get_as_text())
-	f.close()
+	var parsed: Variant = SaveServiceScript.read_json(path, null)
 	if parsed is Dictionary:
 		var d: Dictionary = parsed as Dictionary
 		default_data["best_streak"] = int(d.get("best_streak", 0))
@@ -29,15 +24,7 @@ static func load_store(path: String = SAVE_PATH) -> Dictionary:
 
 
 static func save_store(data: Dictionary, path: String = SAVE_PATH) -> bool:
-	if DisplayServer.get_name() == "headless" and path == SAVE_PATH:
-		return true
-	var tmp_path: String = path + ".tmp"
-	var f: FileAccess = FileAccess.open(tmp_path, FileAccess.WRITE)
-	if f == null:
-		return false
-	f.store_string(JSON.stringify(data, "  "))
-	f.close()
-	return DirAccess.rename_absolute(tmp_path, path) == OK
+	return SaveServiceScript.write_json(path, data, "  ") == OK
 
 
 static func create_new_run(class_type: CharacterData.ClassType, difficulty: int = GameManager.Difficulty.MEDIUM) -> Dictionary:

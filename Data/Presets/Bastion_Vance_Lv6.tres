@@ -8,4 +8,4 @@ character_name = "Bastion Vance"
 class_type = 0
 level = 6
 description = "Wall-crush juggernaut built around Crushing Block, Redirect, and relentless forward drives."
-extra_skills = Array[String](["Shoulder Charge", "Drive Forward", "Roundhouse Kick", "Create Space", "Crushing Block", "Cross Counter", "Adept Heavy", "Immovable Stance"])
+extra_skills = Array[String](["Drive Forward", "Lariat", "Drop Kick", "Create Space", "Crushing Block", "Headbutt", "Master Heavy", "Perfect Block"])

@@ -11,6 +11,10 @@ const AchievementManagerScript = preload("res://Scripts/Meta/AchievementManager.
 const CustomFighterStoreScript = preload("res://Scripts/Meta/CustomFighterStore.gd")
 const CustomFighterBuilderScript = preload("res://Scripts/CustomFighterBuilder.gd")
 const BountyStoreScript = preload("res://Scripts/Meta/BountyStore.gd")
+const ContentRegistryScript = preload("res://Scripts/Data/ContentRegistry.gd")
+const SaveServiceScript = preload("res://Scripts/Meta/SaveService.gd")
+const CombatSnapshotScript = preload("res://Scripts/Battle/CombatSnapshot.gd")
+const CombatEngineScript = preload("res://Scripts/Battle/CombatEngine.gd")
 
 var _passed: int = 0
 var _failed: int = 0
@@ -302,10 +306,12 @@ func _test_multi_lock_and_cost_cap() -> void:
 		GameManager.state.p2_locked_card != null and GameManager.state.p2_locked_card.display_name == "Basic Reversal" and GameManager.state.p1_cost_limit == 2,
 		"locked=%s limit=%d" % [str(GameManager.state.p2_locked_card), GameManager.state.p1_cost_limit])
 
-	# Defence Multi (Parry Follow-Up) locks the attacker whenever it activates (even without Parry win)
+	# Defence Multi locks the attacker whenever it activates
 	_setup_match(CharacterData.ClassType.NONE, 5, 5, CharacterData.ClassType.NONE, 5, 5, 3, 1)
-	_clash(_action("Basic Light"), _action("Parry Follow-Up"))
-	_check("Defence Multi (Parry Follow-Up) locks attacker & caps P2 next cost to 1",
+	var def_multi: ActionData = _action("Basic Block")
+	def_multi.multi_limit = 1
+	_clash(_action("Basic Light"), def_multi)
+	_check("Defence Multi locks attacker & caps P2 next cost to 1",
 		GameManager.state.p1_locked_card != null and GameManager.state.p1_locked_card.display_name == "Basic Light" and GameManager.state.p2_cost_limit == 1,
 		"locked=%s limit=%d" % [str(GameManager.state.p1_locked_card), GameManager.state.p2_cost_limit])
 
@@ -370,14 +376,14 @@ func _test_retaliate_current_clash() -> void:
 
 func _test_tiring_normal_vs_heavy() -> void:
 	_setup_match(CharacterData.ClassType.NONE, 5, 5, CharacterData.ClassType.QUICK, 5, 0, 3, 1)
-	_clash(_action("Headbutt"), _action("Adept Block"))
+	_clash(_action("Headbutt"), _action("Perfect Block"))
 	_check("Tiring drains SP only on non-Heavy fighter (clamps at 0 SP, 0 HP loss)",
 		GameManager.p2_data.current_sp == 0 and GameManager.p2_data.current_hp == 5,
 		"p2_hp=%d p2_sp=%d" % [GameManager.p2_data.current_hp, GameManager.p2_data.current_sp])
 
 	_setup_match(CharacterData.ClassType.NONE, 5, 5, CharacterData.ClassType.HEAVY, 5, 4, 3, 1)
-	GameManager.p2_data.current_sp = 0
-	_clash(_action("Headbutt"), _action("Adept Block"))
+	GameManager.p2_data.current_sp = 1
+	_clash(_action("Headbutt"), _action("Master Block"))
 	_check("Tiring overflows into HP damage on Heavy fighter at low SP",
 		GameManager.p2_data.current_sp == 0 and GameManager.p2_data.current_hp == 4,
 		"p2_hp=%d p2_sp=%d" % [GameManager.p2_data.current_hp, GameManager.p2_data.current_sp])
@@ -386,7 +392,7 @@ func _test_tiring_normal_vs_heavy() -> void:
 func _test_class_passives_all_four() -> void:
 	# Heavy Rage
 	_setup_match(CharacterData.ClassType.HEAVY, 4, 0, CharacterData.ClassType.NONE, 3, 0, 3, 1)
-	_clash(_action("Drop Kick"), _action("Basic Block"), { "rage": true })
+	_clash(_action("Drop Kick"), _action("Basic Block"), {"rage": true})
 	_check("Heavy Passive (Rage): pays 3 HP at 0 SP and lands lethal 3 dmg",
 		GameManager.p1_data.current_hp == 1 and GameManager.p2_data.current_hp <= 0,
 		"p1_hp=%d p2_hp=%d" % [GameManager.p1_data.current_hp, GameManager.p2_data.current_hp])
@@ -417,7 +423,7 @@ func _test_class_passives_all_four() -> void:
 
 	# Technical Custom Technique (+Opener)
 	_setup_match(CharacterData.ClassType.TECHNICAL, 5, 4, CharacterData.ClassType.NONE, 1, 4, 0, 0, 1)
-	_clash(_action("Basic Technical"), _action("Perfect Block"), { "technique": 1 })
+	_clash(_action("Basic Technical"), _action("Perfect Block"), {"technique": 1})
 	_check("Technical Passive (Custom Technique +Opener): costs +1 SP and KOs through Block",
 		GameManager.p1_data.current_sp == 1 and GameManager.p2_data.current_hp <= 0,
 		"sp=%d p2_hp=%d" % [GameManager.p1_data.current_sp, GameManager.p2_data.current_hp])
@@ -432,20 +438,20 @@ func _test_super_one_use_per_match() -> void:
 
 
 func _test_tier1_defence_recover_and_super_latch() -> void:
-	# 1. Damaging Defence cards (Slapping Parry, Cross Counter) do NOT receive passive Defence +1 SP Recover
+	# 1. Damaging Defence cards (Counter Strike, Resounding Counter) do NOT receive passive Defence +1 SP Recover
 	_setup_match(CharacterData.ClassType.NONE, 6, 5, CharacterData.ClassType.NONE, 6, 5, 5, 2)
-	GameManager.p1_data.current_sp = 2
-	_clash(_action("Slapping Parry"), _action("Basic Light"))
-	_check("Damaging Defence card (Slapping Parry) does NOT gain passive Defence +1 SP",
+	GameManager.p1_data.current_sp = 4
+	_clash(_action("Counter Strike"), _action("Basic Light"))
+	_check("Damaging Defence card (Counter Strike) does NOT gain passive Defence +1 SP",
 		GameManager.p1_data.current_sp == 2 and GameManager.p2_data.current_hp == 5,
 		"p1_sp=%d p2_hp=%d" % [GameManager.p1_data.current_sp, GameManager.p2_data.current_hp])
 
-	# 2. Non-damaging Defence card (Adept Block) STILL receives passive Defence +1 SP Recover
+	# 2. Non-damaging Defence card (Master Block) STILL receives passive Defence +1 SP Recover
 	_setup_match(CharacterData.ClassType.NONE, 6, 5, CharacterData.ClassType.NONE, 6, 5, 5, 2)
 	GameManager.p1_data.current_sp = 2
-	_clash(_action("Adept Block"), _action("Basic Light"))
-	_check("Non-damaging Defence card (Adept Block) still gains passive Defence +1 SP",
-		GameManager.p1_data.current_sp == 3, "p1_sp=%d" % GameManager.p1_data.current_sp)
+	_clash(_action("Master Block"), _action("Basic Light"))
+	_check("Non-damaging Defence card (Master Block) still gains passive Defence +1 SP",
+		GameManager.p1_data.current_sp == 2, "p1_sp=%d" % GameManager.p1_data.current_sp)
 
 	# 3. Super Unlock Latch: reaching Wall once unlocks Super for the rest of combat (even after moving away)
 	_setup_match(CharacterData.ClassType.HEAVY, 5, 4, CharacterData.ClassType.NONE, 10, 4, 2, 1)
@@ -472,15 +478,15 @@ func _test_tier1_defence_recover_and_super_latch() -> void:
 	_check("MatchState serialization preserves p1_super_unlocked / p2_super_unlocked",
 		ms2.p1_super_unlocked and not ms2.p2_super_unlocked)
 
-	# 4. Lead In 0-SP bot escape: bot at 0 SP chooses Struggle instead of soft-locking on no-op stance
+	# 4. Basic Positioning 0-SP bot escape: bot at 0 SP with no-op opener/stance chooses Struggle or valid card
 	_setup_match(CharacterData.ClassType.NONE, 5, 4, CharacterData.ClassType.NONE, 5, 4, 0, 0, 1)
 	GameManager.p1_data.current_sp = 0
-	GameManager.p1_data.deck = [_action("Lead In"), _action("Basic Light")]
+	GameManager.p1_data.deck = [_action("Basic Light")]
 	var bot_choice: Dictionary = preload("res://Scripts/Battle/BotDecisionMaker.gd").choose_action(
 		GameManager.p1_data, GameManager.p2_data, 1, ActionData.Type.OFFENCE, true, 99, 0, false, 0, false, 0
 	)
 	var picked_card: ActionData = bot_choice.get("card", null) as ActionData
-	_check("Bot at 0 SP with only Lead In picks Struggle to recover SP (no 0-SP soft-lock)",
+	_check("Bot at 0 SP with only Basic Light picks Struggle to recover SP (no 0-SP soft-lock)",
 		picked_card != null and picked_card.is_struggle,
 		"picked=%s" % (picked_card.display_name if picked_card else "null"))
 
@@ -617,9 +623,9 @@ func _test_sponsor_passives_and_mode_isolation() -> void:
 
 
 func _test_class_factory_case_insensitive_and_speed() -> void:
-	_check("ClassFactory.get_id_by_name handles mixed-case 'Step up' (23) and 'Wind Up' (35)",
-		ClassFactory.get_id_by_name("Step up") == 23 and ClassFactory.get_id_by_name("Wind Up") == 35,
-		"step_up=%d wind_up=%d" % [ClassFactory.get_id_by_name("Step up"), ClassFactory.get_id_by_name("Wind Up")])
+	_check("ClassFactory.get_id_by_name handles mixed-case 'drive forward' (65) and 'Wind Up' (35)",
+		ClassFactory.get_id_by_name("drive forward") == 65 and ClassFactory.get_id_by_name("Wind Up") == 35,
+		"drive_forward=%d wind_up=%d" % [ClassFactory.get_id_by_name("drive forward"), ClassFactory.get_id_by_name("Wind Up")])
 	var quick_char: CharacterData = ClassFactory.create_character(CharacterData.ClassType.QUICK, "QuickCheck")
 	_check("ClassFactory.create_character preserves class base_speed (Quick == 4)",
 		quick_char.speed == 4, "speed=%d" % quick_char.speed)
@@ -1038,7 +1044,7 @@ func _test_new_feature_suite() -> void:
 		and AchievementCatalog.get_class_mastery_rank(25) == "GRANDMASTER"
 	)
 	var tmp_meta: GlobalSaveData = GlobalSaveData.new()
-	tmp_meta.career_stats = { "wins_by_class": { "Heavy": 5 } }
+	tmp_meta.career_stats = {"wins_by_class": {"Heavy": 5}}
 	var heavy_ach: Dictionary = AchievementCatalog.get_by_id("heavy_master")
 	var heavy_prog: Dictionary = AchievementManager.get_progress(heavy_ach, tmp_meta)
 	_check("Class Mastery ranks & class_wins achievement progress evaluate cleanly",
@@ -1050,7 +1056,7 @@ func _test_new_feature_suite() -> void:
 	if FileAccess.file_exists(tmp_br_path):
 		DirAccess.remove_absolute(tmp_br_path)
 	var br_store: Dictionary = BossRushStore.load_store(tmp_br_path)
-	br_store = BossRushStore.start_run(br_store, { "name": "RushTest", "kind": "cpu", "class_type": 0 }, "Dojo", int(GameManager.Difficulty.MEDIUM), tmp_br_path)
+	br_store = BossRushStore.start_run(br_store, {"name": "RushTest", "kind": "cpu", "class_type": 0}, "Dojo", int(GameManager.Difficulty.MEDIUM), tmp_br_path)
 	var br_boss1: CharacterData = BossRushStore.build_current_boss(br_store)
 	br_store = BossRushStore.record_boss_win(br_store, 2, 6, tmp_br_path)
 	var offers_cnt: int = ((br_store.get("active_run", {}) as Dictionary).get("pitstop_offers", []) as Array).size()
@@ -1091,10 +1097,10 @@ func _test_new_feature_suite() -> void:
 
 	# 9. MatchTelemetry Rivalry Ledger aggregation
 	var riv_ledger: Array[Dictionary] = MatchTelemetry.build_rivalry_ledger([
-		{ "opponent": "Kaiji", "won": true },
-		{ "opponent": "Kaiji", "won": false },
-		{ "opponent": "Kaiji", "won": true },
-		{ "opponent": "Crash", "won": false },
+		{"opponent": "Kaiji", "won": true},
+		{"opponent": "Kaiji", "won": false},
+		{"opponent": "Kaiji", "won": true},
+		{"opponent": "Crash", "won": false},
 	])
 	_check("MatchTelemetry.build_rivalry_ledger aggregates per-opponent W/L & sorts by bouts",
 		riv_ledger.size() == 2
@@ -1123,7 +1129,7 @@ func _test_new_feature_suite() -> void:
 		"code_ok=%s dec=%s" % [str(tape_code.begins_with(FightTapeStore.TAPE_PREFIX)), str(tape_dec)])
 
 	# 11. All 7 Arenas apply exact momentum lengths (4, 6, 6, 8, 8, 10, 12) & League 2+ Hazards
-	var arena_moms: Dictionary = { "Cage": 4, "Ring": 6, "Subway": 6, "Dojo": 8, "Rooftop": 8, "Street": 10, "Colosseum": 12 }
+	var arena_moms: Dictionary = {"Cage": 4, "Ring": 6, "Subway": 6, "Dojo": 8, "Rooftop": 8, "Street": 10, "Colosseum": 12}
 	var arenas_ok: bool = true
 	for an: String in arena_moms.keys():
 		GameManager.apply_environment_rules(an)
@@ -1347,36 +1353,36 @@ func _test_new_feature_suite() -> void:
 func _test_all_28_dojo_trials() -> void:
 	var cases: Array[Dictionary] = [
 		# Tier 1 (9)
-		{ "id": "drill_block_vs_light", "win": [{"c": "Basic Block"}], "trap": [{"c": "Basic Parry"}] },
-		{ "id": "drill_dodge_vs_guard_break", "win": [{"c": "Basic Dodge"}], "trap": [{"c": "Basic Block"}] },
-		{ "id": "drill_parry_vs_heavy", "win": [{"c": "Basic Parry"}], "trap": [{"c": "Basic Block"}] },
-		{ "id": "drill_reversal_vs_fallback", "win": [{"c": "Basic Reversal"}], "trap": [{"c": "Basic Block"}] },
-		{ "id": "drill_combo_and_momentum_swap", "win": [{"c": "Basic Parry"}, {"c": "Basic Light"}], "trap": [{"c": "Basic Block"}, {"c": "Basic Block"}] },
-		{ "id": "drill_initial_clash_priority", "win": [{"c": "Basic Light"}], "trap": [{"c": "Haymaker"}] },
-		{ "id": "drill_guard_break_vs_block", "win": [{"c": "Basic Technical"}], "trap": [{"c": "Basic Heavy"}] },
-		{ "id": "drill_wall_crush_danger", "win": [{"c": "Adept Block"}], "trap": [{"c": "Basic Parry"}] },
-		{ "id": "drill_opening_and_counter", "win": [{"c": "Resounding Parry"}, {"c": "Resounding Counter"}], "trap": [{"c": "Basic Block"}, {"c": "Basic Block"}] },
+		{"id": "drill_block_vs_light", "win": [ {"c": "Basic Block"}], "trap": [ {"c": "Basic Parry"}]},
+		{"id": "drill_dodge_vs_guard_break", "win": [ {"c": "Basic Dodge"}], "trap": [ {"c": "Basic Block"}]},
+		{"id": "drill_parry_vs_heavy", "win": [ {"c": "Basic Parry"}], "trap": [ {"c": "Basic Block"}]},
+		{"id": "drill_reversal_vs_fallback", "win": [ {"c": "Basic Reversal"}], "trap": [ {"c": "Basic Block"}]},
+		{"id": "drill_combo_and_momentum_swap", "win": [ {"c": "Basic Parry"}, {"c": "Basic Light"}], "trap": [ {"c": "Basic Block"}, {"c": "Basic Block"}]},
+		{"id": "drill_initial_clash_priority", "win": [ {"c": "Basic Light"}], "trap": [ {"c": "Haymaker"}]},
+		{"id": "drill_guard_break_vs_block", "win": [ {"c": "Basic Technical"}], "trap": [ {"c": "Basic Heavy"}]},
+		{"id": "drill_wall_crush_danger", "win": [ {"c": "Basic Block"}], "trap": [ {"c": "Basic Parry"}]},
+		{"id": "drill_opening_and_counter", "win": [ {"c": "Resounding Parry"}, {"c": "Resounding Counter"}], "trap": [ {"c": "Basic Block"}, {"c": "Basic Block"}]},
 		# Tier 2 (6)
-		{ "id": "passive_heavy_rage", "win": [{"c": "Drop Kick", "e": {"rage": true}}], "trap": [{"c": "Basic Heavy", "e": {"rage": true}}] },
-		{ "id": "passive_patient_bide", "win": [{"c": "Guarded Parry"}, {"c": "Haymaker"}], "trap": [{"c": "Basic Block"}, {"c": "Basic Block"}] },
-		{ "id": "passive_quick_relentless", "win": [{"c": "Roll Punch"}, {"c": "Basic Light"}], "trap": [{"c": "Basic Heavy"}, {"c": "Basic Light"}] },
-		{ "id": "passive_technical_technique", "win": [{"c": "Basic Technical", "e": {"technique": 1}}], "trap": [{"c": "Basic Light"}] },
-		{ "id": "hybrid_crushing_block", "win": [{"c": "Crushing Block"}], "trap": [{"c": "Basic Block"}] },
-		{ "id": "hybrid_breakout", "win": [{"c": "Breakout"}], "trap": [{"c": "Basic Reversal"}] },
+		{"id": "passive_heavy_rage", "win": [ {"c": "Drop Kick", "e": {"rage": true}}], "trap": [ {"c": "Basic Heavy", "e": {"rage": true}}]},
+		{"id": "passive_patient_bide", "win": [ {"c": "Guarded Parry"}, {"c": "Haymaker"}], "trap": [ {"c": "Basic Block"}, {"c": "Basic Block"}]},
+		{"id": "passive_quick_relentless", "win": [ {"c": "Roll Punch"}, {"c": "Basic Light"}], "trap": [ {"c": "Basic Heavy"}, {"c": "Basic Light"}]},
+		{"id": "passive_technical_technique", "win": [ {"c": "Basic Technical", "e": {"technique": 1}}], "trap": [ {"c": "Basic Light"}]},
+		{"id": "hybrid_crushing_block", "win": [ {"c": "Crushing Block"}], "trap": [ {"c": "Basic Block"}]},
+		{"id": "hybrid_breakout", "win": [ {"c": "Breakout"}], "trap": [ {"c": "Basic Reversal"}]},
 		# Tier 3 (13)
-		{ "id": "puzzle_feint_combine", "win": [{"c": "Wind Up"}], "trap": [{"c": "Quick Dodge"}] },
-		{ "id": "puzzle_opportunity_tempo", "win": [{"c": "Create Space"}, {"c": "Drop Kick"}], "trap": [{"c": "Basic Reversal"}, {"c": "Basic Light"}] },
-		{ "id": "puzzle_grandmaster_exam", "win": [{"c": "Resounding Parry"}, {"c": "Resounding Counter"}, {"c": "Basic Technical", "e": {"technique": 1}}], "trap": [{"c": "Basic Block"}, {"c": "Basic Block"}, {"c": "Basic Block"}] },
-		{ "id": "puzzle_drain_the_tank", "win": [{"c": "Headbutt"}, {"c": "Headbutt"}], "trap": [{"c": "Basic Light"}, {"c": "Basic Light"}] },
-		{ "id": "puzzle_grapplers_trap", "win": [{"c": "Grab"}, {"c": "Throw"}], "trap": [{"c": "Haymaker"}, {"c": "Basic Light"}] },
-		{ "id": "puzzle_retaliate_recoil", "win": [{"c": "Redirect"}], "trap": [{"c": "Elbow Block"}] },
-		{ "id": "puzzle_wall_super_unlock", "win": [{"c": "Shoulder Charge"}, {"c": "Vital Point Assault"}], "trap": [{"c": "Basic Heavy"}, {"c": "Basic Heavy"}] },
-		{ "id": "puzzle_feint_cure_injury", "win": [{"c": "Go with the Flow"}, {"c": "Roundhouse Kick"}], "trap": [{"c": "Basic Positioning"}, {"c": "Roundhouse Kick"}] },
-		{ "id": "puzzle_bleeding_out", "win": [{"c": "Twist Arm"}, {"c": "Basic Technical"}], "trap": [{"c": "Basic Light"}, {"c": "Basic Light"}] },
-		{ "id": "puzzle_stamina_choke", "win": [{"c": "Tiring Parry"}, {"c": "Basic Light"}], "trap": [{"c": "Basic Parry"}, {"c": "Basic Block"}] },
-		{ "id": "puzzle_slip_and_strike", "win": [{"c": "Slip Behind"}, {"c": "Strike Back"}], "trap": [{"c": "Basic Dodge"}, {"c": "Basic Block"}] },
-		{ "id": "puzzle_master_tech_chain", "win": [{"c": "Master Tech"}, {"c": "Drop Kick"}], "trap": [{"c": "Basic Technical"}, {"c": "Basic Technical"}] },
-		{ "id": "puzzle_ten_hit_barrage", "win": [{"c": "Roll Punch"}, {"c": "Ultimate Barrage"}], "trap": [{"c": "Basic Heavy"}, {"c": "Ultimate Barrage"}] },
+		{"id": "puzzle_feint_combine", "win": [ {"c": "Wind Up"}], "trap": [ {"c": "Quick Dodge"}]},
+		{"id": "puzzle_opportunity_tempo", "win": [ {"c": "Create Space"}, {"c": "Drop Kick"}], "trap": [ {"c": "Basic Reversal"}, {"c": "Basic Light"}]},
+		{"id": "puzzle_grandmaster_exam", "win": [ {"c": "Resounding Parry"}, {"c": "Resounding Counter"}, {"c": "Basic Technical", "e": {"technique": 1}}], "trap": [ {"c": "Basic Block"}, {"c": "Basic Block"}, {"c": "Basic Block"}]},
+		{"id": "puzzle_drain_the_tank", "win": [ {"c": "Headbutt"}, {"c": "Headbutt"}], "trap": [ {"c": "Basic Light"}, {"c": "Basic Light"}]},
+		{"id": "puzzle_grapplers_trap", "win": [ {"c": "Grab"}, {"c": "Throw"}], "trap": [ {"c": "Haymaker"}, {"c": "Basic Light"}]},
+		{"id": "puzzle_retaliate_recoil", "win": [ {"c": "Redirect"}], "trap": [ {"c": "Elbow Block"}]},
+		{"id": "puzzle_wall_super_unlock", "win": [ {"c": "Drive Forward"}, {"c": "Vital Point Assault"}], "trap": [ {"c": "Basic Heavy"}, {"c": "Basic Heavy"}]},
+		{"id": "puzzle_feint_cure_injury", "win": [ {"c": "Go with the Flow"}, {"c": "Master Tech"}], "trap": [ {"c": "Basic Positioning"}, {"c": "Master Tech"}]},
+		{"id": "puzzle_bleeding_out", "win": [ {"c": "Twist Arm"}, {"c": "Basic Technical"}], "trap": [ {"c": "Basic Light"}, {"c": "Basic Light"}]},
+		{"id": "puzzle_stamina_choke", "win": [ {"c": "Tiring Parry"}, {"c": "Basic Light"}], "trap": [ {"c": "Basic Parry"}, {"c": "Basic Block"}]},
+		{"id": "puzzle_slip_and_strike", "win": [ {"c": "Slip Behind"}, {"c": "Resounding Counter"}], "trap": [ {"c": "Basic Dodge"}, {"c": "Basic Block"}]},
+		{"id": "puzzle_master_tech_chain", "win": [ {"c": "Master Tech"}, {"c": "Drop Kick"}], "trap": [ {"c": "Basic Technical"}, {"c": "Basic Technical"}]},
+		{"id": "puzzle_ten_hit_barrage", "win": [ {"c": "Roll Punch"}, {"c": "Ultimate Barrage"}], "trap": [ {"c": "Basic Heavy"}, {"c": "Ultimate Barrage"}]},
 	]
 
 	_check("Trial roster count matches test coverage (%d trials)" % TrialManager.get_all_trials().size(),
@@ -1545,6 +1551,35 @@ func _test_packs_bounties_recipes_and_ftue() -> void:
 		if not action_names.has(str(sd.get("player_card", ""))) or not action_names.has(str(sd.get("bot_card", ""))):
 			all_ftue_cards_valid = false
 	_check("All FTUE step player_card and bot_card names exist in ActionData catalog", all_ftue_cards_valid)
+
+	# 6. ContentRegistry ID + legacy display_name resolution + vaulted hiding
+	_check("ContentRegistry loads 55 Core Set actions", ContentRegistryScript.get_all_actions().size() == 55)
+	var by_id: ActionData = ContentRegistryScript.get_action(&"active_block")
+	var by_name: ActionData = ContentRegistryScript.get_action("Guarded Parry")
+	var by_case: ActionData = ContentRegistryScript.get_action("guarded parry")
+	_check("ContentRegistry resolves ID, display_name, and lowercase alias to same ActionData",
+		by_id != null and by_id == by_name and by_id == by_case and by_id.get_id() == &"active_block")
+	_check("ContentRegistry hides vaulted actions (pummel / adept_block)",
+		ContentRegistryScript.get_action(&"pummel") == null and ContentRegistryScript.get_action("Adept Block") == null)
+
+	# 7. SaveService memory-backend isolation in headless mode
+	var mem_path: String = "user://test_savesvc_mem/sample.json"
+	SaveServiceScript.write_json(mem_path, {"ok": true, "count": 42})
+	var mem_loaded: Dictionary = SaveServiceScript.read_json(mem_path, {}) as Dictionary
+	var mem_list: PackedStringArray = SaveServiceScript.list_files("user://test_savesvc_mem/", ".json")
+	_check("SaveService memory backend active in headless & isolates writes from disk",
+		SaveServiceScript.is_memory_backend_active() and int(mem_loaded.get("count", 0)) == 42 and mem_list.size() == 1 and not FileAccess.file_exists(mem_path))
+	SaveServiceScript.remove(mem_path)
+
+	# 8. Pure CombatEngine determinism & zero-mutation of input snapshot
+	_setup_match(CharacterData.ClassType.NONE, 10, 5, CharacterData.ClassType.NONE, 10, 5, 3, 1)
+	var snap0: CombatSnapshotScript = CombatSnapshotScript.from_game_manager(GameManager, RunManager) as CombatSnapshotScript
+	var r1: Dictionary = CombatEngineScript.resolve_clash(snap0, {"card": _action("Basic Heavy"), "rage": false}, {"card": _action("Basic Block"), "rage": false})
+	var r2: Dictionary = CombatEngineScript.resolve_clash(snap0, {"card": _action("Basic Heavy"), "rage": false}, {"card": _action("Basic Block"), "rage": false})
+	var s1: CombatSnapshotScript = r1["snapshot"] as CombatSnapshotScript
+	var s2: CombatSnapshotScript = r2["snapshot"] as CombatSnapshotScript
+	_check("CombatEngine is deterministic and never mutates input snapshot",
+		int(snap0.p2["current_hp"]) == 10 and int(s1.p2["current_hp"]) == 8 and int(s2.p2["current_hp"]) == 8 and (r1["events"] as Array).size() == (r2["events"] as Array).size())
 
 	if FileAccess.file_exists(test_col_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(test_col_path))

@@ -90,24 +90,12 @@ static func finish_and_save_tape(tape: Dictionary, winner_id: int, path: String 
 
 
 static func save_tapes(tapes: Array[Dictionary], path: String = SAVE_PATH) -> bool:
-	var tmp_path: String = path + ".tmp"
-	var file: FileAccess = FileAccess.open(tmp_path, FileAccess.WRITE)
-	if file == null:
-		return false
-	file.store_string(JSON.stringify(tapes, "  "))
-	file.close()
-	return DirAccess.rename_absolute(tmp_path, path) == OK
+	return preload("res://Scripts/Meta/SaveService.gd").write_json(path, tapes, "  ") == OK
 
 
 static func load_tapes(path: String = SAVE_PATH) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	if not FileAccess.file_exists(path):
-		return out
-	var file: FileAccess = FileAccess.open(path, FileAccess.READ)
-	if file == null:
-		return out
-	var parsed: Variant = JSON.parse_string(file.get_as_text())
-	file.close()
+	var parsed: Variant = preload("res://Scripts/Meta/SaveService.gd").read_json(path, [])
 	if parsed is Array:
 		for item: Variant in parsed:
 			if item is Dictionary:

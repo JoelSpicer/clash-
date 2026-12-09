@@ -4,6 +4,7 @@ extends RefCounted
 ## Supports selectable Point-Buy Tiers and Sandbox Mode (all classes) vs Class-restricted decks.
 
 const CUSTOM_DIR: String = "user://custom_fighters/"
+const ContentRegistryScript = preload("res://Scripts/Data/ContentRegistry.gd")
 const SHARE_PREFIX: String = "CLASH1:"
 
 const POINT_BUY_TIERS: Array[Dictionary] = [
@@ -41,19 +42,11 @@ static func sanitize_id(fighter_name: String) -> String:
 
 static func list_fighters() -> Array[Dictionary]:
 	var results: Array[Dictionary] = []
-	var dir: DirAccess = DirAccess.open(CUSTOM_DIR)
-	if dir == null:
-		return results
-
-	dir.list_dir_begin()
-	var fn: String = dir.get_next()
-	while fn != "":
-		if not dir.current_is_dir() and fn.ends_with(".json"):
-			var loaded: Dictionary = load_fighter_file(CUSTOM_DIR + fn)
-			if not loaded.is_empty():
-				results.append(loaded)
-		fn = dir.get_next()
-	dir.list_dir_end()
+	var save_svc: GDScript = preload("res://Scripts/Meta/SaveService.gd")
+	for fn: String in save_svc.list_files(CUSTOM_DIR, ".json"):
+		var loaded: Dictionary = load_fighter_file(CUSTOM_DIR + fn)
+		if not loaded.is_empty():
+			results.append(loaded)
 
 	results.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return str(a.get("name", "")).to_lower() < str(b.get("name", "")).to_lower()
@@ -62,43 +55,21 @@ static func list_fighters() -> Array[Dictionary]:
 
 
 static func load_fighter_file(path: String) -> Dictionary:
-	if not FileAccess.file_exists(path):
-		return {}
-	var f: FileAccess = FileAccess.open(path, FileAccess.READ)
-	if f == null:
-		return {}
-	var raw: String = f.get_as_text()
-	f.close()
-	var parsed: Variant = JSON.parse_string(raw)
+	var parsed: Variant = preload("res://Scripts/Meta/SaveService.gd").read_json(path, null)
 	if not (parsed is Dictionary):
 		return {}
 	return _normalize_data(parsed as Dictionary)
 
 
 static func save_fighter(data: Dictionary) -> Error:
-	if not DirAccess.dir_exists_absolute(CUSTOM_DIR):
-		DirAccess.make_dir_absolute(CUSTOM_DIR)
-
 	var norm: Dictionary = _normalize_data(data)
 	var path: String = CUSTOM_DIR + str(norm["id"]) + ".json"
-	var tmp_path: String = path + ".tmp"
-	var f: FileAccess = FileAccess.open(tmp_path, FileAccess.WRITE)
-	if f == null:
-		printerr("CustomFighterStore: Failed to open for write: ", tmp_path)
-		return ERR_CANT_OPEN
-	f.store_string(JSON.stringify(norm, "  "))
-	f.close()
-	var rename_err: Error = DirAccess.rename_absolute(tmp_path, path)
-	if rename_err != OK:
-		printerr("CustomFighterStore: Failed to finalize save: ", path)
-		return rename_err
-	return OK
+	return preload("res://Scripts/Meta/SaveService.gd").write_json(path, norm, "  ")
 
 
 static func delete_fighter(fighter_id: String) -> void:
 	var path: String = CUSTOM_DIR + sanitize_id(fighter_id) + ".json"
-	if FileAccess.file_exists(path):
-		DirAccess.remove_absolute(path)
+	preload("res://Scripts/Meta/SaveService.gd").remove(path)
 
 
 static func encode_share_code(data: Dictionary) -> String:
@@ -251,6 +222,9 @@ static func build_character_data(data: Dictionary) -> CharacterData:
 
 
 static func _find_action(card_name: String) -> ActionData:
+	var reg: ActionData = ContentRegistryScript.get_action(card_name)
+	if reg != null:
+		return reg
 	var res: ActionData = ClassFactory.find_action_resource(card_name)
 	if res != null:
 		return res

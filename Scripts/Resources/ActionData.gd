@@ -19,6 +19,14 @@ enum AnimPose {
 # --- VISUALS ---
 @export_group("Visuals")
 @export var id: String             # Unique ID (e.g., "basic_strike_01")
+
+
+func get_id() -> StringName:
+	if id != "":
+		return StringName(id)
+	if resource_path != "":
+		return StringName(resource_path.get_file().get_basename())
+	return StringName(display_name.to_lower().replace(" ", "_").replace("-", "_"))
 @export var display_name: String   # The name displayed to the player
 @export var icon: Texture2D        # The card art/icon
 @export var anim_pose: AnimPose = AnimPose.AUTO

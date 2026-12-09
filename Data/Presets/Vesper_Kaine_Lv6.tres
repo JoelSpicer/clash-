@@ -8,4 +8,4 @@ character_name = "Vesper Kaine"
 class_type = 1
 level = 6
 description = "Master of Opening traps, multi-layered Parries, and surgical Patient Bide punishes."
-extra_skills = Array[String](["Resounding Parry", "Resounding Counter", "Parry Follow-Up", "Advancing Parry", "Inner Peace", "Step Up", "Adept Positioning", "Go with the Flow"])
+extra_skills = Array[String](["Resounding Parry", "Resounding Counter", "Master Parry", "Guarded Parry", "Master Positioning", "Go with the Flow", "Retreating Defence", "Redirect"])

@@ -103,22 +103,22 @@ func _ready() -> void:
 		{
 			"name": "Heavy_Lv6",
 			"class_type": CharacterData.ClassType.HEAVY,
-			"skills": ["Drop Kick", "Adept Block", "Adept Heavy", "Master Heavy", "Create Space", "Immovable Stance", "Draining Defence", "Guarded Parry"],
+			"skills": ["Drop Kick", "Master Block", "Lariat", "Master Heavy", "Create Space", "Perfect Block", "Crushing Block", "Guarded Parry"],
 		},
 		{
 			"name": "Patient_Lv6",
 			"class_type": CharacterData.ClassType.PATIENT,
-			"skills": ["Adept Parry", "Master Parry", "Crushing Block", "Resounding Counter", "Advancing Parry", "Adept Block", "Inner Peace", "Parry Follow-Up"],
+			"skills": ["Resounding Parry", "Master Parry", "Crushing Block", "Resounding Counter", "Guarded Parry", "Master Positioning", "Retreating Defence", "Redirect"],
 		},
 		{
 			"name": "Quick_Lv6",
 			"class_type": CharacterData.ClassType.QUICK,
-			"skills": ["Harass", "Adept Light", "Master Light", "Flying Kick", "Perfect Strike", "Adept Dodge", "Slip Behind", "Toppling Kick"],
+			"skills": ["One Two", "Master Light", "Flying Kick", "Vital Strike", "Adept Dodge", "Slip Behind", "Quick Dodge", "Drop Prone"],
 		},
 		{
 			"name": "Tech_Lv6",
 			"class_type": CharacterData.ClassType.TECHNICAL,
-			"skills": ["Adept Tech", "Master Tech", "Adept Reversal", "Master Reversal", "Adept Positioning", "Read Offence", "Read Defence", "Vital Strike"],
+			"skills": ["Master Tech", "Twist Arm", "Grab", "Throw", "Breakout", "Tiring Parry", "Read Defence", "Master Reversal"],
 		},
 	]
 	_run_round_robin(

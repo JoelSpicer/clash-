@@ -5,6 +5,7 @@ extends RefCounted
 const STORE_PATH: String = "user://sealed_draft.json"
 const ACTIONS_DIR: String = "res://Data/Actions/"
 const EQUIPMENT_DIR: String = "res://Data/Equipment/"
+const SaveServiceScript = preload("res://Scripts/Meta/SaveService.gd")
 
 
 static func _default_store() -> Dictionary:
@@ -12,31 +13,18 @@ static func _default_store() -> Dictionary:
 
 
 static func load_draft(path: String = STORE_PATH) -> Dictionary:
-	if not FileAccess.file_exists(path):
-		return _default_store()
-	var f: FileAccess = FileAccess.open(path, FileAccess.READ)
-	if f == null:
-		return _default_store()
-	var parsed: Variant = JSON.parse_string(f.get_as_text())
-	f.close()
+	var parsed: Variant = SaveServiceScript.read_json(path, null)
 	if not (parsed is Dictionary):
 		return _default_store()
 	return parsed as Dictionary
 
 
 static func save_draft(draft: Dictionary, path: String = STORE_PATH) -> Error:
-	var tmp_path: String = path + ".tmp"
-	var f: FileAccess = FileAccess.open(tmp_path, FileAccess.WRITE)
-	if f == null:
-		return ERR_CANT_OPEN
-	f.store_string(JSON.stringify(draft, "  "))
-	f.close()
-	return DirAccess.rename_absolute(tmp_path, path)
+	return SaveServiceScript.write_json(path, draft, "  ")
 
 
 static func clear_draft(path: String = STORE_PATH) -> void:
-	if FileAccess.file_exists(path):
-		DirAccess.remove_absolute(path)
+	SaveServiceScript.remove(path)
 
 
 static func create_draft(

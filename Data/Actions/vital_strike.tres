@@ -8,10 +8,11 @@ script = ExtResource("1_5lsx2")
 id = "vital_strike"
 display_name = "Vital Strike"
 icon = ExtResource("1_urhad")
-description = "Offence, Cost 3, Counter 1, Damage 3, Injure"
-cost = 3
+description = "Offence, Cost 2, Guard Break, Counter 1, Damage 3, Injure"
+cost = 2
 damage = 3
 counter_value = 1
+guard_break = true
 statuses_to_apply = Array[Dictionary]([{
 "amount": 1,
 "name": "Injured",

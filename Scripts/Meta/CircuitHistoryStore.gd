@@ -5,17 +5,12 @@ extends RefCounted
 const STORE_PATH: String = "user://circuit_hall_of_fame.json"
 const MAX_ENTRIES: int = 25
 const CustomFighterStoreScript = preload("res://Scripts/Meta/CustomFighterStore.gd")
+const SaveServiceScript = preload("res://Scripts/Meta/SaveService.gd")
 
 
 static func load_runs(path: String = STORE_PATH) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	if not FileAccess.file_exists(path):
-		return out
-	var f: FileAccess = FileAccess.open(path, FileAccess.READ)
-	if f == null:
-		return out
-	var parsed: Variant = JSON.parse_string(f.get_as_text())
-	f.close()
+	var parsed: Variant = SaveServiceScript.read_json(path, [])
 	if parsed is Array:
 		for item: Variant in parsed:
 			if item is Dictionary:
@@ -24,13 +19,7 @@ static func load_runs(path: String = STORE_PATH) -> Array[Dictionary]:
 
 
 static func save_runs(entries: Array[Dictionary], path: String = STORE_PATH) -> Error:
-	var tmp_path: String = path + ".tmp"
-	var f: FileAccess = FileAccess.open(tmp_path, FileAccess.WRITE)
-	if f == null:
-		return ERR_CANT_OPEN
-	f.store_string(JSON.stringify(entries, "  "))
-	f.close()
-	return DirAccess.rename_absolute(tmp_path, path)
+	return SaveServiceScript.write_json(path, entries, "  ")
 
 
 static func record_run(

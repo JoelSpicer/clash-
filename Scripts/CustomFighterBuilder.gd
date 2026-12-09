@@ -15,32 +15,32 @@ const DECK_RECIPES: Array[Dictionary] = [
 	{
 		"name": "Heavy Crusher",
 		"class_type": CharacterData.ClassType.HEAVY,
-		"cards": ["Basic Light", "Basic Block", "Adept Heavy", "Adept Block", "Drive Forward", "Shoulder Charge", "Headbutt", "Master Heavy"],
+		"cards": ["Basic Light", "Basic Block", "Master Heavy", "Master Block", "Drive Forward", "Lariat", "Headbutt", "Crushing Block"],
 	},
 	{
 		"name": "Patient Counter",
 		"class_type": CharacterData.ClassType.PATIENT,
-		"cards": ["Basic Light", "Basic Block", "Adept Parry", "Guarded Parry", "Read Defence", "Resounding Parry", "Master Parry", "Final Strike"],
+		"cards": ["Basic Light", "Basic Block", "Master Parry", "Guarded Parry", "Read Defence", "Resounding Parry", "Resounding Counter", "Final Strike"],
 	},
 	{
 		"name": "Quick Rushdown",
 		"class_type": CharacterData.ClassType.QUICK,
-		"cards": ["Basic Light", "Basic Dodge", "Adept Light", "Adept Dodge", "One Two", "Quick Dodge", "Toppling Kick", "Master Light"],
+		"cards": ["Basic Light", "Basic Dodge", "Master Light", "Adept Dodge", "One Two", "Quick Dodge", "Flying Kick", "Vital Strike"],
 	},
 	{
 		"name": "Technical Lock",
 		"class_type": CharacterData.ClassType.TECHNICAL,
-		"cards": ["Basic Light", "Basic Technical", "Adept Tech", "Adept Positioning", "Lead In", "Strike Back", "Slip & Reverse", "Master Tech"],
+		"cards": ["Basic Light", "Basic Technical", "Master Tech", "Master Positioning", "Grab", "Throw", "Breakout", "Master Reversal"],
 	},
 	{
 		"name": "Wall Crush Rush",
 		"class_type": CharacterData.ClassType.HEAVY,
-		"cards": ["Basic Light", "Basic Block", "Drive Forward", "Lariat", "Drop Kick", "Immovable Stance", "Create Space", "Overwhelming Aura"],
+		"cards": ["Basic Light", "Basic Block", "Drive Forward", "Lariat", "Drop Kick", "Perfect Block", "Create Space", "Overwhelming Aura"],
 	},
 	{
 		"name": "Balanced Dojo",
 		"class_type": CharacterData.ClassType.PATIENT,
-		"cards": ["Basic Light", "Basic Heavy", "Basic Block", "Basic Dodge", "Adept Parry", "Adept Tech", "Perfect Block", "Inner Peace"],
+		"cards": ["Basic Light", "Basic Heavy", "Basic Block", "Basic Dodge", "Master Parry", "Master Tech", "Perfect Block", "Go with the Flow"],
 	},
 ]
 

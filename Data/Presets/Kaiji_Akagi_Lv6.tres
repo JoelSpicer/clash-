@@ -7,5 +7,5 @@ script = ExtResource("1_tgyhi")
 character_name = "Kaiji Akagi"
 class_type = 2
 level = 6
-extra_skills = Array[String](["Harass", "Adept Light", "Master Light", "Flying Kick", "Perfect Strike", "Adept Dodge", "Slip Behind", "Toppling Kick"])
+extra_skills = Array[String](["One Two", "Master Light", "Flying Kick", "Vital Strike", "Adept Dodge", "Slip Behind", "Quick Dodge", "Drop Prone"])
 metadata/_custom_type_script = "uid://l0hennmoy7yn"

@@ -1,5 +1,7 @@
 extends Node
 
+const ContentRegistryScript = preload("res://Scripts/Data/ContentRegistry.gd")
+
 
 # Map Enum -> Resource Path
 var class_registry: Dictionary = {
@@ -11,51 +13,36 @@ var class_registry: Dictionary = {
 # --- SHARED DATA: THE SKILL TREE MAP ---
 # (Moved here so both the UI and the Enemy Generator can read it)
 const TREE_CONNECTIONS = {
-	1:[12,5], 2:[6,7], 3:[8,15], 4:[11,12], 5:[1,6], 6:[2,5,13,73], 7:[2,14,8,73], 8:[7,3],
-	9:[15,16], 10:[11,19], 11:[4,10,20], 12:[4,1,13,20], 13:[12,6,21], 14:[7,15,21],
-	15:[3,14,9,22], 16:[9,22,17], 17:[16,23], 18:[19,25], 19:[10,18,20,28], 20:[19,11,12,29],
-	21:[13,14,29,31,30], 22:[15,16,23,31], 23:[22,17,24,32], 24:[23,26], 25:[18,27], 26:[24,33],
-	27:[34,28,25,74], 28:[27,19,35], 29:[20,21,35], 30:[21], 31:[21,22,38], 32:[23,38,33],
-	33:[32,26,39,75], 34:[27,40], 35:[28,41,29,42,36], 36:[35], 37:[38], 38:[31,32,44,45,37],
-	39:[33,46], 40:[34,41,47,74], 41:[40,50,35], 42:[35,51,52], 43:[52], 44:[52,38,53],
-	45:[38,46,54], 46:[45,48,75], 47:[40,49], 48:[46,55], 49:[47,50], 50:[49,41,51,56],
-	51:[50,42,58,57], 52:[42,43,44,59,60], 53:[44,54,61,62], 54:[53,45,55,63], 55:[48,54],
-	56:[50,57], 57:[56,51,64], 58:[51,64,59,70], 59:[52,66,58], 60:[52,67,61], 61:[53,72,69],
-	62:[53,63,69], 63:[54,62], 64:[57,58], 65:[70,66], 66:[59,65,71,76], 67:[68,60,71,76],
-	68:[67,72], 69:[61,62], 70:[58,65], 71:[66,67], 72:[68,61], 73:[2,6,7], 74:[34,27,40], 75:[39,33,46], 76:[71,66,67]
+	3:[14,15], 5:[6,12], 6:[5,12,73], 10:[11,16], 11:[10,12,15], 12:[5,6,11,73],
+	14:[3,15,21,73], 15:[3,11,14,16], 16:[10,15,24], 21:[14,28,30], 24:[16,32,34],
+	28:[21,34,35], 30:[21], 32:[24,44,45,75], 34:[24,28,41,74], 35:[28,41,42,36],
+	36:[35], 37:[45], 41:[34,35,47,50,74], 42:[35,52,58], 43:[52], 44:[32,52,53],
+	45:[32,37,48,54,75], 47:[41,50], 48:[45,55,75], 50:[41,47,56], 52:[42,43,44,59,60],
+	53:[44,54,60], 54:[45,53,55,63], 55:[48,54], 56:[50,57], 57:[56,58,65],
+	58:[42,57,59,71], 59:[52,58,65,76], 60:[52,53,68,76], 63:[54,68],
+	65:[57,59,71,76], 68:[60,63,71], 71:[58,65,68],
+	73:[6,12,14], 74:[34,41,47], 75:[32,45,48], 76:[59,60,65]
 }
 
 # Also need the ID-to-Name mapping for the generator to find files
 const ID_TO_NAME_MAP = {
-	1:"Toppling Kick", 2:"Harass", 3:"One Two", 4:"Evading Dance", 5:"Slip Behind",
-	6:"Adept Dodge", 7:"Adept Light", 8:"100 Hand Slap", 9:"Precise Strike", 10:"Breakout",
-	11:"Read Offence", 12:"Quick Dodge", 13:"Opportunistic Dodge", 14:"Master Light", 15:"Flying Kick",
-	16:"Vital Strike", 17:"Lead In", 18:"Strike Back", 19:"Leg Sweep", 20:"Catch",
-	21:"Drop Prone", 22:"Perfect Strike", 23:"Step Up", 24:"Go with the Flow", 25:"Prime",
-	26:"Inner Peace", 27:"Adept Reversal", 28:"Master Reversal", 29:"Slip & Reverse",
-	30:"Ultimate Barrage", 31:"Advancing Parry", 32:"Master Positioning", 33:"Adept Positioning",
-	34:"Grab", 35:"Wind Up", 36:"Vital Point Assault", 37:"Overwhelming Aura", 38:"Parry Follow-Up",
-	39:"Adjust Stance", 40:"Adept Tech", 41:"Master Tech", 42:"Crushing Block", 43:"Final Strike",
-	44:"Redirect", 45:"Master Parry", 46:"Adept Parry", 47:"Throw", 48:"Resounding Parry",
-	49:"Push", 50:"Twist Arm", 51:"Suplex", 52:"Perfect Block", 53:"Guarded Parry",
-	54:"Retreating Defence", 55:"Resounding Counter", 56:"Read Defence", 57:"Headbutt", 58:"Lariat",
-	59:"Master Heavy", 60:"Master Block", 61:"Draining Defence", 62:"Slapping Parry", 63:"Tiring Parry",
-	64:"Roundhouse Kick", 65:"Drive Forward", 66:"Adept Heavy", 67:"Adept Block", 68:"Create Space",
-	69:"Cross Counter", 70:"Shoulder Charge", 71:"Drop Kick", 72:"Immovable Stance",
+	3:"One Two", 5:"Slip Behind", 6:"Adept Dodge", 10:"Breakout",
+	11:"Read Offence", 12:"Quick Dodge", 14:"Master Light", 15:"Flying Kick",
+	16:"Vital Strike", 21:"Drop Prone", 24:"Go with the Flow", 28:"Master Reversal",
+	30:"Ultimate Barrage", 32:"Master Positioning", 34:"Grab", 35:"Wind Up",
+	36:"Vital Point Assault", 37:"Overwhelming Aura", 41:"Master Tech", 42:"Crushing Block",
+	43:"Final Strike", 44:"Redirect", 45:"Master Parry", 47:"Throw",
+	48:"Resounding Parry", 50:"Twist Arm", 52:"Perfect Block", 53:"Guarded Parry",
+	54:"Retreating Defence", 55:"Resounding Counter", 56:"Read Defence", 57:"Headbutt",
+	58:"Lariat", 59:"Master Heavy", 60:"Master Block", 63:"Tiring Parry",
+	65:"Drive Forward", 68:"Create Space", 71:"Drop Kick",
 	73:"Quick", 74:"Technical", 75:"Patient", 76:"Heavy"
 }
 
 const ACTION_NAME_TO_FILE: Dictionary = {
-	"lead in": "unassailable_stance",
-	"slip & reverse": "untouchable_dodge",
-	"opportunistic dodge": "master_dodge",
-	"cross counter": "drop_punch",
 	"guarded parry": "active_block",
 	"drive forward": "uppercut",
-	"shoulder charge": "knee_crush",
-	"harass": "pummel",
 	"create space": "push_kick",
-	"parry follow-up": "parry_follow_up",
 }
 
 const CLASS_ROOT_IDS: Array[int] = [73, 74, 75, 76]
@@ -585,8 +572,11 @@ func _recalculate_stats(char_data: CharacterData) -> void:
 
 
 func find_action_resource(action_name: String) -> ActionData:
-	var key: String = action_name.strip_edges().to_lower()
-	var file_stem: String = str(ACTION_NAME_TO_FILE.get(key, key.replace(" ", "_").replace("-", "_")))
+	var reg: ActionData = ContentRegistryScript.get_action(action_name)
+	if reg != null:
+		return reg
+	var lower_name: String = action_name.strip_edges().to_lower()
+	var file_stem: String = str(ACTION_NAME_TO_FILE.get(lower_name, lower_name.replace(" ", "_").replace("-", "_")))
 	var common_path: String = "res://Data/Actions/" + file_stem + ".tres"
 	if ResourceLoader.exists(common_path):
 		return load(common_path) as ActionData

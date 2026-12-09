@@ -1,22 +1,21 @@
 # Session Handoff Log
 
 **Last Updated:** 2026-12-09
-**Current Branch / Sync Status:** `main` (base `e13e301` + uncommitted Battle HUD/VFX, Bounties, Deck Recipes, Collection Milestones UI & 3-Turn FTUE milestone).
+**Current Branch / Sync Status:** `main` (base `715cf84` + uncommitted 4-phase Architecture & Core-Set Modernization).
 **Engine:** Godot **4.7.2-stable** (GDScript 2.0, strict static typing)
 
 ## Active Focus
-- **Cyber-Dojo Battle HUD/VFX, Progression, FTUE & Release-Prep Milestone Complete (`ALL_ASSETS_CHECKED=176 LOAD_ERRORS=0`, `149 PASSED / 0 FAILED` Regression, `60 PASSED / 0 FAILED` Scene Smoke, Web Export `EXPORT_EXIT=0`):**
-  - **Battle HUD & Combat VFX Cyber-Dojo Pass (`UITheme.gd`, `BattleUI.gd`, `PlayerHud.gd`, `BattleEffectsController.gd`, `BattleTooltipController.gd`, `BattleInspectPanel.gd`, `CardButton.gd`, `BattleHandController.gd`, `VFXManager.gd`, `BattleStageController.gd`):**
-    - Unified all Battle HUD panels (`SpectatorBar`, `ActiveConstraintStrip`, `ClashBreadcrumbPill`, `ClashRuleExplainPanel`, `OnlineTurnTimerPanel`, `PlayerHud` combo/status pills, `CardButton` neon glow & `CostPanel`, `BattleHandController` tabs/passive toggles, `BattleTooltipController` badges, `BattleInspectPanel` traits banner) onto `UITheme` (`make_panel_style`, `make_button_style`, `make_pill_style`).
-    - Upgraded Momentum track with Cyber-Dojo cyan/crimson slots and glowing active slot, fixed `show_clash_outcome_banner()` to honor its `accent` parameter, deduplicated double Super Cut-In playback, added additive `CanvasItemMaterial` + Cyber-Dojo tints + full particle warmup in `VFXManager.gd`, and added Dodge dash sparks in `BattleStageController.gd`.
-  - **Daily & Weekly Bounties (`BountyStore.gd`, `MenuBounties.gd`, `MenuChallengesHub.gd`, `MatchTelemetry.gd`, `SaveBackupStore.gd`):**
-    - Deterministic UTC date/week seeded **3 Daily (`2T`–`3T`) + 2 Weekly (`5T`–`6T`)** bounties stored in `user://bounties.json`, automatically updated post-match via `MatchTelemetry._on_game_over()`, with a `BOUNTIES` tab + claimable badge inside `MenuChallengesHub`.
-  - **Deck Recipes & Crafting (`CustomFighterBuilder.gd`):**
-    - Added 6 curated 8-card `DECK_RECIPES` with `evaluate_recipe()` ownership/dust breakdown (`Owned X/8 · Y missing (Z Dust)`), `APPLY OWNED`, and `CRAFT MISSING` buttons.
-  - **Collection & Foil Milestones UI (`MenuProfile.gd`, `compendium.gd`):**
-    - Added Tab 6 (`Collection`, hotkey `6`) in `MenuProfile.gd` showing Set Completion %, Foil count, Dust, Free Packs, and all 6 `CardCollectionStore.MILESTONES` progress cards; added compact Set & Foil progress strip in `compendium.gd`.
-  - **3-Turn Interactive First Clash FTUE (`TutorialManager.gd`, `TutorialLayer.gd`):**
-    - Streamlined `SCRIPTS["begin"]` into a crisp 3-turn Dojo clash (Priority/Momentum, Block/SP Recovery, Guard Break Finisher) awarding `+1 Free Standard Pack` once upon completion (skipped if the player uses `Skip Tutorial [Esc]`).
+- **4-Phase Architecture & Core-Set Modernization Complete (`ALL_ASSETS_CHECKED=180 LOAD_ERRORS=0`, `154 PASSED / 0 FAILED` Regression, `60 PASSED / 0 FAILED` Scene Smoke, `BalanceTelemetrySuite` `BALANCE_EXIT=0`, Web Export `WEB_EXPORT_EXIT=0`):**
+  - **Phase 1 — 55-Card Core Set + `_Vault` (`Data/Actions/_Vault/`, `ClassFactory.gd`, `TrialCatalog.gd`, `Data/Presets/*.tres`, `CustomFighterBuilder.gd`):**
+    - Archived 33 redundant stat-rung and near-duplicate `.tres` actions into `Data/Actions/_Vault/` (keeping 55 active Core Actions including `Breakout`, `Redirect`, `Twist Arm`, `Go with the Flow`, and `Drop Kick`).
+    - Rebuilt `ClassFactory.ID_TO_NAME_MAP` & `TREE_CONNECTIONS` (39 active skill-tree nodes across 4 class roots), updated 8 affected presets, `Player1.tres`/`Player2.tres`, 6 `DECK_RECIPES`, and affected Dojo Trials/tests.
+  - **Phase 2 — `ContentRegistry` & Stable `StringName` IDs (`Scripts/Data/ContentRegistry.gd`, `ActionData.gd`, `CardCollectionStore.gd`, `CustomFighterStore.gd`):**
+    - Added `ActionData.get_id() -> StringName` and centralized `ContentRegistry` indexing all active actions, equipment, and sponsors by `StringName` ID with transparent legacy `display_name` fallback.
+    - Normalized `CardCollectionStore` (`owned_cards`/`foil_cards`) to canonical IDs (hiding vaulted actions).
+  - **Phase 3 — Unified `SaveService` (`Scripts/Meta/SaveService.gd`, all 11 JSON stores + `SaveBackupStore.gd`):**
+    - Replaced duplicated `FileAccess`/`DirAccess`/headless boilerplate across all 11 `Scripts/Meta/` JSON stores and `SaveBackupStore` with `SaveService` (atomic `.tmp` + rename on disk, automatic in-memory dictionary backend in headless runs).
+  - **Phase 4 — Pure Headless `CombatEngine` (`Scripts/Battle/CombatSnapshot.gd`, `Scripts/Battle/CombatEngine.gd`, `GameManager.gd`):**
+    - Extracted clash resolution math out of `GameManager.gd` into pure, autoload-free `CombatEngine.resolve_clash(snapshot, p1_input, p2_input) -> { snapshot, events, ... }`. `GameManager.resolve_clash()` is now a thin adapter that snapshots state, executes `CombatEngine`, applies `next_snapshot`, replays events into existing signals + `FightTapeStore`, and broadcasts multiplayer snapshots.
 
 ## Completed Recently (Chronological Highlights)
 - [x] **Card Packs, Owned Collection, Dust Crafting, Foils & 5T/8T Economy (`cc1b028`, `0aac01d`, `e13e301`):**

@@ -7,6 +7,7 @@ const BOSS_MODS_DIR: String = "res://Data/BossModifiers/"
 const EQUIPMENT_DIR: String = "res://Data/Equipment/"
 const ACTIONS_DIR: String = "res://Data/Actions/"
 const CustomFighterStoreScript = preload("res://Scripts/Meta/CustomFighterStore.gd")
+const SaveServiceScript = preload("res://Scripts/Meta/SaveService.gd")
 
 
 static func _default_store() -> Dictionary:
@@ -18,13 +19,7 @@ static func _default_store() -> Dictionary:
 
 
 static func load_store(path: String = STORE_PATH) -> Dictionary:
-	if not FileAccess.file_exists(path):
-		return _default_store()
-	var f: FileAccess = FileAccess.open(path, FileAccess.READ)
-	if f == null:
-		return _default_store()
-	var parsed: Variant = JSON.parse_string(f.get_as_text())
-	f.close()
+	var parsed: Variant = SaveServiceScript.read_json(path, null)
 	if not (parsed is Dictionary):
 		return _default_store()
 	var d: Dictionary = _default_store()
@@ -34,13 +29,7 @@ static func load_store(path: String = STORE_PATH) -> Dictionary:
 
 
 static func save_store(store: Dictionary, path: String = STORE_PATH) -> Error:
-	var tmp_path: String = path + ".tmp"
-	var f: FileAccess = FileAccess.open(tmp_path, FileAccess.WRITE)
-	if f == null:
-		return ERR_CANT_OPEN
-	f.store_string(JSON.stringify(store, "  "))
-	f.close()
-	return DirAccess.rename_absolute(tmp_path, path)
+	return SaveServiceScript.write_json(path, store, "  ")
 
 
 static func list_boss_modifier_paths() -> Array[String]:

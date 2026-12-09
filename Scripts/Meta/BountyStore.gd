@@ -79,13 +79,9 @@ static func _pick_deterministic(pool: Array[Dictionary], count: int, seed_str: S
 
 static func load_store(path: String = STORE_PATH, date_override: String = "") -> Dictionary:
 	var data: Dictionary = {}
-	if FileAccess.file_exists(path):
-		var f: FileAccess = FileAccess.open(path, FileAccess.READ)
-		if f != null:
-			var parsed: Variant = JSON.parse_string(f.get_as_text())
-			f.close()
-			if parsed is Dictionary:
-				data = parsed as Dictionary
+	var parsed: Variant = preload("res://Scripts/Meta/SaveService.gd").read_json(path, null)
+	if parsed is Dictionary:
+		data = parsed as Dictionary
 
 	var today_key: String = _get_utc_date_key(date_override)
 	var week_key: String = _get_utc_week_key(date_override)
@@ -108,15 +104,7 @@ static func load_store(path: String = STORE_PATH, date_override: String = "") ->
 
 
 static func save_store(data: Dictionary, path: String = STORE_PATH) -> void:
-	if path == STORE_PATH and DisplayServer.get_name() == "headless":
-		return
-	var tmp_path: String = path + ".tmp"
-	var f: FileAccess = FileAccess.open(tmp_path, FileAccess.WRITE)
-	if f == null:
-		return
-	f.store_string(JSON.stringify(data, "\t"))
-	f.close()
-	DirAccess.rename_absolute(tmp_path, path)
+	preload("res://Scripts/Meta/SaveService.gd").write_json(path, data, "\t")
 
 
 static func record_match_progress(

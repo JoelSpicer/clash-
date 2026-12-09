@@ -115,13 +115,7 @@ static func load_store(path: String = SAVE_PATH) -> Dictionary:
 		"best_daily_streak": 0,
 		"active_attempt": {},
 	}
-	if not FileAccess.file_exists(path):
-		return default_data
-	var f: FileAccess = FileAccess.open(path, FileAccess.READ)
-	if f == null:
-		return default_data
-	var parsed: Variant = JSON.parse_string(f.get_as_text())
-	f.close()
+	var parsed: Variant = preload("res://Scripts/Meta/SaveService.gd").read_json(path, null)
 	if parsed is Dictionary:
 		var d: Dictionary = parsed as Dictionary
 		if d.get("completed_dates", []) is Array:
@@ -134,15 +128,7 @@ static func load_store(path: String = SAVE_PATH) -> Dictionary:
 
 
 static func save_store(data: Dictionary, path: String = SAVE_PATH) -> bool:
-	if DisplayServer.get_name() == "headless" and path == SAVE_PATH:
-		return true
-	var tmp_path: String = path + ".tmp"
-	var f: FileAccess = FileAccess.open(tmp_path, FileAccess.WRITE)
-	if f == null:
-		return false
-	f.store_string(JSON.stringify(data, "  "))
-	f.close()
-	return DirAccess.rename_absolute(tmp_path, path) == OK
+	return preload("res://Scripts/Meta/SaveService.gd").write_json(path, data, "  ") == OK
 
 
 static func start_attempt(store: Dictionary, date_key: String, class_type: CharacterData.ClassType, path: String = SAVE_PATH) -> Dictionary:
