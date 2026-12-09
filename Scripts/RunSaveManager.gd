@@ -53,9 +53,36 @@ static func save_run(run_mgr: Node) -> Error:
 	return OK
 
 
+static func _has_missing_ext_resources(path: String) -> bool:
+	var f: FileAccess = FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return false
+	while not f.eof_reached():
+		var line: String = f.get_line()
+		if not line.begins_with("[ext_resource "):
+			continue
+		var p_idx: int = line.find("path=\"res://")
+		if p_idx == -1:
+			continue
+		var start: int = p_idx + 6
+		var end: int = line.find("\"", start)
+		if end == -1:
+			continue
+		var res_path: String = line.substr(start, end - start)
+		if not ResourceLoader.exists(res_path):
+			f.close()
+			return true
+	f.close()
+	return false
+
+
 static func load_run_data(filename: String) -> RunSaveData:
 	var path: String = SAVE_DIR + filename
 	if not FileAccess.file_exists(path):
+		return null
+	if _has_missing_ext_resources(path):
+		if DisplayServer.get_name() != "headless":
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 		return null
 	# CACHE_MODE_IGNORE ensures repeated loads/peeks in the same session always read fresh disk state
 	return ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as RunSaveData

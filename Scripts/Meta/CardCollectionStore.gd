@@ -34,7 +34,6 @@ const MILESTONES: Array[Dictionary] = [
 ]
 
 static var dev_unlock_all: bool = false
-static var _all_actions_cache: Array[ActionData] = []
 static var _starter_names_cache: Array[String] = []
 static var _store_cache: Dictionary = {}
 static var _store_cache_valid: bool = false
