@@ -309,7 +309,7 @@ func _on_main_action() -> void:
 		if player_won:
 			RunManager.handle_win()
 		else:
-			var sp_n: String = RunManager.active_sponsor.sponsor_name if RunManager.active_sponsor != null else ""
+			var sp_n: String = RunManager.active_sponsor.item_name if RunManager.active_sponsor != null else ""
 			CircuitHistoryStore.record_run(RunManager.player_run_data, RunManager.leagues_completed, false, RunManager.current_run_name, sp_n)
 			RunManager.handle_loss()
 			get_tree().paused = false

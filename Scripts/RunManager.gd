@@ -570,7 +570,7 @@ func handle_league_victory() -> void:
 	CardCollectionStore.grant_free_packs(1)
 	print("League %d Complete! Entering Victory Lap..." % leagues_completed)
 	if player_run_data != null:
-		var sp_name: String = active_sponsor.sponsor_name if active_sponsor != null else ""
+		var sp_name: String = active_sponsor.item_name if active_sponsor != null else ""
 		CircuitHistoryStore.record_run(player_run_data, leagues_completed, true, current_run_name, sp_name)
 
 	var base_bonus: int = 5 + ((leagues_completed - 1) * 2)

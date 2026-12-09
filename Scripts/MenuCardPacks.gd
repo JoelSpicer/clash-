@@ -394,11 +394,11 @@ func _refresh_all() -> void:
 		_rates_lbl.text = "Super Pity: %d/%d · Foil: 3%% · Dupes = Dust (4:1 Craft)" % [pity, CardCollectionStore.SUPER_PITY_LIMIT]
 
 	if _std_btn:
-		_std_btn.text = "STANDARD PACK (FREE!)" if free_p > 0 else "STANDARD PACK (2T)"
+		_std_btn.text = "STANDARD PACK (FREE!)" if free_p > 0 else "STANDARD PACK (%dT)" % int(CardCollectionStore.PACK_COSTS["standard"])
 	if _off_btn:
-		_off_btn.text = "OFFENCE PACK (3T)"
+		_off_btn.text = "OFFENCE PACK (%dT)" % int(CardCollectionStore.PACK_COSTS["offence"])
 	if _def_btn:
-		_def_btn.text = "DEFENCE PACK (3T)"
+		_def_btn.text = "DEFENCE PACK (%dT)" % int(CardCollectionStore.PACK_COSTS["defence"])
 	_update_pack_buttons_locked()
 
 	var deal: Dictionary = CardCollectionStore.get_daily_deal()

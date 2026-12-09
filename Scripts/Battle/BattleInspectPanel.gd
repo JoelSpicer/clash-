@@ -88,9 +88,9 @@ func _sync_breadcrumb_visibility() -> void:
 	var bc: Control = overlay_parent.get_node_or_null("ClashBreadcrumbPill") as Control
 	if bc != null and any_open:
 		bc.visible = false
-	var exp: Control = overlay_parent.get_node_or_null("ClashRuleExplainPanel") as Control
-	if exp != null and any_open:
-		exp.visible = false
+	var explain_panel: Control = overlay_parent.get_node_or_null("ClashRuleExplainPanel") as Control
+	if explain_panel != null and any_open:
+		explain_panel.visible = false
 
 
 func open_compendium() -> void:

@@ -6,9 +6,9 @@ const SCHEMA_VERSION: int = 1
 const ACTIONS_DIR: String = "res://Data/Actions"
 
 const PACK_COSTS: Dictionary = {
-	"standard": 2,
-	"offence": 3,
-	"defence": 3,
+	"standard": 5,
+	"offence": 8,
+	"defence": 8,
 }
 const CARDS_PER_PACK: int = 3
 const DUST_REFUND_NORMAL: int = 25
@@ -182,6 +182,8 @@ static func save_store(data: Dictionary, path: String = STORE_PATH) -> void:
 
 static func grant_free_packs(count: int, path: String = STORE_PATH) -> int:
 	if count <= 0:
+		return 0
+	if path == STORE_PATH and DisplayServer.get_name() == "headless":
 		return 0
 	var store: Dictionary = load_store(path)
 	store["free_packs"] = int(store.get("free_packs", 0)) + count
