@@ -57,7 +57,6 @@ enabled=PackedStringArray()
 theme/custom="uid://yld1cb5xtsn4"
 theme/custom_font="uid://duq28l4oqkf3r"
 
-
 [input]
 
 clash_pause={

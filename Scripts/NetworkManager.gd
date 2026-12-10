@@ -119,6 +119,8 @@ func _on_peer_disconnected(id: int) -> void:
 	# 2. Only abort an active match if an actual match participant disconnected (not a booted 3rd peer)
 	if multiplayer.is_server() and was_participant and server_players.size() > 0:
 		print("Server: Match broken by disconnect. Sending remaining player to lobby.")
+		for pid: Variant in server_players.keys():
+			client_server_notice.rpc_id(int(pid), "Opponent disconnected — returned to lobby.", true)
 		rpc("return_to_lobby")
 		_wipe_server_memory()
 #endregion

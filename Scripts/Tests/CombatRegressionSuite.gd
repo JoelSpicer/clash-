@@ -1581,6 +1581,113 @@ func _test_packs_bounties_recipes_and_ftue() -> void:
 	_check("CombatEngine is deterministic and never mutates input snapshot",
 		int(snap0.p2["current_hp"]) == 10 and int(s1.p2["current_hp"]) == 8 and int(s2.p2["current_hp"]) == 8 and (r1["events"] as Array).size() == (r2["events"] as Array).size())
 
+	# 9. BotDecisionMaker VERY_HARD avoids lethal Wall Crush via CombatEngine lookahead
+	_setup_match(CharacterData.ClassType.NONE, 1, 0, CharacterData.ClassType.NONE, 5, 5, 8, 2)
+	GameManager.p1_data.deck = [_action("Basic Parry"), _action("Basic Block")]
+	GameManager.p2_data.deck = [_action("Basic Light")]
+	var prev_diff: GameManager.Difficulty = GameManager.ai_difficulty
+	GameManager.ai_difficulty = GameManager.Difficulty.VERY_HARD
+	var bot_pick: Dictionary = preload("res://Scripts/Battle/BotDecisionMaker.gd").choose_action(
+		GameManager.p1_data, GameManager.p2_data, 1, ActionData.Type.DEFENCE, false, 99, 0, false, 0, false, 0
+	)
+	GameManager.ai_difficulty = prev_diff
+	var picked_c: ActionData = bot_pick.get("card", null) as ActionData
+	_check("VERY_HARD bot avoids lethal Wall Crush at Wall 8 (picks Basic Block over Basic Parry)",
+		picked_c != null and picked_c.display_name == "Basic Block",
+		"picked=%s" % (picked_c.display_name if picked_c else "null"))
+
+	# 10. Quick Match Arena Hazards toggle activates/deactivates outside Circuit mode
+	var prev_qm_haz: bool = GameManager.quick_match_hazards_enabled
+	RunManager.is_arcade_mode = false
+	GameManager.apply_environment_rules("Cage")
+	GameManager.quick_match_hazards_enabled = true
+	var haz_on: Dictionary = GameManager.get_active_arena_hazard()
+	GameManager.quick_match_hazards_enabled = false
+	var haz_off: Dictionary = GameManager.get_active_arena_hazard()
+	GameManager.quick_match_hazards_enabled = prev_qm_haz
+	_check("Quick Match Arena Hazards toggle controls get_active_arena_hazard() outside Circuit",
+		str(haz_on.get("id", "")) == "ELECTRIFIED_CAGE" and haz_off.is_empty())
+
+	# 11. CombatSnapshot.compute_checksum() is deterministic and detects state changes
+	var cs_a: CombatSnapshotScript = CombatSnapshotScript.from_game_manager(GameManager, RunManager) as CombatSnapshotScript
+	var cs_b: CombatSnapshotScript = cs_a.clone() as CombatSnapshotScript
+	var h_a: int = cs_a.compute_checksum()
+	var h_b: int = cs_b.compute_checksum()
+	cs_b.p1["current_hp"] = int(cs_b.p1["current_hp"]) - 1
+	var h_c: int = cs_b.compute_checksum()
+	_check("CombatSnapshot.compute_checksum() is deterministic and sensitive to state changes",
+		h_a == h_b and h_a != h_c)
+
+	# 12. Heavy bot uses Rage for a lethal Repeat kill shot when SP alone only affords 1 hit
+	_setup_match(CharacterData.ClassType.HEAVY, 6, 2, CharacterData.ClassType.NONE, 2, 5, 3, 1)
+	GameManager.p1_data.can_pay_with_hp = true
+	var rage_repeat: ActionData = _action("Basic Light")
+	rage_repeat.display_name = "Test Rage Repeat"
+	rage_repeat.cost = 2
+	rage_repeat.damage = 1
+	rage_repeat.repeat_count = 2
+	rage_repeat.is_opener = true
+	var basic_light: ActionData = _action("Basic Light")
+	GameManager.p1_data.deck = [basic_light, rage_repeat]
+	GameManager.p2_data.deck = [_action("Basic Light")]
+	var prev_d_rage: GameManager.Difficulty = GameManager.ai_difficulty
+	GameManager.ai_difficulty = GameManager.Difficulty.HARD
+	var rage_pick: Dictionary = BotDecisionMaker.choose_action(
+		GameManager.p1_data, GameManager.p2_data, 1, ActionData.Type.OFFENCE, false, 99, 0, false, 0
+	)
+	GameManager.ai_difficulty = prev_d_rage
+	var rage_extra: Dictionary = rage_pick.get("extra", {}) as Dictionary
+	var rage_card: ActionData = rage_pick.get("card", null) as ActionData
+	_check("Heavy bot uses Rage for lethal Repeat kill shot when SP alone only affords 1 hit",
+		rage_card != null and rage_card.display_name == "Test Rage Repeat" and bool(rage_extra.get("rage", false)),
+		"card=%s extra=%s" % [rage_card.display_name if rage_card else "null", str(rage_extra)])
+
+	# 13. VERY_EASY Boss Phase II does not self-crush via inverted lookahead
+	_setup_match(CharacterData.ClassType.NONE, 6, 5, CharacterData.ClassType.NONE, 4, 5, 1, 1)
+	var boss_mod: BossModifierData = BossModifierData.new()
+	GameManager.p2_data.equipment = [boss_mod]
+	GameManager.p2_data.max_hp = 10
+	GameManager.p2_data.current_hp = 4
+	var fb_boss: ActionData = _action("Basic Block")
+	fb_boss.display_name = "Test Boss Fall Back"
+	fb_boss.block_value = 0
+	fb_boss.fall_back_value = 2
+	var blk_boss: ActionData = _action("Basic Block")
+	GameManager.p2_data.deck = [fb_boss, blk_boss]
+	GameManager.p1_data.deck = [_action("Basic Light")]
+	var prev_d_boss: GameManager.Difficulty = GameManager.ai_difficulty
+	GameManager.ai_difficulty = GameManager.Difficulty.VERY_EASY
+	var boss_pick: Dictionary = BotDecisionMaker.choose_action(
+		GameManager.p2_data, GameManager.p1_data, 2, ActionData.Type.DEFENCE, false, 99, 0, false, 0
+	)
+	GameManager.ai_difficulty = prev_d_boss
+	var boss_card: ActionData = boss_pick.get("card", null) as ActionData
+	_check("VERY_EASY Boss Phase II avoids Wall 1 self-crush (no inverted lookahead)",
+		boss_card != null and boss_card.fall_back_value == 0,
+		"picked=%s" % (boss_card.display_name if boss_card else "null"))
+
+	# 14. Personality lookahead weights differentiate Aggressive vs Defensive
+	var ai_agg: AIAggressive = AIAggressive.new()
+	var ai_def: AIDefensive = AIDefensive.new()
+	_check("Personality lookahead weights differentiate Aggressive vs Defensive",
+		ai_agg.sim_w_dmg > ai_def.sim_w_dmg and ai_def.sim_risk_aversion > ai_agg.sim_risk_aversion,
+		"agg_dmg=%.1f def_dmg=%.1f agg_risk=%.2f def_risk=%.2f" % [ai_agg.sim_w_dmg, ai_def.sim_w_dmg, ai_agg.sim_risk_aversion, ai_def.sim_risk_aversion])
+
+	# 15. AIAdaptive rolling habit window decays beyond 8 turns and weights repeated archetypes
+	AIAdaptive.reset_habits()
+	var blk_h: ActionData = _action("Basic Block")
+	var lgt_h: ActionData = _action("Basic Light")
+	for _i: int in range(4):
+		AIAdaptive.record_opponent_card(1, blk_h)
+	for _i: int in range(8):
+		AIAdaptive.record_opponent_card(1, lgt_h)
+	var habits_after: Dictionary = AIAdaptive.get_habits_for(1)
+	var w_lgt: float = AIAdaptive.get_card_habit_weight(1, lgt_h)
+	var w_blk: float = AIAdaptive.get_card_habit_weight(1, blk_h)
+	_check("AIAdaptive rolling 8-turn window forgets old habits and boosts current archetype weight",
+		int(habits_after.get("total", 0)) == 8 and int(habits_after.get("block", 1)) == 0 and w_lgt > w_blk,
+		"total=%d blk=%d w_lgt=%.2f w_blk=%.2f" % [int(habits_after.get("total", 0)), int(habits_after.get("block", -1)), w_lgt, w_blk])
+
 	if FileAccess.file_exists(test_col_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(test_col_path))
 	if FileAccess.file_exists(test_bounty_path):

@@ -41,6 +41,7 @@ var _timer_toggle: CheckButton = null
 var _bo3_toggle: CheckButton = null
 var _local_server_toggle: CheckButton = null
 var _online_status_lbl: Label = null
+var _hazards_toggle: CheckButton = null
 
 
 func _ready() -> void:
@@ -144,10 +145,11 @@ func _build_online_panel() -> void:
 	_online_panel.add_child(hdr)
 
 	var sub: Label = Label.new()
-	sub.text = "Premade Preset Fighters Only"
+	var my_title: String = RunManager.meta_data.active_title if (RunManager != null and RunManager.meta_data != null and RunManager.meta_data.active_title != "") else "Challenger"
+	sub.text = "Premade Presets  ·  Title: %s" % my_title
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_font_size_override("font_size", 11)
-	sub.add_theme_color_override("font_color", Color(0.75, 0.8, 0.88))
+	sub.add_theme_color_override("font_color", UITheme.ACCENT_CYAN)
 	_online_panel.add_child(sub)
 
 	var room_hb: HBoxContainer = HBoxContainer.new()
@@ -173,6 +175,21 @@ func _build_online_panel() -> void:
 			_room_input.text = NetworkManager.generate_room_code()
 	)
 	room_hb.add_child(_gen_room_btn)
+
+	var copy_room_btn: Button = Button.new()
+	copy_room_btn.text = "COPY"
+	copy_room_btn.custom_minimum_size = Vector2(54, 28)
+	copy_room_btn.add_theme_font_size_override("font_size", 11)
+	copy_room_btn.pressed.connect(func() -> void:
+		var code_txt: String = _room_input.text.strip_edges() if _room_input != null else ""
+		if code_txt == "":
+			_set_online_status("Enter or generate a 4-char room code first.", Color.KHAKI)
+			return
+		DisplayServer.clipboard_set(code_txt)
+		AudioManager.play_sfx("ui_click")
+		_set_online_status("Copied room code '%s' to clipboard!" % code_txt, UITheme.ACCENT_CYAN)
+	)
+	room_hb.add_child(copy_room_btn)
 
 	_timer_toggle = CheckButton.new()
 	_timer_toggle.text = "20s Turn Timer"
@@ -291,6 +308,9 @@ func _setup_match_options() -> void:
 	for d_name: String in DIFFICULTY_LABELS:
 		difficulty_option.add_item(d_name)
 	difficulty_option.selected = clampi(int(GameManager.ai_difficulty), 0, DIFFICULTY_LABELS.size() - 1)
+	difficulty_option.tooltip_text = BotDecisionMaker.get_difficulty_description(difficulty_option.selected as GameManager.Difficulty)
+	if not difficulty_option.item_selected.is_connected(_on_difficulty_option_selected):
+		difficulty_option.item_selected.connect(_on_difficulty_option_selected)
 
 	if _ai_style_opt == null and vs_column != null and difficulty_option != null:
 		_ai_style_opt = OptionButton.new()
@@ -303,6 +323,34 @@ func _setup_match_options() -> void:
 		_ai_style_opt.selected = maxi(0, AI_STYLE_OPTIONS.find(GameManager.selected_ai_personality))
 		vs_column.add_child(_ai_style_opt)
 		vs_column.move_child(_ai_style_opt, difficulty_option.get_index() + 1)
+
+	if _hazards_toggle == null and vs_column != null and arena_option != null:
+		_hazards_toggle = CheckButton.new()
+		_hazards_toggle.name = "ArenaHazardsToggle"
+		_hazards_toggle.text = "Arena Hazards"
+		_hazards_toggle.add_theme_font_size_override("font_size", 12)
+		_hazards_toggle.button_pressed = GameManager.quick_match_hazards_enabled
+		_hazards_toggle.toggled.connect(func(on: bool) -> void:
+			GameManager.quick_match_hazards_enabled = on
+		)
+		vs_column.add_child(_hazards_toggle)
+		vs_column.move_child(_hazards_toggle, arena_option.get_index() + 1)
+		arena_option.item_selected.connect(func(_idx: int) -> void: _update_hazard_tooltip())
+		_update_hazard_tooltip()
+
+
+func _update_hazard_tooltip() -> void:
+	if _hazards_toggle == null or arena_option == null:
+		return
+	var sel: String = ARENA_OPTIONS[clampi(arena_option.selected, 0, ARENA_OPTIONS.size() - 1)]
+	if sel == "Random":
+		_hazards_toggle.tooltip_text = "Enable stage hazards (random arena effect)."
+		return
+	var info: Dictionary = GameManager.get_arena_hazard_info(sel)
+	if info.is_empty():
+		_hazards_toggle.tooltip_text = "Enable stage hazards."
+	else:
+		_hazards_toggle.tooltip_text = "%s: %s" % [str(info.get("name", "")), str(info.get("desc", ""))]
 
 
 func _get_p1_entries() -> Array[Dictionary]:
@@ -546,3 +594,8 @@ func _on_server_disconnected() -> void:
 		_set_online_status(NetworkManager.last_server_notice, Color.SALMON)
 	else:
 		_set_online_status("Disconnected from server. Click Find Match to retry.", Color.ORANGE)
+
+
+func _on_difficulty_option_selected(idx: int) -> void:
+	if difficulty_option != null:
+		difficulty_option.tooltip_text = BotDecisionMaker.get_difficulty_description(idx as GameManager.Difficulty)

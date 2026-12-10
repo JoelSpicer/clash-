@@ -255,6 +255,9 @@ func create_boss_enemy(level: int, difficulty: GameManager.Difficulty, modifiers
 				else:
 					boss.deck.append(super_copy)
 
+	if not ai_assigned and level >= 5:
+		boss.ai_profile = preload("res://Scripts/Resources/AIAdaptive.gd").new()
+
 	boss.current_hp = boss.max_hp
 	boss.current_sp = boss.max_sp
 	return boss

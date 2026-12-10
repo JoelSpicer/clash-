@@ -114,19 +114,40 @@ func _on_healing_sfx(_target_id: int, amount: int) -> void:
 		play_sfx("buff", 0.04)
 
 
+static func get_class_pitch_scale(class_type: CharacterData.ClassType) -> float:
+	match class_type:
+		CharacterData.ClassType.HEAVY:
+			return 0.82
+		CharacterData.ClassType.QUICK:
+			return 1.18
+		CharacterData.ClassType.PATIENT:
+			return 0.94
+		CharacterData.ClassType.TECHNICAL:
+			return 1.08
+	return 1.0
+
+
+func _get_fighter_pitch(player_id: int) -> float:
+	var c: CharacterData = GameManager.p1_data if player_id == 1 else GameManager.p2_data
+	if c == null:
+		return 1.0
+	return get_class_pitch_scale(c.class_type)
+
+
 func _on_clash_resolved_sfx(winner_id: int, _p1: ActionData, _p2: ActionData, _res: Dictionary) -> void:
 	if winner_id > 0:
-		play_sfx("clash_win", 0.04)
+		play_sfx("clash_win", 0.04, _get_fighter_pitch(winner_id))
 
 
-func _on_combat_callout_sfx(_target_id: int, text: String, _color: Color) -> void:
+func _on_combat_callout_sfx(target_id: int, text: String, _color: Color) -> void:
 	var upper: String = text.to_upper()
+	var pitch: float = _get_fighter_pitch(target_id)
 	if "PARR" in upper:
-		play_sfx("clash", 0.0, 1.48)
-		play_sfx("block", 0.0, 1.32)
+		play_sfx("clash", 0.0, 1.48 * pitch)
+		play_sfx("block", 0.0, 1.32 * pitch)
 	elif "GUARD BREAK" in upper:
-		play_sfx("hit_heavy", 0.0, 1.18)
-		play_sfx("clash", 0.0, 0.78)
+		play_sfx("hit_heavy", 0.0, 1.18 * pitch)
+		play_sfx("clash", 0.0, 0.78 * pitch)
 
 
 func _on_wall_crush_sfx(_player_id: int, _damage_amount: int) -> void:

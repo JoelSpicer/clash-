@@ -1014,10 +1014,16 @@ func _update_super_unlocks(emit_feedback: bool = true) -> void:
 const ALL_ARENAS: Array[String] = ["Cage", "Ring", "Subway", "Dojo", "Rooftop", "Street", "Colosseum"]
 const ARENA_OPTIONS: Array[String] = ["Random", "Cage", "Ring", "Subway", "Dojo", "Rooftop", "Street", "Colosseum"]
 
+var quick_match_hazards_enabled: bool = false
+
+
 func get_active_arena_hazard() -> Dictionary:
-	if RunManager == null or not RunManager.is_arcade_mode or RunManager.leagues_completed < 1:
-		return {}
-	return get_arena_hazard_info(current_environment_name)
+	var in_circuit: bool = (RunManager != null and RunManager.is_arcade_mode)
+	if in_circuit and RunManager.leagues_completed >= 1:
+		return get_arena_hazard_info(current_environment_name)
+	if not in_circuit and quick_match_hazards_enabled:
+		return get_arena_hazard_info(current_environment_name)
+	return {}
 
 
 static func get_arena_hazard_info(env_name: String) -> Dictionary:
@@ -1175,6 +1181,7 @@ func broadcast_state_snapshot() -> void:
 		"p2_used_super": p2_data.has_used_super,
 		"p1_locked_card_data": CombatRulesScript.serialize_action_snapshot(state.p1_locked_card),
 		"p2_locked_card_data": CombatRulesScript.serialize_action_snapshot(state.p2_locked_card),
+		"checksum": CombatSnapshotScript.from_game_manager(self, RunManager).compute_checksum(),
 	}
 	
 	print("📡 [SERVER] Broadcasting Authoritative Snapshot to Clients...")
@@ -1183,7 +1190,12 @@ func broadcast_state_snapshot() -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func receive_state_snapshot(snapshot: Dictionary) -> void:
-	print("📥 [CLIENT] Received Authoritative Snapshot. Enforcing server math.")
+	var local_checksum: int = CombatSnapshotScript.from_game_manager(self, RunManager).compute_checksum()
+	var remote_checksum: int = int(snapshot.get("checksum", -1))
+	if remote_checksum >= 0 and local_checksum != remote_checksum:
+		print("⚠️ [SYNC CHECK] State diverged (local=", local_checksum, ", server=", remote_checksum, "). Enforcing server snapshot.")
+	else:
+		print("📥 [CLIENT] Received Authoritative Snapshot. Enforcing server math.")
 	
 	# 1. Overwrite Core Health, SP, Status & Passive State
 	p1_data.current_hp = int(snapshot.get("p1_hp", p1_data.current_hp))

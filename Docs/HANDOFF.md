@@ -1,11 +1,14 @@
 # Session Handoff Log
 
-**Last Updated:** 2026-12-09
-**Current Branch / Sync Status:** `main` (base `715cf84` + uncommitted 4-phase Architecture & Core-Set Modernization).
+**Last Updated:** 2026-12-10
+**Current Branch / Sync Status:** `main` (base `f6dd521` + uncommitted Simulation AI, Class Audio/Arena Hazards & Online Polish milestone).
 **Engine:** Godot **4.7.2-stable** (GDScript 2.0, strict static typing)
 
 ## Active Focus
-- **4-Phase Architecture & Core-Set Modernization Complete (`ALL_ASSETS_CHECKED=180 LOAD_ERRORS=0`, `154 PASSED / 0 FAILED` Regression, `60 PASSED / 0 FAILED` Scene Smoke, `BalanceTelemetrySuite` `BALANCE_EXIT=0`, Web Export `WEB_EXPORT_EXIT=0`):**
+- **Simulation-Powered AI, Class Audio/Arena Hazards & Online Polish Complete (`ALL_ASSETS_CHECKED=180 LOAD_ERRORS=0`, `157 PASSED / 0 FAILED` Regression, `60 PASSED / 0 FAILED` Scene Smoke, Web Export `WEB_EXPORT_EXIT=0`):**
+  - **1-Clash `CombatEngine` Lookahead AI (`BotDecisionMaker.gd`):** Hard, Very Hard, and Boss Phase II AI simulate legal candidate cards against up to 5 (3 in fast-sim) representative opponent responses on cloned `CombatSnapshot`s (`0.65 * avg + 0.35 * worst`) to avoid self-Wall-Crushes and value KOs/momentum swings.
+  - **Class Audio Signatures & Visible Arena Hazards (`AudioManager.gd`, `GameManager.gd`, `MenuQuick.gd`, `BattleUI.gd`):** Per-class pitch scaling (`HEAVY 0.82`, `PATIENT 0.94`, `TECHNICAL 1.08`, `QUICK 1.18`) on clash/parry/guard-break SFX; `Arena Hazards` toggle in Quick Match (`quick_match_hazards_enabled`) with dynamic hazard tooltip and live Cyber-Dojo `ArenaHazardBadge` pill in `BattleUI`.
+  - **Online Lobby & Sync Polish (`CombatSnapshot.gd`, `GameManager.gd`, `MenuQuick.gd`, `NetworkManager.gd`):** Added `CombatSnapshot.compute_checksum()` verification in `broadcast_state_snapshot()` / `receive_state_snapshot()`, `COPY` room code button + equipped title display in Quick Match Online panel, and disconnect notice RPC before returning remaining player to lobby.
   - **Phase 1 — 55-Card Core Set + `_Vault` (`Data/Actions/_Vault/`, `ClassFactory.gd`, `TrialCatalog.gd`, `Data/Presets/*.tres`, `CustomFighterBuilder.gd`):**
     - Archived 33 redundant stat-rung and near-duplicate `.tres` actions into `Data/Actions/_Vault/` (keeping 55 active Core Actions including `Breakout`, `Redirect`, `Twist Arm`, `Go with the Flow`, and `Drop Kick`).
     - Rebuilt `ClassFactory.ID_TO_NAME_MAP` & `TREE_CONNECTIONS` (39 active skill-tree nodes across 4 class roots), updated 8 affected presets, `Player1.tres`/`Player2.tres`, 6 `DECK_RECIPES`, and affected Dojo Trials/tests.

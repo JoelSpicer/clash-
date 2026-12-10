@@ -114,6 +114,8 @@ var _online_timer_panel: PanelContainer = null
 var _online_timer_bar: ProgressBar = null
 var _online_timer_lbl: Label = null
 var _bo3_pill: Label = null
+var _hazard_badge_panel: PanelContainer = null
+var _hazard_badge_lbl: Label = null
 
 #endregion
 
@@ -206,6 +208,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	setup_toggles()
 	_build_hotkey_legend()
+	_build_hazard_badge()
 	_effects_ctrl.call("update_background")
 
 	await get_tree().process_frame
@@ -932,6 +935,37 @@ func update_turn_timer(remaining: float, max_time: float, show_bar: bool) -> voi
 		col = Color(1.0, 0.80, 0.30)
 	_online_timer_bar.modulate = col
 	_online_timer_lbl.add_theme_color_override("font_color", col)
+
+
+func _build_hazard_badge() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var haz: Dictionary = GameManager.get_active_arena_hazard()
+	if haz.is_empty():
+		return
+	if _hazard_badge_panel == null:
+		_hazard_badge_panel = PanelContainer.new()
+		_hazard_badge_panel.name = "ArenaHazardBadge"
+		_hazard_badge_panel.anchor_left = 0.5
+		_hazard_badge_panel.anchor_right = 0.5
+		_hazard_badge_panel.anchor_top = 0.0
+		_hazard_badge_panel.anchor_bottom = 0.0
+		_hazard_badge_panel.offset_left = -220.0
+		_hazard_badge_panel.offset_right = 220.0
+		_hazard_badge_panel.offset_top = 56.0
+		_hazard_badge_panel.offset_bottom = 78.0
+		_hazard_badge_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_hazard_badge_panel.add_theme_stylebox_override("panel", UITheme.make_pill_style(UITheme.FOIL_GOLD, UITheme.BG_PANEL, 8, 10, 2))
+		add_child(_hazard_badge_panel)
+
+		_hazard_badge_lbl = Label.new()
+		_hazard_badge_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_hazard_badge_lbl.add_theme_font_size_override("font_size", 11)
+		_hazard_badge_lbl.add_theme_color_override("font_color", UITheme.FOIL_GOLD)
+		_hazard_badge_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_hazard_badge_panel.add_child(_hazard_badge_lbl)
+	_hazard_badge_lbl.text = "⚡ %s: %s" % [str(haz.get("name", "")), str(haz.get("desc", ""))]
+	_hazard_badge_panel.visible = true
 
 
 func update_all_visuals(p1: CharacterData, p2: CharacterData, momentum: int) -> void:

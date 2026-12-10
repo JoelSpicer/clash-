@@ -124,3 +124,25 @@ static func _apply_fighter(c: CharacterData, src: Dictionary) -> void:
 	c.patient_buff_active = bool(src.get("patient_buff_active", c.patient_buff_active))
 	c.patient_bide_stacks = int(src.get("patient_bide_stacks", c.patient_bide_stacks))
 	c.has_used_super = bool(src.get("has_used_super", c.has_used_super))
+
+
+func compute_checksum() -> int:
+	var vals: Array[int] = [
+		match_state.momentum,
+		match_state.current_combo_attacker,
+		match_state.priority_player,
+		int(p1.get("current_hp", 0)),
+		int(p1.get("current_sp", 0)),
+		(p1.get("statuses", {}) as Dictionary).size(),
+		1 if match_state.p1_super_unlocked else 0,
+		match_state.p1_cost_limit,
+		int(p2.get("current_hp", 0)),
+		int(p2.get("current_sp", 0)),
+		(p2.get("statuses", {}) as Dictionary).size(),
+		1 if match_state.p2_super_unlocked else 0,
+		match_state.p2_cost_limit,
+	]
+	var h: int = 17
+	for v: int in vals:
+		h = ((h * 31) + v) & 0x7FFFFFFF
+	return h
