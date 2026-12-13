@@ -116,6 +116,7 @@ var _online_timer_lbl: Label = null
 var _bo3_pill: Label = null
 var _hazard_badge_panel: PanelContainer = null
 var _hazard_badge_lbl: Label = null
+var _suppress_resolution_hit_sfx: bool = false
 
 #endregion
 
@@ -250,10 +251,13 @@ func apply_camera_impact(zoom_amount: float, shake_amount: float) -> void:
 
 
 func play_clash_animation(p1_card: ActionData, p2_card: ActionData) -> void:
+	var choreo: Dictionary = GameManager.last_choreography
+	_suppress_resolution_hit_sfx = (not choreo.is_empty() and DisplayServer.get_name() != "headless")
+	var choreo_dur: float = 0.0
 	if _stage_ctrl:
-		_stage_ctrl.call("play_clash_choreography", p1_card, p2_card)
+		choreo_dur = float(_stage_ctrl.call("play_clash_choreography", p1_card, p2_card, choreo))
 	if _effects_ctrl:
-		_effects_ctrl.call("play_clash_animation", p1_card, p2_card)
+		_effects_ctrl.call("play_clash_animation", p1_card, p2_card, choreo, choreo_dur)
 
 
 func get_fighter_screen_pos(player_id: int) -> Vector2:
@@ -343,7 +347,7 @@ func set_spectator_mode(active: bool) -> void:
 			_spectator_speed_btn.text = "SPEED: %.1f×" % SettingsManager.get_combat_speed()
 			_spectator_speed_btn.pressed.connect(func() -> void:
 				var cur: float = SettingsManager.get_combat_speed()
-				var nxt: float = 1.5 if cur < 1.25 else (2.0 if cur < 1.75 else 1.0)
+				var nxt: float = SettingsManager.get_next_combat_speed(cur)
 				SettingsManager.update_combat_speed(nxt)
 				AudioManager.play_sfx("ui_click")
 				if _spectator_speed_btn:
@@ -1213,7 +1217,9 @@ func _keycode_to_slot_index(code: Key) -> int:
 
 
 func _on_game_state_changed(new_state: GameManager.State) -> void:
-	if new_state == GameManager.State.POST_CLASH:
+	if new_state == GameManager.State.SELECTION or new_state == GameManager.State.SETUP:
+		_suppress_resolution_hit_sfx = false
+	elif new_state == GameManager.State.POST_CLASH:
 		_log_stat_changes()
 		if _effects_ctrl:
 			_effects_ctrl.call("reset_finisher_state")
@@ -1257,7 +1263,8 @@ func _on_damage_dealt(target_id: int, amount: int, is_blocked: bool) -> void:
 
 	if is_blocked:
 		_effects_ctrl.call("spawn_floating_text", target_id, "BLOCKED", Color.GRAY, dmg_y_off)
-		AudioManager.play_combo_hit_sfx("block", hit_idx)
+		if not _suppress_resolution_hit_sfx:
+			AudioManager.play_combo_hit_sfx("block", hit_idx)
 	else:
 		if amount > 0:
 			var attacker_id: int = 2 if target_id == 1 else 1
@@ -1273,12 +1280,14 @@ func _on_damage_dealt(target_id: int, amount: int, is_blocked: bool) -> void:
 					_effects_ctrl.call("play_combo_badge", 2, _p2_hit_streak, false)
 		_effects_ctrl.call("spawn_floating_text", target_id, "-" + str(amount), Color.RED, dmg_y_off)
 		if amount >= 5:
-			AudioManager.play_combo_hit_sfx("hit_heavy", hit_idx)
+			if not _suppress_resolution_hit_sfx:
+				AudioManager.play_combo_hit_sfx("hit_heavy", hit_idx)
 			apply_camera_impact(0.15, 20.0)
 			if _effects_ctrl:
 				_effects_ctrl.call("play_speed_lines", 0.36, 0.42)
 		else:
-			AudioManager.play_combo_hit_sfx("hit_light", hit_idx)
+			if not _suppress_resolution_hit_sfx:
+				AudioManager.play_combo_hit_sfx("hit_light", hit_idx)
 			apply_camera_impact(0.05, 5.0)
 
 		if target_id == 2 and not _boss_phase2_triggered and GameManager.p2_data != null:

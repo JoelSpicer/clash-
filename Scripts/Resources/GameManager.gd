@@ -10,6 +10,7 @@ const FightTapeStoreScript = preload("res://Scripts/Meta/FightTapeStore.gd")
 
 var current_fight_tape: Dictionary = {}
 var last_completed_fight_tape: Dictionary = {}
+var last_choreography: Dictionary = {}
 
 # ==========================================
 # --- ACTIVE MATCH STATE ---
@@ -109,6 +110,7 @@ func start_combat(p1: CharacterData, p2: CharacterData) -> void:
 func reset_combat() -> void:
 	_match_epoch += 1
 	current_state = State.SETUP
+	last_choreography.clear()
 	AIAdaptive.reset_habits()
 	if RunManager and RunManager.has_method("notify_match_started"):
 		RunManager.notify_match_started()
@@ -302,7 +304,18 @@ func player_select_action(player_id: int, action: ActionData, extra_data: Dictio
 func _enter_reveal_phase() -> void:
 	var epoch: int = _match_epoch
 	_is_sync_approved = false
-	
+
+	if p1_data != null and p2_data != null and state.p1_action_queue != null and state.p2_action_queue != null:
+		var preview_snap: CombatSnapshotScript = CombatSnapshotScript.from_game_manager(self, RunManager) as CombatSnapshotScript
+		var preview_res: Dictionary = CombatEngineScript.resolve_clash(
+			preview_snap,
+			{ "card": state.p1_action_queue, "rage": state.p1_rage_active },
+			{ "card": state.p2_action_queue, "rage": state.p2_rage_active }
+		)
+		last_choreography = (preview_res.get("choreography", {}) as Dictionary).duplicate(true)
+	else:
+		last_choreography.clear()
+
 	combat_log_updated.emit("\nREVEAL: P1 chose " + state.p1_action_queue.display_name + " | P2 chose " + state.p2_action_queue.display_name)
 	request_clash_animation.emit(state.p1_action_queue, state.p2_action_queue)
 

@@ -355,7 +355,7 @@ func _setup_combat_speed_and_dev_drawer() -> void:
 
 func _on_cycle_combat_speed() -> void:
 	var cur: float = SettingsManager.get_combat_speed()
-	var next_spd: float = 1.5 if cur < 1.25 else (2.0 if cur < 1.75 else 1.0)
+	var next_spd: float = SettingsManager.get_next_combat_speed(cur)
 	SettingsManager.update_combat_speed(next_spd)
 	AudioManager.play_sfx("ui_click")
 	if _speed_btn:

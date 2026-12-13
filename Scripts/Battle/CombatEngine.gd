@@ -208,8 +208,14 @@ static func resolve_clash(snapshot: CombatSnapshotScript, p1_input: Dictionary, 
 			p1_parry_success, p2_parry_success, p1_is_dodged, p2_is_dodged,
 			p1_reversed, p2_reversed, wall_crush_target, p1_results, p2_results, true, events
 		)
+		var fatal_choreo: Dictionary = _build_choreography_payload(
+			winner_id, is_initial_clash, pre_clash_mom, st.momentum,
+			st.p1_action_queue, st.p2_action_queue, p1_active, p2_active, p1_hits, p2_hits,
+			p1_parry_success, p2_parry_success, p1_is_dodged, p2_is_dodged,
+			p1_reversed, p2_reversed, wall_crush_target, p1_results, p2_results, true
+		)
 		_handle_death(s, winner_id, events)
-		return { "snapshot": s, "events": events, "winner_id": winner_id, "p1_card": st.p1_action_queue, "p2_card": st.p2_action_queue, "fatal": true }
+		return { "snapshot": s, "events": events, "winner_id": winner_id, "p1_card": st.p1_action_queue, "p2_card": st.p2_action_queue, "fatal": true, "choreography": fatal_choreo }
 
 	if is_initial_clash:
 		st.momentum = int(s.rules.get("momentum_p1_max", 4)) if winner_id == 1 else int(s.rules.get("momentum_p2_start", 5))
@@ -240,6 +246,13 @@ static func resolve_clash(snapshot: CombatSnapshotScript, p1_input: Dictionary, 
 		p1_reversed, p2_reversed, wall_crush_target, p1_results, p2_results, false, events
 	)
 
+	var choreo: Dictionary = _build_choreography_payload(
+		winner_id, is_initial_clash, pre_clash_mom, st.momentum,
+		st.p1_action_queue, st.p2_action_queue, p1_active, p2_active, p1_hits, p2_hits,
+		p1_parry_success, p2_parry_success, p1_is_dodged, p2_is_dodged,
+		p1_reversed, p2_reversed, wall_crush_target, p1_results, p2_results, false
+	)
+
 	_handle_status_damage(s, p1_started_injured, p2_started_injured, events)
 	_check_reversal_state(s, events)
 	_handle_locks(st, winner_id, p1_active, p2_active, events)
@@ -248,14 +261,15 @@ static func resolve_clash(snapshot: CombatSnapshotScript, p1_input: Dictionary, 
 	st.p2_action_queue = null
 
 	if int(s.p1["current_hp"]) <= 0 or int(s.p2["current_hp"]) <= 0:
+		choreo["fatal"] = true
 		_handle_death(s, winner_id, events)
-		return { "snapshot": s, "events": events, "winner_id": winner_id, "p1_card": p1_in_card, "p2_card": p2_in_card, "fatal": true }
+		return { "snapshot": s, "events": events, "winner_id": winner_id, "p1_card": p1_in_card, "p2_card": p2_in_card, "fatal": true, "choreography": choreo }
 
 	events.append({ "type": "state_change", "state": STATE_POST_CLASH })
 	events.append({ "type": "broadcast_snapshot" })
 	events.append({ "type": "state_change", "state": STATE_SELECTION })
 
-	return { "snapshot": s, "events": events, "winner_id": winner_id, "p1_card": p1_in_card, "p2_card": p2_in_card, "fatal": false }
+	return { "snapshot": s, "events": events, "winner_id": winner_id, "p1_card": p1_in_card, "p2_card": p2_in_card, "fatal": false, "choreography": choreo }
 
 
 static func _get_fighter(s: CombatSnapshotScript, id: int) -> Dictionary:
@@ -888,3 +902,86 @@ static func _push_outcome_banner_event(
 			"tags": tape_tags,
 		},
 	})
+
+
+static func _build_choreography_payload(
+	winner_id: int, is_initial_clash: bool, pre_mom: int, post_mom: int,
+	p1_card: ActionData, p2_card: ActionData,
+	p1_active: bool, p2_active: bool, p1_hits: int, p2_hits: int,
+	p1_parry: bool, p2_parry: bool, p1_dodged: bool, p2_dodged: bool,
+	p1_rev: bool, p2_rev: bool, wall_crush_target: int,
+	p1_res: Dictionary, p2_res: Dictionary, is_fatal: bool
+) -> Dictionary:
+	var p1_dmg: int = int(p1_res.get("dmg_dealt", 0))
+	var p2_dmg: int = int(p2_res.get("dmg_dealt", 0))
+	var p1_blocked: bool = bool(p1_res.get("blocked", false))
+	var p2_blocked: bool = bool(p2_res.get("blocked", false))
+	var p1_guard_broken: bool = bool(p1_res.get("guard_broken", false))
+	var p2_guard_broken: bool = bool(p2_res.get("guard_broken", false))
+	var p1_retaliated: int = int(p1_res.get("retaliated", 0))
+	var p2_retaliated: int = int(p2_res.get("retaliated", 0))
+
+	var p1_is_off: bool = (p1_card != null and p1_card.type == ActionData.Type.OFFENCE)
+	var p2_is_off: bool = (p2_card != null and p2_card.type == ActionData.Type.OFFENCE)
+	var initiator_id: int = winner_id
+	if p1_is_off and not p2_is_off:
+		initiator_id = 1
+	elif p2_is_off and not p1_is_off:
+		initiator_id = 2
+	elif p1_is_off and p2_is_off and p1_dmg > 0 and p2_dmg > 0:
+		initiator_id = 0
+	elif not p1_is_off and not p2_is_off:
+		initiator_id = 0
+
+	var p1_flurry: bool = (p1_active and p1_hits >= 2 and p1_is_off)
+	var p2_flurry: bool = (p2_active and p2_hits >= 2 and p2_is_off)
+	var outcome_kind: String = "positioning"
+	if wall_crush_target != 0:
+		outcome_kind = "wall_crush"
+	elif p1_parry or p2_parry:
+		outcome_kind = "parry"
+	elif p1_rev or p2_rev:
+		outcome_kind = "reversal"
+	elif p1_dodged or p2_dodged:
+		outcome_kind = "dodge"
+	elif p1_guard_broken or p2_guard_broken:
+		outcome_kind = "guard_break"
+	elif p1_flurry or p2_flurry:
+		outcome_kind = "flurry"
+	elif p1_dmg > 0 and p2_dmg > 0:
+		outcome_kind = "trade"
+	elif p1_dmg > 0 or p2_dmg > 0:
+		outcome_kind = "hit"
+	elif p1_blocked or p2_blocked:
+		outcome_kind = "block"
+
+	return {
+		"winner_id": winner_id,
+		"initiator_id": initiator_id,
+		"is_initial_clash": is_initial_clash,
+		"p1_active": p1_active,
+		"p2_active": p2_active,
+		"p1_hits": p1_hits,
+		"p2_hits": p2_hits,
+		"p1_dmg": p1_dmg,
+		"p2_dmg": p2_dmg,
+		"p1_blocked": p1_blocked,
+		"p2_blocked": p2_blocked,
+		"p1_guard_broken": p1_guard_broken,
+		"p2_guard_broken": p2_guard_broken,
+		"p1_parry": p1_parry,
+		"p2_parry": p2_parry,
+		"p1_dodged": p1_dodged,
+		"p2_dodged": p2_dodged,
+		"p1_reversal": p1_rev,
+		"p2_reversal": p2_rev,
+		"p1_retaliated": p1_retaliated,
+		"p2_retaliated": p2_retaliated,
+		"wall_crush_target": wall_crush_target,
+		"pre_mom": pre_mom,
+		"post_mom": post_mom,
+		"p1_feint": bool(p1_card != null and p1_card.feint),
+		"p2_feint": bool(p2_card != null and p2_card.feint),
+		"fatal": is_fatal,
+		"outcome_kind": outcome_kind,
+	}

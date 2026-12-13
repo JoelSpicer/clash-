@@ -1688,6 +1688,72 @@ func _test_packs_bounties_recipes_and_ftue() -> void:
 		int(habits_after.get("total", 0)) == 8 and int(habits_after.get("block", 1)) == 0 and w_lgt > w_blk,
 		"total=%d blk=%d w_lgt=%.2f w_blk=%.2f" % [int(habits_after.get("total", 0)), int(habits_after.get("block", -1)), w_lgt, w_blk])
 
+	# 16. CombatEngine choreography payload classifies all 3-beat exchange outcomes accurately
+	_setup_match(CharacterData.ClassType.NONE, 10, 6, CharacterData.ClassType.NONE, 10, 6, 3, 1)
+	var ch_snap: CombatSnapshotScript = CombatSnapshotScript.from_game_manager(GameManager, RunManager) as CombatSnapshotScript
+
+	var c_blk: Dictionary = (CombatEngineScript.resolve_clash(ch_snap, {"card": _action("Basic Light"), "rage": false}, {"card": _action("Basic Block"), "rage": false})).get("choreography", {}) as Dictionary
+	var c_gb: Dictionary = (CombatEngineScript.resolve_clash(ch_snap, {"card": _action("Basic Technical"), "rage": false}, {"card": _action("Basic Block"), "rage": false})).get("choreography", {}) as Dictionary
+	var c_pry: Dictionary = (CombatEngineScript.resolve_clash(ch_snap, {"card": _action("Basic Heavy"), "rage": false}, {"card": _action("Basic Parry"), "rage": false})).get("choreography", {}) as Dictionary
+	var c_ddg: Dictionary = (CombatEngineScript.resolve_clash(ch_snap, {"card": _action("Basic Light"), "rage": false}, {"card": _action("Basic Dodge"), "rage": false})).get("choreography", {}) as Dictionary
+
+	var flurry_card: ActionData = _action("Basic Light")
+	flurry_card.display_name = "Test Flurry 3"
+	flurry_card.repeat_count = 3
+	var c_flurry: Dictionary = (CombatEngineScript.resolve_clash(ch_snap, {"card": flurry_card, "rage": false}, {"card": _action("Basic Positioning"), "rage": false})).get("choreography", {}) as Dictionary
+
+	_setup_match(CharacterData.ClassType.NONE, 10, 6, CharacterData.ClassType.NONE, 10, 6, 1, 1)
+	var wc_snap: CombatSnapshotScript = CombatSnapshotScript.from_game_manager(GameManager, RunManager) as CombatSnapshotScript
+	var c_wc: Dictionary = (CombatEngineScript.resolve_clash(wc_snap, {"card": _action("Basic Light"), "rage": false}, {"card": _action("Basic Positioning"), "rage": false})).get("choreography", {}) as Dictionary
+
+	_check("CombatEngine choreography classifies block, guard_break, parry, dodge, flurry, and wall_crush",
+		str(c_blk.get("outcome_kind", "")) == "block" and int(c_blk.get("initiator_id", 0)) == 1 and bool(c_blk.get("p1_blocked", false)) and int(c_blk.get("p1_dmg", -1)) == 0
+		and str(c_gb.get("outcome_kind", "")) == "guard_break" and bool(c_gb.get("p1_guard_broken", false)) and int(c_gb.get("p1_dmg", 0)) > 0
+		and str(c_pry.get("outcome_kind", "")) == "parry" and bool(c_pry.get("p2_parry", false)) and int(c_pry.get("post_mom", 0)) > int(c_pry.get("pre_mom", 0))
+		and str(c_ddg.get("outcome_kind", "")) == "dodge" and bool(c_ddg.get("p1_dodged", false)) and int(c_ddg.get("p1_dmg", -1)) == 0
+		and str(c_flurry.get("outcome_kind", "")) == "flurry" and int(c_flurry.get("p1_hits", 0)) == 3
+		and str(c_wc.get("outcome_kind", "")) == "wall_crush" and int(c_wc.get("wall_crush_target", 0)) == 2,
+		"blk=%s gb=%s pry=%s ddg=%s flr=%s wc=%s" % [str(c_blk), str(c_gb), str(c_pry), str(c_ddg), str(c_flurry), str(c_wc)])
+
+	# 17. BattleStageController.compute_reveal_plan sequences Attack -> Defence -> Result and splits Supers cleanly
+	var rp_off: ActionData = _action("Basic Light")
+	var rp_def: ActionData = _action("Basic Block")
+	var plan_seq: Dictionary = BattleStageController.compute_reveal_plan(rp_off, rp_def, { "outcome_kind": "block", "initiator_id": 1, "winner_id": 1 }, 1.0)
+	var rp_def_super: ActionData = _action("Basic Block")
+	rp_def_super.is_super = true
+	var plan_def_sup: Dictionary = BattleStageController.compute_reveal_plan(rp_def_super, rp_off, { "outcome_kind": "hit", "initiator_id": 2, "winner_id": 2 }, 1.0)
+	var plan_trade: Dictionary = BattleStageController.compute_reveal_plan(rp_off, rp_off, { "outcome_kind": "trade", "initiator_id": 0, "winner_id": 1 }, 1.0)
+	_check("BattleStageController.compute_reveal_plan sequences Attack -> Defence -> Result",
+		not bool(plan_seq.get("simultaneous_reveal", true))
+		and int(plan_seq.get("first_id", 0)) == 1 and int(plan_seq.get("second_id", 0)) == 2
+		and float(plan_seq.get("t_beat2_total", 0.0)) > 0.0
+		and not bool(plan_def_sup.get("simultaneous_reveal", true))
+		and int(plan_def_sup.get("first_id", 0)) == 2 and int(plan_def_sup.get("second_id", 0)) == 1
+		and is_zero_approx(float(plan_def_sup.get("first_super_sec", 1.0)))
+		and float(plan_def_sup.get("second_super_sec", 0.0)) > 0.5
+		and bool(plan_trade.get("simultaneous_reveal", false))
+		and is_zero_approx(float(plan_trade.get("t_beat2_total", 1.0))),
+		"seq=%s sup=%s trd=%s" % [str(plan_seq), str(plan_def_sup), str(plan_trade)])
+
+	# 18. 0.5x combat speed cycling, persistence clamp, and slower 1.0x reveal timing
+	var prev_spd_test: float = SettingsManager.get_combat_speed()
+	var cycle_ok: bool = (
+		is_equal_approx(SettingsManager.get_next_combat_speed(0.5), 1.0)
+		and is_equal_approx(SettingsManager.get_next_combat_speed(1.0), 1.5)
+		and is_equal_approx(SettingsManager.get_next_combat_speed(1.5), 2.0)
+		and is_equal_approx(SettingsManager.get_next_combat_speed(2.0), 0.5)
+	)
+	SettingsManager.update_combat_speed(0.5)
+	var half_spd: float = SettingsManager.get_combat_speed()
+	SettingsManager.update_combat_speed(prev_spd_test)
+	var plan_1x: Dictionary = BattleStageController.compute_reveal_plan(rp_off, rp_def, { "outcome_kind": "block", "initiator_id": 1, "winner_id": 1 }, 1.0)
+	var plan_half: Dictionary = BattleStageController.compute_reveal_plan(rp_off, rp_def, { "outcome_kind": "block", "initiator_id": 1, "winner_id": 1 }, 2.0)
+	var dur_1x: float = float(plan_1x.get("total_duration", 0.0))
+	var dur_half: float = float(plan_half.get("total_duration", 0.0))
+	_check("SettingsManager supports 0.5x speed cycle and compute_reveal_plan scales slower 1.0x timing",
+		cycle_ok and is_equal_approx(half_spd, 0.5) and dur_1x >= 1.4 and dur_1x <= 1.8 and dur_half > dur_1x,
+		"cycle=%s half=%.2f dur_1x=%.2f dur_half=%.2f" % [str(cycle_ok), half_spd, dur_1x, dur_half])
+
 	if FileAccess.file_exists(test_col_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(test_col_path))
 	if FileAccess.file_exists(test_bounty_path):

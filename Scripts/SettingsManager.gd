@@ -55,7 +55,7 @@ func load_settings() -> void:
 	settings_data.video.fps_cap = int(config.get_value("video", "fps_cap", 0))
 	settings_data.video.brightness = config.get_value("video", "brightness", 0.0)
 	settings_data.video.contrast = config.get_value("video", "contrast", 1.0)
-	settings_data.gameplay.combat_speed = clampf(float(config.get_value("gameplay", "combat_speed", 1.0)), 1.0, 2.0)
+	settings_data.gameplay.combat_speed = clampf(float(config.get_value("gameplay", "combat_speed", 1.0)), 0.5, 2.0)
 	settings_data.accessibility.reduce_motion = bool(config.get_value("accessibility", "reduce_motion", false))
 	settings_data.accessibility.high_contrast_text = bool(config.get_value("accessibility", "high_contrast_text", false))
 	settings_data.accessibility.colorblind_markers = bool(config.get_value("accessibility", "colorblind_markers", false))
@@ -165,12 +165,22 @@ func get_saved_visual(key: String, default_val: float) -> float:
 
 
 func update_combat_speed(mult: float) -> void:
-	settings_data.gameplay.combat_speed = clampf(mult, 1.0, 2.0)
+	settings_data.gameplay.combat_speed = clampf(mult, 0.5, 2.0)
 	save_settings()
 
 
 func get_combat_speed() -> float:
-	return clampf(float(settings_data.gameplay.get("combat_speed", 1.0)), 1.0, 2.0)
+	return clampf(float(settings_data.gameplay.get("combat_speed", 1.0)), 0.5, 2.0)
+
+
+static func get_next_combat_speed(current: float) -> float:
+	if current < 0.75:
+		return 1.0
+	if current < 1.25:
+		return 1.5
+	if current < 1.75:
+		return 2.0
+	return 0.5
 
 
 func update_accessibility(key: String, enabled: bool) -> void:

@@ -16,6 +16,7 @@ var is_rival: bool = false
 var boss_accent_color: Color = Color(0.95, 0.22, 0.18, 1.0)
 var home_position: Vector2 = Vector2.ZERO
 var _base_scale: Vector2 = Vector2.ONE
+var _base_visual_y: float = -TARGET_HEIGHT_PX * 0.48
 var _action_tween: Tween = null
 var _move_tween: Tween = null
 var _flash_tween: Tween = null
@@ -179,8 +180,9 @@ func setup(character: CharacterData, p_is_player_2: bool) -> void:
 		var tex_h: float = float(tex.get_height()) if tex != null and tex.get_height() > 0 else 256.0
 		var scale_f: float = TARGET_HEIGHT_PX / tex_h
 		_base_scale = Vector2(scale_f, scale_f)
+		_base_visual_y = -TARGET_HEIGHT_PX * 0.48
 		sprite.scale = _base_scale
-		sprite.position = Vector2(0.0, -TARGET_HEIGHT_PX * 0.48)
+		sprite.position = Vector2(0.0, _base_visual_y)
 		sprite.self_modulate = Color.WHITE
 		_apply_variant_shader(sprite, has_variant, accent)
 		if not has_variant and character != null:
@@ -194,8 +196,9 @@ func setup(character: CharacterData, p_is_player_2: bool) -> void:
 			var fh: float = float(character.portrait.get_height())
 			var sf: float = (TARGET_HEIGHT_PX * 0.75) / maxf(1.0, fh)
 			_base_scale = Vector2(sf, sf)
+			_base_visual_y = -TARGET_HEIGHT_PX * 0.42
 			fallback_sprite.scale = _base_scale
-			fallback_sprite.position = Vector2(0.0, -TARGET_HEIGHT_PX * 0.42)
+			fallback_sprite.position = Vector2(0.0, _base_visual_y)
 			fallback_sprite.self_modulate = Color.WHITE
 			_apply_variant_shader(fallback_sprite, has_variant, accent)
 
@@ -266,7 +269,7 @@ func _resume_from_hitstop() -> void:
 		sprite.play()
 
 
-func set_home_position(pos: Vector2, animate: bool = true) -> void:
+func set_home_position(pos: Vector2, animate: bool = true, duration_sec: float = 0.28) -> void:
 	home_position = pos
 	if not animate or DisplayServer.get_name() == "headless":
 		position = pos
@@ -274,7 +277,7 @@ func set_home_position(pos: Vector2, animate: bool = true) -> void:
 	if _move_tween != null and _move_tween.is_valid():
 		_move_tween.kill()
 	_move_tween = create_tween()
-	_move_tween.tween_property(self, "position", pos, 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_move_tween.tween_property(self, "position", pos, maxf(0.06, duration_sec)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
 func get_torso_global_position() -> Vector2:
@@ -286,7 +289,7 @@ func play_action(anim_name: StringName, toward_dir: float, speed_mult: float = 1
 		return
 	_kill_action_tween()
 	_in_action = true
-	var dt: float = 1.0 / maxf(1.0, speed_mult)
+	var dt: float = 1.0 / maxf(0.5, speed_mult)
 	_set_anim(anim_name)
 
 	var visual: Node2D = _get_active_visual()
@@ -378,6 +381,196 @@ func play_action(anim_name: StringName, toward_dir: float, speed_mult: float = 1
 	_action_tween.tween_callback(_return_to_idle)
 
 
+func play_approach(anim_name: StringName, toward_dir: float, lunge_px: float, duration_sec: float, with_afterimage: bool = false, is_feint: bool = false) -> void:
+	if DisplayServer.get_name() == "headless" or _is_ko:
+		return
+	_kill_action_tween()
+	_in_action = true
+	_set_anim(anim_name)
+
+	var visual: Node2D = _get_active_visual()
+	if visual == null:
+		return
+	visual.scale = _base_scale
+	visual.rotation = 0.0
+	var dur: float = maxf(0.06, duration_sec)
+
+	_action_tween = create_tween()
+	if is_feint:
+		_action_tween.set_parallel(true)
+		_action_tween.tween_property(self, "position:x", home_position.x + toward_dir * (lunge_px * 0.45), dur * 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * 1.06, _base_scale.y * 0.94), dur * 0.32)
+		_action_tween.set_parallel(false)
+		_action_tween.tween_callback(_spawn_afterimage)
+		_action_tween.set_parallel(true)
+		_action_tween.tween_property(self, "position:x", home_position.x - toward_dir * 18.0, dur * 0.20).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+		_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * 1.04, _base_scale.y * 0.96), dur * 0.20)
+		_action_tween.set_parallel(false)
+		_action_tween.tween_callback(_spawn_afterimage)
+		_action_tween.set_parallel(true)
+		_action_tween.tween_property(self, "position:x", home_position.x + toward_dir * lunge_px, dur * 0.48).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+		_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * 1.12, _base_scale.y * 0.93), dur * 0.48)
+		_action_tween.set_parallel(false)
+	else:
+		_action_tween.set_parallel(true)
+		_action_tween.tween_property(self, "position:x", home_position.x - toward_dir * 20.0, dur * 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * 1.07, _base_scale.y * 0.91), dur * 0.32)
+		_action_tween.set_parallel(false)
+		if with_afterimage:
+			_action_tween.tween_callback(_spawn_afterimage)
+		_action_tween.set_parallel(true)
+		_action_tween.tween_property(self, "position:x", home_position.x + toward_dir * lunge_px, dur * 0.68).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+		_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * 1.11, _base_scale.y * 0.94), dur * 0.68)
+		_action_tween.set_parallel(false)
+
+
+func play_defend_brace(toward_dir: float, duration_sec: float) -> void:
+	if DisplayServer.get_name() == "headless" or _is_ko:
+		return
+	_kill_action_tween()
+	_in_action = true
+	_set_anim(&"block")
+
+	var visual: Node2D = _get_active_visual()
+	if visual == null:
+		return
+	visual.scale = _base_scale
+	visual.rotation = 0.0
+	var dur: float = maxf(0.08, duration_sec)
+
+	_action_tween = create_tween()
+	_action_tween.set_parallel(true)
+	_action_tween.tween_property(self, "position:x", home_position.x - toward_dir * 14.0, minf(0.09, dur * 0.35)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * 1.05, _base_scale.y * 0.94), minf(0.09, dur * 0.35))
+	_action_tween.set_parallel(false)
+	_action_tween.tween_interval(maxf(0.02, dur - minf(0.09, dur * 0.35)))
+
+
+func play_parry_clash(toward_dir: float, hold_sec: float, return_sec: float) -> void:
+	if DisplayServer.get_name() == "headless" or _is_ko:
+		return
+	_kill_action_tween()
+	_in_action = true
+	_set_anim(&"parry")
+
+	var visual: Node2D = _get_active_visual()
+	if visual == null:
+		return
+	visual.scale = _base_scale
+	visual.rotation = 0.0
+
+	_action_tween = create_tween()
+	_action_tween.set_parallel(true)
+	_action_tween.tween_property(self, "position:x", home_position.x + toward_dir * 52.0, 0.07).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * 1.06, _base_scale.y * 0.96), 0.07)
+	_action_tween.set_parallel(false)
+	_action_tween.tween_interval(maxf(0.02, hold_sec))
+	_action_tween.set_parallel(true)
+	_action_tween.tween_property(self, "position:x", home_position.x, maxf(0.08, return_sec)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_action_tween.tween_property(visual, "scale", _base_scale, maxf(0.08, return_sec))
+	_action_tween.set_parallel(false)
+	_action_tween.tween_callback(_return_to_idle)
+
+
+func play_dodge_evade(toward_dir: float, duration_sec: float) -> void:
+	if DisplayServer.get_name() == "headless" or _is_ko:
+		return
+	_kill_action_tween()
+	_in_action = true
+	_set_anim(&"dodge")
+
+	var visual: Node2D = _get_active_visual()
+	if visual == null:
+		return
+	visual.scale = _base_scale
+	visual.rotation = 0.0
+	var dur: float = maxf(0.10, duration_sec)
+	_spawn_afterimage()
+
+	_action_tween = create_tween()
+	_action_tween.set_parallel(true)
+	_action_tween.tween_property(self, "position:x", home_position.x - toward_dir * 66.0, dur * 0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_action_tween.tween_property(visual, "position:y", _base_visual_y + 12.0, dur * 0.32)
+	_action_tween.tween_property(visual, "modulate:a", 0.48, dur * 0.32)
+	_action_tween.set_parallel(false)
+	_action_tween.tween_interval(dur * 0.33)
+	_action_tween.set_parallel(true)
+	_action_tween.tween_property(self, "position:x", home_position.x, dur * 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_action_tween.tween_property(visual, "position:y", _base_visual_y, dur * 0.35)
+	_action_tween.tween_property(visual, "modulate:a", 1.0, dur * 0.35)
+	_action_tween.set_parallel(false)
+	_action_tween.tween_callback(_return_to_idle)
+
+
+func play_recoil(away_dir: float, dist_px: float, duration_sec: float) -> void:
+	if DisplayServer.get_name() == "headless" or _is_ko:
+		return
+	_kill_action_tween()
+	_in_action = true
+
+	var visual: Node2D = _get_active_visual()
+	if visual == null:
+		return
+	var dur: float = maxf(0.08, duration_sec)
+
+	_action_tween = create_tween()
+	_action_tween.set_parallel(true)
+	_action_tween.tween_property(self, "position:x", home_position.x + away_dir * dist_px, dur * 0.35).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * 0.94, _base_scale.y * 1.06), dur * 0.35)
+	_action_tween.set_parallel(false)
+	_action_tween.set_parallel(true)
+	_action_tween.tween_property(self, "position:x", home_position.x, dur * 0.65).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_action_tween.tween_property(visual, "scale", _base_scale, dur * 0.65)
+	_action_tween.set_parallel(false)
+	_action_tween.tween_callback(_return_to_idle)
+
+
+func play_flurry_step(toward_dir: float, step_idx: int, total_steps: int, step_sec: float) -> void:
+	if DisplayServer.get_name() == "headless" or _is_ko:
+		return
+	_kill_action_tween()
+	_in_action = true
+	_set_anim(&"strike_flurry")
+
+	var visual: Node2D = _get_active_visual()
+	if visual == null:
+		return
+	var dur: float = maxf(0.04, step_sec)
+	if step_idx % 2 == 0 or step_idx == total_steps - 1:
+		_spawn_afterimage()
+	var reach: float = 108.0 if step_idx == total_steps - 1 else (78.0 + float(step_idx % 2) * 14.0)
+
+	_action_tween = create_tween()
+	_action_tween.set_parallel(true)
+	_action_tween.tween_property(self, "position:x", home_position.x + toward_dir * reach, dur * 0.55).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * 1.09, _base_scale.y * 0.95), dur * 0.55)
+	_action_tween.set_parallel(false)
+	_action_tween.set_parallel(true)
+	_action_tween.tween_property(self, "position:x", home_position.x + toward_dir * 34.0, dur * 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_action_tween.tween_property(visual, "scale", _base_scale, dur * 0.45)
+	_action_tween.set_parallel(false)
+
+
+func play_return_to_home(duration_sec: float = 0.20, move_x: bool = true) -> void:
+	if DisplayServer.get_name() == "headless" or _is_ko:
+		return
+	_kill_action_tween()
+	_in_action = true
+
+	var visual: Node2D = _get_active_visual()
+	var dur: float = maxf(0.06, duration_sec)
+	_action_tween = create_tween()
+	_action_tween.set_parallel(true)
+	if move_x:
+		_action_tween.tween_property(self, "position:x", home_position.x, dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if visual != null:
+		_action_tween.tween_property(visual, "scale", _base_scale, dur)
+		_action_tween.tween_property(visual, "position:y", _base_visual_y, dur)
+		_action_tween.tween_property(visual, "modulate", Color.WHITE, dur)
+	_action_tween.set_parallel(false)
+	_action_tween.tween_callback(_return_to_idle)
+
+
 func play_hit(knock_dir: float, heavy: bool = false) -> void:
 	if DisplayServer.get_name() == "headless" or _is_ko:
 		return
@@ -448,6 +641,7 @@ func _return_to_idle() -> void:
 	var visual: Node2D = _get_active_visual()
 	if visual != null:
 		visual.scale = _base_scale
+		visual.position.y = _base_visual_y
 		visual.modulate = Color.WHITE
 
 

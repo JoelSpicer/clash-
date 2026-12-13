@@ -182,7 +182,7 @@ func _on_state_changed(new_state: GameManager.State) -> void:
 	match new_state:
 		GameManager.State.SELECTION:
 			var spd: float = SettingsManager.get_combat_speed() if SettingsManager != null else 1.0
-			await get_tree().create_timer(0.5 / maxf(1.0, spd)).timeout
+			await get_tree().create_timer(clampf(0.5 / maxf(0.5, spd), 0.25, 0.75)).timeout
 			if not is_inside_tree() or GameManager.current_state != GameManager.State.SELECTION:
 				return
 			_start_turn_sequence()
