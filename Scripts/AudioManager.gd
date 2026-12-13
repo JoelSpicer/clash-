@@ -35,6 +35,7 @@ var _ambience_streams: Dictionary = {}
 var _muffle_filter: AudioEffectLowPassFilter = null
 var _muffle_tween: Tween = null
 var _was_paused: bool = false
+var _last_hover_sfx_ms: int = 0
 
 
 func _ready() -> void:
@@ -61,6 +62,50 @@ func _ready() -> void:
 	if DisplayServer.get_name() != "headless":
 		_setup_pause_lowpass_filter()
 		_connect_combat_audio_hooks()
+		_setup_global_button_hover_sfx()
+
+
+func _setup_global_button_hover_sfx() -> void:
+	if not get_tree().node_added.is_connected(_on_tree_node_added):
+		get_tree().node_added.connect(_on_tree_node_added)
+	_wire_existing_buttons(get_tree().root)
+
+
+func _wire_existing_buttons(root: Node) -> void:
+	if root == null:
+		return
+	_on_tree_node_added(root)
+	for child: Node in root.get_children():
+		_wire_existing_buttons(child)
+
+
+func _on_tree_node_added(node: Node) -> void:
+	if node is SoundButton:
+		return
+	if node is BaseButton:
+		var btn: BaseButton = node as BaseButton
+		if btn.has_meta("_ui_hover_wired"):
+			return
+		btn.set_meta("_ui_hover_wired", true)
+		var play_hover: Callable = func() -> void:
+			if is_instance_valid(btn) and not btn.disabled and btn.is_visible_in_tree():
+				play_sfx("ui_hover", 0.08)
+		btn.mouse_entered.connect(play_hover)
+		btn.focus_entered.connect(play_hover)
+	elif node is TabBar:
+		var tb: TabBar = node as TabBar
+		if tb.has_meta("_ui_hover_wired"):
+			return
+		tb.set_meta("_ui_hover_wired", true)
+		tb.tab_hovered.connect(func(_tab_idx: int) -> void:
+			if is_instance_valid(tb) and tb.is_visible_in_tree():
+				play_sfx("ui_hover", 0.08)
+		)
+	elif node is TabContainer:
+		var tc: TabContainer = node as TabContainer
+		var inner_bar: TabBar = tc.get_tab_bar()
+		if inner_bar != null:
+			_on_tree_node_added(inner_bar)
 
 
 func _process(_delta: float) -> void:
@@ -313,6 +358,11 @@ const DEFAULT_PITCH_BY_KEY: Dictionary = {
 func play_sfx(key: String, pitch_variance: float = 0.0, pitch_override: float = -1.0) -> void:
 	if not sounds.has(key):
 		return
+	if key == "ui_hover":
+		var now_ms: int = Time.get_ticks_msec()
+		if now_ms - _last_hover_sfx_ms < 35:
+			return
+		_last_hover_sfx_ms = now_ms
 	var stream: AudioStream = sounds[key] as AudioStream
 	if stream == null:
 		return
