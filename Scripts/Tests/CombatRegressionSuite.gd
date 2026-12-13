@@ -1754,6 +1754,82 @@ func _test_packs_bounties_recipes_and_ftue() -> void:
 		cycle_ok and is_equal_approx(half_spd, 0.5) and dur_1x >= 1.4 and dur_1x <= 1.8 and dur_half > dur_1x,
 		"cycle=%s half=%.2f dur_1x=%.2f dur_half=%.2f" % [str(cycle_ok), half_spd, dur_1x, dur_half])
 
+	# 19. CombatEngine outcome_banner tape_entry includes enriched replay fields
+	var banner_entry: Dictionary = {}
+	var ce_res: Dictionary = CombatEngineScript.resolve_clash(ch_snap, {"card": _action("Basic Technical"), "rage": false}, {"card": _action("Basic Block"), "rage": false})
+	for ev_v: Variant in (ce_res.get("events", []) as Array):
+		if ev_v is Dictionary and str((ev_v as Dictionary).get("type", "")) == "outcome_banner":
+			banner_entry = (ev_v as Dictionary).get("tape_entry", {}) as Dictionary
+			break
+	_check("CombatEngine outcome_banner tape_entry includes enriched replay fields",
+		str(banner_entry.get("outcome", "")) == "guard_break"
+		and int(banner_entry.get("initiator_id", 0)) == 1
+		and int(banner_entry.get("p1_hits", 0)) == 1
+		and bool(banner_entry.get("p1_guard_broken", false)),
+		"entry=%s" % str(banner_entry))
+
+	# 20. FightTapeStore.compute_compubox_stats handles mixed enriched + legacy entries
+	var mix_tape: Dictionary = FightTapeStore.begin_tape("Crash", "Heavy", 8, 5, "Kaiji", "Quick", 6, 5, "Ring", 6)
+	FightTapeStore.record_clash(mix_tape, {
+		"p1_card": "Basic Light", "p2_card": "Basic Dodge",
+		"p1_hp": 8, "p1_sp": 4, "p2_hp": 6, "p2_sp": 4,
+		"pre_mom": 3, "post_mom": 4, "p1_dmg": 0, "p2_dmg": 0,
+		"headline": "DODGED!", "tags": ["DODGE"],
+	})
+	FightTapeStore.record_clash(mix_tape, {
+		"p1_card": "Basic Technical", "p2_card": "Basic Block",
+		"p1_hp": 8, "p1_sp": 2, "p2_hp": 4, "p2_sp": 5,
+		"pre_mom": 3, "post_mom": 2, "p1_dmg": 2, "p2_dmg": 0,
+		"headline": "GUARD BROKEN!", "tags": ["GUARD BREAK"],
+		"outcome": "guard_break", "initiator_id": 1, "p1_guard_broken": true,
+	})
+	FightTapeStore.record_clash(mix_tape, {
+		"p1_card": "Basic Heavy", "p2_card": "Basic Parry",
+		"p1_hp": 8, "p1_sp": 0, "p2_hp": 4, "p2_sp": 5,
+		"pre_mom": 2, "post_mom": 5, "p1_dmg": 0, "p2_dmg": 0,
+		"headline": "PARRIED!", "tags": ["PARRY"],
+		"outcome": "parry", "initiator_id": 1, "p2_parry": true,
+	})
+	FightTapeStore.record_clash(mix_tape, {
+		"p1_card": "Basic Positioning", "p2_card": "Basic Light",
+		"p1_hp": 7, "p1_sp": 1, "p2_hp": 4, "p2_sp": 4,
+		"pre_mom": 6, "post_mom": 6, "p1_dmg": 0, "p2_dmg": 1,
+		"headline": "WALL CRUSH!", "tags": ["WALL CRUSH"],
+		"outcome": "wall_crush", "initiator_id": 2, "wall_crush": 1,
+	})
+	mix_tape["winner_id"] = 2
+	mix_tape["turning_point_clash"] = FightTapeStore.compute_turning_point(mix_tape)
+
+	var cb_stats: Dictionary = FightTapeStore.compute_compubox_stats(mix_tape)
+	_check("FightTapeStore.compute_compubox_stats computes damage, ring control, stops, counters, and runs",
+		int(cb_stats.get("total_clashes", 0)) == 4
+		and int(cb_stats.get("p1_damage", -1)) == 2 and int(cb_stats.get("p2_damage", -1)) == 1
+		and int(cb_stats.get("p1_ring_control_pct", -1)) == 25 and int(cb_stats.get("p2_ring_control_pct", -1)) == 75
+		and int(cb_stats.get("p2_def_attempts", -1)) == 3 and int(cb_stats.get("p2_def_stops", -1)) == 2
+		and int(cb_stats.get("p2_counters", -1)) == 2
+		and int(cb_stats.get("p1_guard_breaks", -1)) == 1 and int(cb_stats.get("p2_wall_crushes", -1)) == 1
+		and int(cb_stats.get("p2_best_run", -1)) >= 2,
+		"cb=%s" % str(cb_stats))
+
+	# 21. FightTapeStore.build_clash_breakdown produces analyst notes for key outcome kinds
+	var bd_ddg: Dictionary = FightTapeStore.build_clash_breakdown(mix_tape, 0)
+	var bd_gb: Dictionary = FightTapeStore.build_clash_breakdown(mix_tape, 1)
+	var bd_pry: Dictionary = FightTapeStore.build_clash_breakdown(mix_tape, 2)
+	var bd_wc: Dictionary = FightTapeStore.build_clash_breakdown(mix_tape, 3)
+	_check("FightTapeStore.build_clash_breakdown builds non-empty summaries and counterplay for all outcomes",
+		str(bd_ddg.get("summary", "")) != "" and str(bd_ddg.get("counterplay", "")).find("What Beat It") != -1
+		and str(bd_gb.get("summary", "")).find("Guard") != -1 and str(bd_gb.get("counterplay", "")).find("What Beat It") != -1
+		and str(bd_pry.get("summary", "")).find("read") != -1 and str(bd_pry.get("counterplay", "")).find("What Beat It") != -1
+		and str(bd_wc.get("summary", "")).find("Wall Crush") != -1 and str(bd_wc.get("counterplay", "")).find("What Beat It") != -1)
+
+	# 22. FightTapeViewer mounts, auto-plays reel safely in headless mode, and frees cleanly
+	var ftv: FightTapeViewer = FightTapeViewer.open_in(self, mix_tape, true)
+	var ftv_ok: bool = (ftv != null and is_instance_valid(ftv) and ftv._clashes.size() == 4)
+	if ftv != null:
+		remove_child(ftv)
+		ftv.free()
+	_check("FightTapeViewer mounts, initializes FightTapeStage + FightTapeGraph, and frees cleanly", ftv_ok)
+
 	if FileAccess.file_exists(test_col_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(test_col_path))
 	if FileAccess.file_exists(test_bounty_path):

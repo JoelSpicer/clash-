@@ -68,6 +68,15 @@ func _ready() -> void:
 			tape_btn.pressed.connect(_on_fight_tape_pressed)
 			util_row.add_child(tape_btn)
 
+			var reel_btn: Button = Button.new()
+			reel_btn.name = "FightReelBtn"
+			reel_btn.text = "▶ FIGHT REEL"
+			reel_btn.custom_minimum_size = view_btn.custom_minimum_size
+			reel_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			reel_btn.add_theme_color_override("font_color", UITheme.FOIL_GOLD)
+			reel_btn.pressed.connect(_on_fight_reel_pressed)
+			util_row.add_child(reel_btn)
+
 			var tl_btn: Button = Button.new()
 			tl_btn.name = "TimelineBtn"
 			tl_btn.text = "KEY CLASHES"
@@ -88,7 +97,16 @@ func _on_fight_tape_pressed() -> void:
 		tape = FightTapeStore.get_latest_tape()
 	if not tape.is_empty():
 		AudioManager.play_sfx("ui_click")
-		FightTapeViewer.open_in(self, tape)
+		FightTapeViewer.open_in(self, tape, false)
+
+
+func _on_fight_reel_pressed() -> void:
+	var tape: Dictionary = GameManager.last_completed_fight_tape
+	if tape.is_empty():
+		tape = FightTapeStore.get_latest_tape()
+	if not tape.is_empty():
+		AudioManager.play_sfx("ui_confirm")
+		FightTapeViewer.open_in(self, tape, true)
 
 
 func setup(data: CharacterData, log_text: String = "") -> void:

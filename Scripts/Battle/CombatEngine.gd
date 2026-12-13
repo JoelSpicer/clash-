@@ -202,17 +202,17 @@ static func resolve_clash(snapshot: CombatSnapshotScript, p1_input: Dictionary, 
 	var p2_reversed: bool = (p2_active and st.p2_action_queue.reversal and delta > 0)
 
 	if bool(p1_results.get("fatal", false)) or bool(p2_results.get("fatal", false)):
-		_push_outcome_banner_event(
-			s, winner_id, is_initial_clash, initial_clash_reason, pre_clash_mom, st.momentum,
-			st.p1_action_queue, st.p2_action_queue, p1_active, p2_active,
-			p1_parry_success, p2_parry_success, p1_is_dodged, p2_is_dodged,
-			p1_reversed, p2_reversed, wall_crush_target, p1_results, p2_results, true, events
-		)
 		var fatal_choreo: Dictionary = _build_choreography_payload(
 			winner_id, is_initial_clash, pre_clash_mom, st.momentum,
 			st.p1_action_queue, st.p2_action_queue, p1_active, p2_active, p1_hits, p2_hits,
 			p1_parry_success, p2_parry_success, p1_is_dodged, p2_is_dodged,
 			p1_reversed, p2_reversed, wall_crush_target, p1_results, p2_results, true
+		)
+		_push_outcome_banner_event(
+			s, winner_id, is_initial_clash, initial_clash_reason, pre_clash_mom, st.momentum,
+			st.p1_action_queue, st.p2_action_queue, p1_active, p2_active,
+			p1_parry_success, p2_parry_success, p1_is_dodged, p2_is_dodged,
+			p1_reversed, p2_reversed, wall_crush_target, p1_results, p2_results, true, events, fatal_choreo
 		)
 		_handle_death(s, winner_id, events)
 		return { "snapshot": s, "events": events, "winner_id": winner_id, "p1_card": st.p1_action_queue, "p2_card": st.p2_action_queue, "fatal": true, "choreography": fatal_choreo }
@@ -239,18 +239,18 @@ static func resolve_clash(snapshot: CombatSnapshotScript, p1_input: Dictionary, 
 			events.append({ "type": "callout", "target_id": 2, "text": "REVERSAL!", "color": Color(0.35, 1.0, 0.85) })
 			events.append({ "type": "log", "text": ">> P2 REVERSAL SUCCESSFUL!" })
 
-	_push_outcome_banner_event(
-		s, winner_id, is_initial_clash, initial_clash_reason, pre_clash_mom, st.momentum,
-		st.p1_action_queue, st.p2_action_queue, p1_active, p2_active,
-		p1_parry_success, p2_parry_success, p1_is_dodged, p2_is_dodged,
-		p1_reversed, p2_reversed, wall_crush_target, p1_results, p2_results, false, events
-	)
-
 	var choreo: Dictionary = _build_choreography_payload(
 		winner_id, is_initial_clash, pre_clash_mom, st.momentum,
 		st.p1_action_queue, st.p2_action_queue, p1_active, p2_active, p1_hits, p2_hits,
 		p1_parry_success, p2_parry_success, p1_is_dodged, p2_is_dodged,
 		p1_reversed, p2_reversed, wall_crush_target, p1_results, p2_results, false
+	)
+
+	_push_outcome_banner_event(
+		s, winner_id, is_initial_clash, initial_clash_reason, pre_clash_mom, st.momentum,
+		st.p1_action_queue, st.p2_action_queue, p1_active, p2_active,
+		p1_parry_success, p2_parry_success, p1_is_dodged, p2_is_dodged,
+		p1_reversed, p2_reversed, wall_crush_target, p1_results, p2_results, false, events, choreo
 	)
 
 	_handle_status_damage(s, p1_started_injured, p2_started_injured, events)
@@ -793,7 +793,7 @@ static func _push_outcome_banner_event(
 	p1_active: bool, p2_active: bool, p1_parry: bool, p2_parry: bool,
 	p1_dodged: bool, p2_dodged: bool, p1_rev: bool, p2_rev: bool,
 	wall_crush_target: int, p1_res: Dictionary, p2_res: Dictionary,
-	is_fatal: bool, events: Array[Dictionary]
+	is_fatal: bool, events: Array[Dictionary], choreo: Dictionary = {}
 ) -> void:
 	var p1_name: String = str(s.p1.get("character_name", "P1"))
 	var p2_name: String = str(s.p2.get("character_name", "P2"))
@@ -900,6 +900,32 @@ static func _push_outcome_banner_event(
 			"p2_dmg": int(p2_res.get("dmg_dealt", 0)),
 			"headline": headline,
 			"tags": tape_tags,
+			"winner_id": winner_id,
+			"initiator_id": int(choreo.get("initiator_id", winner_id)),
+			"outcome": str(choreo.get("outcome_kind", "positioning")),
+			"p1_hits": int(choreo.get("p1_hits", 1)),
+			"p2_hits": int(choreo.get("p2_hits", 1)),
+			"p1_type": int(p1_card.type) if p1_card != null else 0,
+			"p2_type": int(p2_card.type) if p2_card != null else 0,
+			"p1_cost": p1_card.cost if p1_card != null else 0,
+			"p2_cost": p2_card.cost if p2_card != null else 0,
+			"p1_blocked": bool(p1_res.get("blocked", false)),
+			"p2_blocked": bool(p2_res.get("blocked", false)),
+			"p1_guard_broken": bool(p1_res.get("guard_broken", false)),
+			"p2_guard_broken": bool(p2_res.get("guard_broken", false)),
+			"p1_parry": p1_parry,
+			"p2_parry": p2_parry,
+			"p1_dodged": p1_dodged,
+			"p2_dodged": p2_dodged,
+			"p1_rev": p1_rev,
+			"p2_rev": p2_rev,
+			"wall_crush": wall_crush_target,
+			"p1_retal": int(p1_res.get("retaliated", 0)),
+			"p2_retal": int(p2_res.get("retaliated", 0)),
+			"p1_feint": bool(p1_card != null and p1_card.feint),
+			"p2_feint": bool(p2_card != null and p2_card.feint),
+			"p1_super": bool(p1_card != null and p1_card.is_super),
+			"p2_super": bool(p2_card != null and p2_card.is_super),
 		},
 	})
 
