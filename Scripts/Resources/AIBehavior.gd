@@ -112,7 +112,7 @@ func score_action(card: ActionData, me: CharacterData, opp: CharacterData, my_id
 
 	if me.has_bide_mechanic:
 		if card.type == ActionData.Type.DEFENCE and (card.block_value >= 1 or card.dodge_value > 0 or card.is_parry):
-			if me.patient_bide_stacks < 2:
+			if me.patient_bide_stacks < 1:
 				score += 10.0 * w_def
 		elif card.type == ActionData.Type.OFFENCE and me.patient_bide_stacks >= 1 and raw_total_dmg > 0:
 			score += float(me.patient_bide_stacks) * 8.0

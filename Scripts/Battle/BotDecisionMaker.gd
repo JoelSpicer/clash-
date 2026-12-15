@@ -381,7 +381,7 @@ static func _score_very_hard_tactics(
 					bonus += 10.0
 
 			# Own Patient Bide awareness: prioritize clean defence to stack Bide!
-			if me.has_bide_mechanic and me.patient_bide_stacks < 2:
+			if me.has_bide_mechanic and me.patient_bide_stacks < 1:
 				if card.block_value >= 2 or card.dodge_value > 0 or card.is_parry:
 					bonus += 14.0
 
@@ -405,11 +405,14 @@ static func _collect_opp_sim_responses(opponent: CharacterData, opp_id: int, use
 		var req_t: ActionData.Type = opp_constraints.get("filter", ActionData.Type.DEFENCE) as ActionData.Type
 		out.append(GameManager.get_struggle_action(req_t))
 		return out
+	var opp_opp_stat: int = int(opp_constraints.get("opportunity_stat", 0))
 	legal.sort_custom(func(a: ActionData, b: ActionData) -> bool:
 		var wa: float = AIAdaptive.get_card_habit_weight(opp_id, a) if use_habits else 1.0
 		var wb: float = AIAdaptive.get_card_habit_weight(opp_id, b) if use_habits else 1.0
-		var sa: float = float(a.damage * 4 + a.block_value * 2 + a.dodge_value * 2 + (6 if a.guard_break else 0) + (6 if a.is_parry else 0) + (10 if a.is_super else 0)) * wa
-		var sb: float = float(b.damage * 4 + b.block_value * 2 + b.dodge_value * 2 + (6 if b.guard_break else 0) + (6 if b.is_parry else 0) + (10 if b.is_super else 0)) * wb
+		var ha: int = maxi(1, GameManager.get_effective_repeat_count(opponent, a, opp_opp_stat, false, false))
+		var hb: int = maxi(1, GameManager.get_effective_repeat_count(opponent, b, opp_opp_stat, false, false))
+		var sa: float = float(a.damage * ha * 4 + a.block_value * 2 + a.dodge_value * 2 + (6 if a.guard_break else 0) + (6 if a.is_parry else 0) + (10 if a.is_super else 0)) * wa
+		var sb: float = float(b.damage * hb * 4 + b.block_value * 2 + b.dodge_value * 2 + (6 if b.guard_break else 0) + (6 if b.is_parry else 0) + (10 if b.is_super else 0)) * wb
 		return sa > sb
 	)
 	for i: int in range(mini(max_n, legal.size())):

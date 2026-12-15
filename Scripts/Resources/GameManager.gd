@@ -1075,7 +1075,7 @@ func apply_environment_rules(env_type: String) -> void:
 	
 	print(">>> ENVIRONMENT SET: " + env_type + " (Momentum: " + str(TOTAL_MOMENTUM_SLOTS) + ")")
 
-const MAX_BIDE_STACKS: int = 2
+const MAX_BIDE_STACKS: int = 1
 
 func _consume_patient_bide(player_id: int, card: ActionData) -> bool:
 	var character: CharacterData = p1_data if player_id == 1 else p2_data
@@ -1084,7 +1084,8 @@ func _consume_patient_bide(player_id: int, card: ActionData) -> bool:
 	var stacks: int = character.patient_bide_stacks
 	if stacks <= 0 and character.patient_buff_active:
 		stacks = 1
-	if stacks > 0 and card.damage > 0:
+	# Bide only empowers OFFENCE actions that deal damage (not defensive counters like Counter Strike).
+	if stacks > 0 and card.damage > 0 and card.type == ActionData.Type.OFFENCE:
 		card.damage += stacks
 		character.patient_bide_stacks = 0
 		character.patient_buff_active = false

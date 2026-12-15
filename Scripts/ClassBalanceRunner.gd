@@ -39,9 +39,12 @@ func _ready() -> void:
 
 	var t0: int = Time.get_ticks_msec()
 
+	var classes_only: bool = OS.get_cmdline_user_args().has("--classes-only") or OS.get_cmdline_args().has("--classes-only")
+
 	var report: Dictionary = {
 		"seed": 777888,
 		"godot_version": Engine.get_version_info().string,
+		"classes_only": classes_only,
 		"suites": {}
 	}
 
@@ -55,28 +58,32 @@ func _ready() -> void:
 	# Suite 2: Full Unlocked Library Loadouts (bypass_deck_limit = true, Multiplayer/Custom style)
 	GameManager.apply_environment_rules("Dojo")
 	var full_lib_out: Dictionary = {}
-	for lvl: int in [1, 6]:
+	var full_lib_levels: Array[int] = [1, 6]
+	if classes_only:
+		full_lib_levels = [1, 3, 6, 10]
+	for lvl: int in full_lib_levels:
 		full_lib_out["lv_" + str(lvl)] = _run_class_round_robin(10, lvl, true, false)
 	report["suites"]["full_library_loadouts"] = full_lib_out
 
-	# Suite 3: Momentum Track Sizes (Ring=6, Dojo=8, Street=10 at Lv.3)
-	var env_out: Dictionary = {}
-	for env_name: String in ENVIRONMENTS:
-		GameManager.apply_environment_rules(env_name)
-		env_out[env_name + "_" + str(GameManager.TOTAL_MOMENTUM_SLOTS) + "slots"] = _run_class_round_robin(10, 3, false, false)
-	report["suites"]["momentum_tracks_lv3"] = env_out
+	if not classes_only:
+		# Suite 3: Momentum Track Sizes (Ring=6, Dojo=8, Street=10 at Lv.3)
+		var env_out: Dictionary = {}
+		for env_name: String in ENVIRONMENTS:
+			GameManager.apply_environment_rules(env_name)
+			env_out[env_name + "_" + str(GameManager.TOTAL_MOMENTUM_SLOTS) + "slots"] = _run_class_round_robin(10, 3, false, false)
+		report["suites"]["momentum_tracks_lv3"] = env_out
 
-	# Suite 4: Equipment Loadout Impact (Lv.6 character + 1 item vs unequipped Lv.6 random class)
-	GameManager.apply_environment_rules("Dojo")
-	report["suites"]["equipment_loadouts_lv6"] = _run_equipment_suite(15, 6)
+		# Suite 4: Equipment Loadout Impact (Lv.6 character + 1 item vs unequipped Lv.6 random class)
+		GameManager.apply_environment_rules("Dojo")
+		report["suites"]["equipment_loadouts_lv6"] = _run_equipment_suite(15, 6)
 
-	# Suite 5: What-If Speed Diagnostic (Lv.1 with advertised Speeds 1/2/3/4)
-	GameManager.apply_environment_rules("Dojo")
-	report["suites"]["lv1_with_advertised_speeds"] = _run_class_round_robin(10, 1, false, true)
+		# Suite 5: What-If Speed Diagnostic (Lv.1 with advertised Speeds 1/2/3/4)
+		GameManager.apply_environment_rules("Dojo")
+		report["suites"]["lv1_with_advertised_speeds"] = _run_class_round_robin(10, 1, false, true)
 
-	# Suite 6: Authored Presets Showdown (full library = true, matching multiplayer)
-	GameManager.apply_environment_rules("Dojo")
-	report["suites"]["presets_showdown"] = _run_presets_suite(4)
+		# Suite 6: Authored Presets Showdown (full library = true, matching multiplayer)
+		GameManager.apply_environment_rules("Dojo")
+		report["suites"]["presets_showdown"] = _run_presets_suite(4)
 
 	var elapsed_ms: int = Time.get_ticks_msec() - t0
 	report["elapsed_ms"] = elapsed_ms
@@ -111,6 +118,9 @@ func _run_class_round_robin(games_per_pair: int, level: int, full_library: bool,
 	var total_stalls: int = 0
 	var total_wall_crushes: int = 0
 	var total_supers: int = 0
+	var action_plays: Dictionary = {}
+	var action_decided_plays: Dictionary = {}
+	var action_wins: Dictionary = {}
 
 	for cdef: Dictionary in CLASS_DEFS:
 		var cname: String = str(cdef["name"])
@@ -133,17 +143,55 @@ func _run_class_round_robin(games_per_pair: int, level: int, full_library: bool,
 				total_wall_crushes += int(res["wc_p1"]) + int(res["wc_p2"])
 				total_supers += int(res["supers_p1"]) + int(res["supers_p2"])
 
-				var is_mirror: bool = (c1_name == c2_name)
-				_record_class_bucket(stats[c1_name], int(res["winner"]) == 1, bool(res["stalled"]), int(res["turns"]), res["p1_tel"] as Dictionary, int(res["wc_p1"]), int(res["supers_p1"]), is_mirror, p1.deck.size())
-				_record_class_bucket(stats[c2_name], int(res["winner"]) == 2, bool(res["stalled"]), int(res["turns"]), res["p2_tel"] as Dictionary, int(res["wc_p2"]), int(res["supers_p2"]), is_mirror, p2.deck.size())
+				var p1_tel: Dictionary = res["p1_tel"] as Dictionary
+				var p2_tel: Dictionary = res["p2_tel"] as Dictionary
+				var is_stalled: bool = bool(res["stalled"])
+				var winner_id: int = int(res["winner"])
 
-				if bool(res["stalled"]):
+				var is_mirror: bool = (c1_name == c2_name)
+				_record_class_bucket(stats[c1_name], winner_id == 1, is_stalled, int(res["turns"]), p1_tel, int(res["wc_p1"]), int(res["supers_p1"]), is_mirror, p1.deck.size())
+				_record_class_bucket(stats[c2_name], winner_id == 2, is_stalled, int(res["turns"]), p2_tel, int(res["wc_p2"]), int(res["supers_p2"]), is_mirror, p2.deck.size())
+
+				var p1_cards: Dictionary = p1_tel["cards"] as Dictionary
+				for cname: String in p1_cards:
+					var cnt: int = int(p1_cards[cname])
+					action_plays[cname] = int(action_plays.get(cname, 0)) + cnt
+					if not is_stalled:
+						action_decided_plays[cname] = int(action_decided_plays.get(cname, 0)) + cnt
+						if winner_id == 1:
+							action_wins[cname] = int(action_wins.get(cname, 0)) + cnt
+
+				var p2_cards: Dictionary = p2_tel["cards"] as Dictionary
+				for cname: String in p2_cards:
+					var cnt: int = int(p2_cards[cname])
+					action_plays[cname] = int(action_plays.get(cname, 0)) + cnt
+					if not is_stalled:
+						action_decided_plays[cname] = int(action_decided_plays.get(cname, 0)) + cnt
+						if winner_id == 2:
+							action_wins[cname] = int(action_wins.get(cname, 0)) + cnt
+
+				if is_stalled:
 					total_stalls += 1
 					matrix[c1_name][c2_name]["stalls"] += 1
-				elif int(res["winner"]) == 1:
+				elif winner_id == 1:
 					matrix[c1_name][c2_name]["wins"] += 1
 				else:
 					matrix[c1_name][c2_name]["losses"] += 1
+
+	var actions: Array[Dictionary] = []
+	for cname: String in action_plays:
+		var plays: int = int(action_plays[cname])
+		var dp: int = int(action_decided_plays.get(cname, 0))
+		var w: int = int(action_wins.get(cname, 0))
+		actions.append({
+			"name": cname,
+			"plays": plays,
+			"decided_plays": dp,
+			"wr_pct": snappedf(100.0 * float(w) / float(maxi(1, dp)), 0.1),
+		})
+	actions.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a["plays"]) > int(b["plays"])
+	)
 
 	return {
 		"level": level,
@@ -155,6 +203,7 @@ func _run_class_round_robin(games_per_pair: int, level: int, full_library: bool,
 		"wall_crushes_per_match": snappedf(float(total_wall_crushes) / float(maxi(1, total_matches)), 0.02),
 		"supers_per_match": snappedf(float(total_supers) / float(maxi(1, total_matches)), 0.02),
 		"classes": _finalize_class_buckets(stats),
+		"actions": actions,
 		"matrix_p1_vs_p2": matrix,
 	}
 

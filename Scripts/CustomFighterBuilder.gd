@@ -331,7 +331,7 @@ func _build_ui() -> void:
 	mid_vb.add_child(_warning_lbl)
 
 	var autofill_btn: Button = Button.new()
-	autofill_btn.text = "Auto-Fill Balanced 8-Card Hand"
+	autofill_btn.text = "Auto-Fill Balanced 10-Card Hand"
 	autofill_btn.pressed.connect(_on_autofill_pressed)
 	mid_vb.add_child(autofill_btn)
 

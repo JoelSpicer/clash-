@@ -18,7 +18,7 @@ const KEYWORD_DEFS: Dictionary = {
 	"Offence": "Can only be used on the offensive. If you are reduced to 0 SP, your combo ends",
 	"Opener": "Only actions with this trait can be used to start a combo",
 	"Opportunity": "Increase your next action's momentum by X, and reduce its stamina cost by X",
-	"Parry": "Your action steals the Momentum X trait of your opponent's action. If this causes the momentum tracker to move in your direction, your opponent's action has no effect on you, and your opponent's next action must have the Opener trait",
+	"Parry": "Your action steals the total Momentum gained by your opponent's action (including all Repeat hits and Opportunity). If this causes the momentum tracker to move in your direction (stolen total Momentum > your Fall Back), your opponent's action has no effect on you, and your opponent's next action must have the Opener trait",
 	"Recover": "Gain X stamina",
 	"Repeat": "Executes up to X times in one clash, paying SP for each hit while affordable. Block applies per hit; Opportunity applies to the first hit only.",
 	"Retaliate": "Your opponent takes the same damage as they deal to you in the current clash (reduced by their Block or Dodge)",

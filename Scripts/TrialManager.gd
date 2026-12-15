@@ -365,7 +365,7 @@ func _build_failure_reason(
 	if t.require_enemy_ko and not enemy_ko:
 		return "Sensei is still standing after %d clash(es). Try a different line to land lethal damage!" % t.turn_limit
 	if t.require_p1_parry and not parry_ok:
-		return "Parry did not trigger! Remember: Parry only succeeds when stolen Momentum exceeds your Fall Back."
+		return "Parry did not trigger! Remember: Parry only succeeds when the opponent's total stolen Momentum exceeds your Fall Back."
 	if t.require_p1_attacker and not attacker_ok:
 		return "You did not seize the Offence! Check how momentum and Reversal/Priority shift advantage."
 	if not sp_ok:

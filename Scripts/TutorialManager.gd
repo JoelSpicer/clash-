@@ -70,7 +70,7 @@ const SCRIPTS = {
 			},
 			{
 				# TURN 7: Finale 1
-				"sensei_text": "And now you're on the offence again, ready for a combo! Most fights run on these 4 basic interactions: \n Block beats Light, low damage actions, and generally helps recover stamina.\nDodge is best against actions of the same cost, with advanced traits, like Guard Break.\nParry negates high momentum, heavy actions, but only if the momentum trait is higher than your fall back trait.\nReversal beats actions with the fall back trait, and allows the defender to become the attacker.",
+				"sensei_text": "And now you're on the offence again, ready for a combo! Most fights run on these 4 basic interactions: \n Block beats Light, low damage actions, and generally helps recover stamina.\nDodge is best against actions of the same cost, with advanced traits, like Guard Break.\nParry negates high momentum actions, but only if the opponent's total Momentum gain is higher than your fall back trait.\nReversal beats actions with the fall back trait, and allows the defender to become the attacker.",
 				"bot_card": "Basic Dodge",
 				"player_card": "Basic Technical",
 				"highlight": "card:Basic Technical"

@@ -65,7 +65,7 @@ const BASIC_ACTION_TEMPLATES: Array[ActionData] = [
 	preload("res://Data/Actions/basic_reversal.tres"),
 ]
 
-const HAND_LIMIT: int = 8
+const HAND_LIMIT: int = 10
 
 var bot_names: Array[String] = []
 
@@ -102,6 +102,51 @@ func _load_bot_names() -> void:
 		bot_names = ["Fighter A", "Fighter B", "Challenger"]
 
 ## Creates a procedurally leveled fighter of a specific class (shared by Circuit enemy generation and balance runners).
+func get_tree_distances(root_id: int) -> Dictionary:
+	var dists: Dictionary = {}
+	var queue: Array[int] = [root_id]
+	dists[root_id] = 0
+	while not queue.is_empty():
+		var cur: int = queue.pop_front()
+		var cur_d: int = int(dists[cur])
+		if cur in TREE_CONNECTIONS:
+			for neighbor: int in TREE_CONNECTIONS[cur]:
+				if not dists.has(neighbor):
+					if neighbor in CLASS_ROOT_IDS and neighbor != root_id:
+						continue
+					dists[neighbor] = cur_d + 1
+					queue.append(neighbor)
+	return dists
+
+
+func get_tree_draft_weight(dist: int) -> float:
+	if dist == 1:
+		return 4.0
+	if dist == 2:
+		return 2.5
+	if dist == 3:
+		return 1.5
+	return 1.0
+
+
+func pick_weighted_tree_action_id(eligible_ids: Array[int], distances: Dictionary) -> int:
+	if eligible_ids.is_empty():
+		return 0
+	var total_w: float = 0.0
+	var weights: Array[float] = []
+	for cid: int in eligible_ids:
+		var w: float = get_tree_draft_weight(int(distances.get(cid, 99)))
+		weights.append(w)
+		total_w += w
+	var roll: float = randf() * total_w
+	var acc: float = 0.0
+	for i: int in range(eligible_ids.size()):
+		acc += weights[i]
+		if roll <= acc:
+			return eligible_ids[i]
+	return eligible_ids[eligible_ids.size() - 1]
+
+
 func create_leveled_fighter(
 	selected_class: CharacterData.ClassType,
 	level: int,
@@ -115,11 +160,9 @@ func create_leveled_fighter(
 	var bot_data: CharacterData = create_character(selected_class, display_name, full_library)
 	bot_data.ai_profile = pick_random_ai_profile()
 
-	# 1. Draft extra cards from the class's skill tree (respecting Counter X -> Create Opening >= X)
+	# 1. Draft extra cards from all tree actions, weighted by BFS distance from class root
 	var cards_to_draft: int = maxi(0, level + 1) if level > 1 or not full_library else 0
 	if level > 1 or not full_library:
-		var owned_ids: Array[int] = []
-		var unlockable_options: Array[int] = []
 		var root_id: int = 76
 		match selected_class:
 			CharacterData.ClassType.QUICK: root_id = 73
@@ -127,36 +170,35 @@ func create_leveled_fighter(
 			CharacterData.ClassType.PATIENT: root_id = 75
 			CharacterData.ClassType.HEAVY: root_id = 76
 
-		owned_ids.append(root_id)
-		if root_id in TREE_CONNECTIONS:
-			for neighbor: int in TREE_CONNECTIONS[root_id]:
-				unlockable_options.append(neighbor)
+		var distances: Dictionary = get_tree_distances(root_id)
+		var own_super: ActionData = get_class_super(selected_class)
+		var candidate_ids: Array[int] = []
+		for key_id: Variant in ID_TO_NAME_MAP:
+			var nid: int = int(key_id)
+			if nid not in CLASS_ROOT_IDS:
+				candidate_ids.append(nid)
 
 		for _i: int in range(cards_to_draft):
 			var eligible_ids: Array[int] = []
-			for cand_id: int in unlockable_options:
+			for cand_id: int in candidate_ids:
 				var cand_name: Variant = ID_TO_NAME_MAP.get(cand_id)
 				if cand_name != null:
 					var cand_card: ActionData = find_action_resource(str(cand_name))
-					if cand_card and can_draft_action(cand_card, bot_data.unlocked_actions):
-						eligible_ids.append(cand_id)
+					if cand_card != null and not _has_card(bot_data.unlocked_actions, cand_card):
+						var super_ok: bool = (not cand_card.is_super) or (own_super != null and cand_card.display_name == own_super.display_name)
+						if super_ok and can_draft_action(cand_card, bot_data.unlocked_actions):
+							eligible_ids.append(cand_id)
 			if eligible_ids.is_empty():
 				break
 
-			var picked_id: int = eligible_ids.pick_random()
+			var picked_id: int = pick_weighted_tree_action_id(eligible_ids, distances)
 			var card_name: Variant = ID_TO_NAME_MAP.get(picked_id)
 			if card_name != null:
 				var new_card: ActionData = find_action_resource(str(card_name))
 				if new_card and not _has_card(bot_data.unlocked_actions, new_card):
 					bot_data.unlocked_actions.append(new_card)
 
-			owned_ids.append(picked_id)
-			unlockable_options.erase(picked_id)
-
-			if picked_id in TREE_CONNECTIONS:
-				for neighbor: int in TREE_CONNECTIONS[picked_id]:
-					if neighbor not in owned_ids and neighbor not in unlockable_options:
-						unlockable_options.append(neighbor)
+			candidate_ids.erase(picked_id)
 
 	# 2. Build active hand
 	if full_library:
@@ -351,12 +393,20 @@ func _select_smart_hand(pool: Array[ActionData]) -> Array[ActionData]:
 	def_ordered.append_array(def_special)
 	def_ordered.append_array(def_basic)
 
-	# 1. Guarantee at least 1 affordable Opener (cost <= 2) so the deck can enter Neutral/combos
+	# 1. Guarantee at least 1 0-SP Opener (falling back to cost <= 2 Opener) so the deck never bricks at 0 SP in Neutral
+	var has_opener: bool = false
 	for i in range(off_ordered.size()):
-		if off_ordered[i].is_opener and off_ordered[i].cost <= 2 and can_draft_action(off_ordered[i], chosen):
+		if off_ordered[i].is_opener and off_ordered[i].cost == 0 and can_draft_action(off_ordered[i], chosen):
 			chosen.append(off_ordered[i])
 			off_ordered.remove_at(i)
+			has_opener = true
 			break
+	if not has_opener:
+		for i in range(off_ordered.size()):
+			if off_ordered[i].is_opener and off_ordered[i].cost <= 2 and can_draft_action(off_ordered[i], chosen):
+				chosen.append(off_ordered[i])
+				off_ordered.remove_at(i)
+				break
 
 	# 1b. Guarantee at least 1 low-cost (0-1 SP) Offence card so bots always have an affordable attack/follow-up
 	var has_cheap_off: bool = false
@@ -393,6 +443,19 @@ func _select_smart_hand(pool: Array[ActionData]) -> Array[ActionData]:
 		off_ordered.remove_at(picked_idx)
 		dmg_off_count += 1
 
+	# 1d. Guarantee at least 1 Guard Break Offence card so culled decks can crack Block turtles
+	var has_gb: bool = false
+	for c: ActionData in chosen:
+		if c.type == ActionData.Type.OFFENCE and c.guard_break:
+			has_gb = true
+			break
+	if not has_gb and chosen.size() < HAND_LIMIT:
+		for i in range(off_ordered.size()):
+			if off_ordered[i].guard_break and can_draft_action(off_ordered[i], chosen):
+				chosen.append(off_ordered[i])
+				off_ordered.remove_at(i)
+				break
+
 	# 2. Guarantee at least 1 0-SP SP-recovering Defence card so bots aren't forced into Struggle at 0 SP
 	var picked_def_idx: int = -1
 	for i in range(def_ordered.size()):
@@ -418,14 +481,14 @@ func _select_smart_hand(pool: Array[ActionData]) -> Array[ActionData]:
 		else:
 			def_count += 1
 
-	while off_count < 3 and chosen.size() < HAND_LIMIT:
+	while off_count < 4 and chosen.size() < HAND_LIMIT:
 		var next_off: ActionData = _pop_first_eligible(off_ordered, chosen)
 		if next_off == null:
 			break
 		chosen.append(next_off)
 		off_count += 1
 
-	while def_count < 3 and chosen.size() < HAND_LIMIT:
+	while def_count < 4 and chosen.size() < HAND_LIMIT:
 		var next_def: ActionData = _pop_first_eligible(def_ordered, chosen)
 		if next_def == null:
 			break

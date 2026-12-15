@@ -50,7 +50,7 @@ func _generate_rewards() -> void:
 
 	# Sample WITHOUT replacement so the same action, equipment, or upgrade never appears twice
 	if valid_actions.size() > 0:
-		choices.append(_pop_random(valid_actions))
+		choices.append(_pop_weighted_action(valid_actions))
 	elif stat_upgrades.size() > 0:
 		choices.append(_pop_random(stat_upgrades))
 
@@ -59,17 +59,17 @@ func _generate_rewards() -> void:
 	elif stat_upgrades.size() > 0:
 		choices.append(_pop_random(stat_upgrades))
 	elif valid_actions.size() > 0:
-		choices.append(_pop_random(valid_actions))
+		choices.append(_pop_weighted_action(valid_actions))
 
 	var roll: float = randf()
 	if roll < 0.4 and valid_actions.size() > 0:
-		choices.append(_pop_random(valid_actions))
+		choices.append(_pop_weighted_action(valid_actions))
 	elif roll < 0.7 and valid_items.size() > 0:
 		choices.append(_pop_weighted_random(valid_items))
 	elif stat_upgrades.size() > 0:
 		choices.append(_pop_random(stat_upgrades))
 	elif valid_actions.size() > 0:
-		choices.append(_pop_random(valid_actions))
+		choices.append(_pop_weighted_action(valid_actions))
 	elif valid_items.size() > 0:
 		choices.append(_pop_weighted_random(valid_items))
 
@@ -82,11 +82,11 @@ func _generate_rewards() -> void:
 				extra_opts += eq.extra_draft_options
 	for _i: int in range(extra_opts):
 		if valid_actions.size() > 0 and randf() > 0.5:
-			choices.append(_pop_random(valid_actions))
+			choices.append(_pop_weighted_action(valid_actions))
 		elif stat_upgrades.size() > 0:
 			choices.append(_pop_random(stat_upgrades))
 		elif valid_actions.size() > 0:
-			choices.append(_pop_random(valid_actions))
+			choices.append(_pop_weighted_action(valid_actions))
 		elif valid_items.size() > 0:
 			choices.append(_pop_weighted_random(valid_items))
 
@@ -101,7 +101,7 @@ func _generate_rewards() -> void:
 		if not has_equipment_choice and valid_items.size() > 0:
 			choices.insert(0, _pop_weighted_random(valid_items))
 		elif valid_actions.size() > 0:
-			choices.append(_pop_random(valid_actions))
+			choices.append(_pop_weighted_action(valid_actions))
 		elif stat_upgrades.size() > 0:
 			choices.append(_pop_random(stat_upgrades))
 
@@ -203,6 +203,28 @@ func _pop_weighted_random(pool: Array) -> Variant:
 	if picked != null:
 		pool.erase(picked)
 	return picked
+
+
+func _pop_weighted_action(pool: Array[ActionData]) -> ActionData:
+	if pool.is_empty():
+		return null
+	var total_w: float = 0.0
+	var weights: Array[float] = []
+	for card: ActionData in pool:
+		var w: float = RunManager.get_action_draft_weight(card)
+		weights.append(w)
+		total_w += w
+	var roll: float = randf() * total_w
+	var acc: float = 0.0
+	for i: int in range(pool.size()):
+		acc += weights[i]
+		if roll <= acc:
+			var picked: ActionData = pool[i]
+			pool.remove_at(i)
+			return picked
+	var last: ActionData = pool[pool.size() - 1]
+	pool.remove_at(pool.size() - 1)
+	return last
 
 
 func _create_reward_card(reward: Variant, slot_num: int = 0) -> void:

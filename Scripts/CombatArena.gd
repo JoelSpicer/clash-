@@ -69,10 +69,10 @@ func _ready() -> void:
 			GameManager.request_clash_animation.connect(Callable(battle_ui, "play_clash_animation"))
 
 	if not battle_ui.is_connected("human_selected_card", _on_human_input_received):
-		battle_ui.connect("human_selected_card", _on_human_input_received)
+		battle_ui.human_selected_card.connect(_on_human_input_received)
 	if not battle_ui.is_connected("p1_mode_toggled", _on_p1_mode_toggled):
-		battle_ui.connect("p1_mode_toggled", _on_p1_mode_toggled)
-		battle_ui.connect("p2_mode_toggled", _on_p2_mode_toggled)
+		battle_ui.p1_mode_toggled.connect(_on_p1_mode_toggled)
+		battle_ui.p2_mode_toggled.connect(_on_p2_mode_toggled)
 
 	# 5. Reset Match State FIRST so BattleUI snapshots true initial stats
 	print("--- INITIALIZING MATCH ---")

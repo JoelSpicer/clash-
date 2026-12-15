@@ -251,6 +251,19 @@ func _test_parry_success_and_failure() -> void:
 		GameManager.p1_data.current_hp == 2 and not GameManager.state.p2_must_opener,
 		"hp=%d must_opener=%s" % [GameManager.p1_data.current_hp, str(GameManager.state.p2_must_opener)])
 
+	# Parry steals TOTAL momentum gain (including all Repeat hits)
+	_setup_match(CharacterData.ClassType.NONE, 5, 5, CharacterData.ClassType.NONE, 5, 3, 5, 2)
+	_clash(_action("Basic Parry"), _action("Roll Punch"))
+	_check("Parry succeeds vs 3-hit Roll Punch (total Mom 3 > Fall Back 2 -> 0 dmg, Mom 5->4, p2_must_opener)",
+		GameManager.p1_data.current_hp == 5 and GameManager.state.momentum == 4 and GameManager.state.p2_must_opener,
+		"hp=%d mom=%d must_opener=%s" % [GameManager.p1_data.current_hp, GameManager.state.momentum, str(GameManager.state.p2_must_opener)])
+
+	_setup_match(CharacterData.ClassType.NONE, 5, 5, CharacterData.ClassType.NONE, 5, 2, 5, 2)
+	_clash(_action("Basic Parry"), _action("Roll Punch"))
+	_check("Parry fails vs 2-hit Roll Punch (total Mom 2 == Fall Back 2 -> takes 2 dmg)",
+		GameManager.p1_data.current_hp == 3 and not GameManager.state.p2_must_opener,
+		"hp=%d must_opener=%s" % [GameManager.p1_data.current_hp, str(GameManager.state.p2_must_opener)])
+
 
 func _test_reversal_steals_offence() -> void:
 	_setup_match(CharacterData.ClassType.NONE, 5, 5, CharacterData.ClassType.NONE, 5, 5, 6, 2)
@@ -277,19 +290,26 @@ func _test_wall_crush_sp_and_hp_overflow() -> void:
 	_setup_match(CharacterData.ClassType.NONE, 5, 5, CharacterData.ClassType.NONE, 5, 5, 8, 2)
 	GameManager.p1_data.current_sp = 0
 	# Def +1 SP in Phase 1 -> 1 SP, then Wall Crush (Fall Back 2) drains 1 SP + 1 HP
-	_clash(_action("Basic Parry"), _action("Haymaker"))
+	_clash(_action("Basic Parry"), _action("Basic Heavy"))
 	_check("Wall Crush overflows SP into HP at Mom 8",
 		GameManager.p1_data.current_sp == 0 and GameManager.p1_data.current_hp == 4,
 		"hp=%d sp=%d" % [GameManager.p1_data.current_hp, GameManager.p1_data.current_sp])
 
 
 func _test_feint_combine_and_skip_live_path() -> void:
-	# Reworked Wind Up (Block 1, Damage 1, Momentum 1, Opportunity 2) blocks Basic Light & KOs 1 HP Sensei in 1 clash
+	# Reworked Wind Up (Block 1, Opportunity 2) blocks Basic Light & banks Opportunity 2 without dealing damage
 	_setup_match(CharacterData.ClassType.NONE, 1, 4, CharacterData.ClassType.NONE, 1, 4, 5, 2)
 	_clash(_action("Wind Up"), _action("Basic Light"))
-	_check("Reworked Wind Up blocks Basic Light & KOs 1 HP Sensei in 1 clash",
-		GameManager.p1_data.current_hp == 1 and GameManager.p2_data.current_hp <= 0 and GameManager.state.p1_opportunity_stat == 2,
+	_check("Reworked Wind Up blocks Basic Light & grants Opportunity 2",
+		GameManager.p1_data.current_hp == 1 and GameManager.p2_data.current_hp == 1 and GameManager.state.p1_opportunity_stat == 2,
 		"p1_hp=%d p2_hp=%d opp=%d" % [GameManager.p1_data.current_hp, GameManager.p2_data.current_hp, GameManager.state.p1_opportunity_stat])
+
+	# Reworked Elbow Block (Block 1, Damage 1) blocks Basic Light & KOs 1 HP Sensei in 1 clash
+	_setup_match(CharacterData.ClassType.NONE, 1, 4, CharacterData.ClassType.NONE, 1, 4, 5, 2)
+	_clash(_action("Elbow Block"), _action("Basic Light"))
+	_check("Reworked Elbow Block blocks Basic Light & KOs 1 HP Sensei in 1 clash",
+		GameManager.p1_data.current_hp == 1 and GameManager.p2_data.current_hp <= 0,
+		"p1_hp=%d p2_hp=%d" % [GameManager.p1_data.current_hp, GameManager.p2_data.current_hp])
 
 	# Reworked Read Defence (Cost 2, Guard Break, Damage 1, Create Opening 2) pierces Block & sets Opening
 	_setup_match(CharacterData.ClassType.NONE, 5, 4, CharacterData.ClassType.NONE, 5, 4, 3, 1)
@@ -356,11 +376,11 @@ func _test_opening_and_opportunity() -> void:
 
 func _test_injured_tick_and_cure() -> void:
 	_setup_match(CharacterData.ClassType.NONE, 5, 5, CharacterData.ClassType.NONE, 5, 5, 3, 1)
-	_clash(_action("Twist Arm"), _action("Perfect Block"))
+	_clash(_action("Twist Arm"), _action("Master Block"))
 	_check("Injured applied through Block without ticking on application clash",
 		GameManager.has_status(2, "Injured") and GameManager.p2_data.current_hp == 5,
 		"has_inj=%s p2_hp=%d" % [str(GameManager.has_status(2, "Injured")), GameManager.p2_data.current_hp])
-	_clash(_action("Basic Light"), _action("Perfect Block"))
+	_clash(_action("Basic Light"), _action("Master Block"))
 	_check("Injured ticks for 1 HP on subsequent clash", GameManager.p2_data.current_hp == 4, "p2_hp=%d" % GameManager.p2_data.current_hp)
 	_clash(_action("Basic Light"), _action("Basic Parry"))
 	_check("Fall Back cures Injured cleanly", not GameManager.has_status(2, "Injured"), "still_injured")
@@ -397,7 +417,7 @@ func _test_class_passives_all_four() -> void:
 		GameManager.p1_data.current_hp == 1 and GameManager.p2_data.current_hp <= 0,
 		"p1_hp=%d p2_hp=%d" % [GameManager.p1_data.current_hp, GameManager.p2_data.current_hp])
 
-	# Patient Bide (clean defence stacks +1 Dmg up to 3, consumed on next damaging action)
+	# Patient Bide (clean defence grants +1 Dmg, max +1, consumed only by next damaging OFFENCE action)
 	_setup_match(CharacterData.ClassType.PATIENT, 5, 4, CharacterData.ClassType.NONE, 3, 4, 3, 2)
 	GameManager.p1_data.current_sp = 3
 	GameManager.p2_data.current_sp = 1
@@ -406,13 +426,23 @@ func _test_class_passives_all_four() -> void:
 		GameManager.p1_data.patient_buff_active and GameManager.p1_data.patient_bide_stacks == 1,
 		"bide=%s stacks=%d" % [str(GameManager.p1_data.patient_buff_active), GameManager.p1_data.patient_bide_stacks])
 	_clash(_action("Basic Block"), _action("Basic Positioning"))
-	_check("Patient Passive (Bide): second clean defence stacks Bide to +2 without dealing dmg",
-		GameManager.p2_data.current_hp == 3 and GameManager.p1_data.patient_bide_stacks == 2,
+	_check("Patient Passive (Bide): second clean defence does NOT exceed +1 cap and deals no dmg",
+		GameManager.p2_data.current_hp == 3 and GameManager.p1_data.patient_bide_stacks == 1,
 		"p2_hp=%d stacks=%d" % [GameManager.p2_data.current_hp, GameManager.p1_data.patient_bide_stacks])
 	_clash(_action("Haymaker"), _action("Basic Block"))
-	_check("Patient Passive (Bide): consumes +2 stacks on next damaging action (2+2-1=3 lethal)",
-		GameManager.p2_data.current_hp <= 0 and not GameManager.p1_data.patient_buff_active and GameManager.p1_data.patient_bide_stacks == 0,
+	_check("Patient Passive (Bide): consumes +1 on next damaging Offence action (2+1-1=2 dmg)",
+		GameManager.p2_data.current_hp == 1 and not GameManager.p1_data.patient_buff_active and GameManager.p1_data.patient_bide_stacks == 0,
 		"p2_hp=%d stacks=%d" % [GameManager.p2_data.current_hp, GameManager.p1_data.patient_bide_stacks])
+
+	# Bide must NOT be consumed by a defensive damaging card (Counter Strike)
+	_setup_match(CharacterData.ClassType.PATIENT, 5, 4, CharacterData.ClassType.NONE, 5, 4, 3, 2)
+	GameManager.p1_data.current_sp = 4
+	GameManager.p2_data.current_sp = 2
+	_clash(_action("Guarded Parry"), _action("Basic Light"))
+	_clash(_action("Counter Strike"), _action("Basic Light"))
+	_check("Patient Passive (Bide): Counter Strike (defence) does NOT consume Bide",
+		GameManager.p1_data.patient_bide_stacks == 1,
+		"stacks=%d" % GameManager.p1_data.patient_bide_stacks)
 
 	# Quick Relentless
 	_setup_match(CharacterData.ClassType.QUICK, 5, 3, CharacterData.ClassType.NONE, 5, 0, 3, 1)
@@ -423,7 +453,7 @@ func _test_class_passives_all_four() -> void:
 
 	# Technical Custom Technique (+Opener)
 	_setup_match(CharacterData.ClassType.TECHNICAL, 5, 4, CharacterData.ClassType.NONE, 1, 4, 0, 0, 1)
-	_clash(_action("Basic Technical"), _action("Perfect Block"), {"technique": 1})
+	_clash(_action("Basic Technical"), _action("Master Block"), {"technique": 1})
 	_check("Technical Passive (Custom Technique +Opener): costs +1 SP and KOs through Block",
 		GameManager.p1_data.current_sp == 1 and GameManager.p2_data.current_hp <= 0,
 		"sp=%d p2_hp=%d" % [GameManager.p1_data.current_sp, GameManager.p2_data.current_hp])
@@ -577,7 +607,7 @@ func _test_failed_card_does_not_block_or_arm_bide() -> void:
 func _test_status_death_fires_game_over_once() -> void:
 	_setup_match(CharacterData.ClassType.NONE, 5, 5, CharacterData.ClassType.NONE, 1, 5, 3, 1)
 	GameManager.p2_data.statuses["Injured"] = 1
-	_clash(_action("Basic Light"), _action("Perfect Block"))
+	_clash(_action("Basic Light"), _action("Master Block"))
 	_check("Status KO (Injured tick) fires game_over exactly once & sets State.GAME_OVER",
 		_game_over_count == 1 and _match_winner == 1 and GameManager.current_state == GameManager.State.GAME_OVER,
 		"count=%d winner=%d state=%d" % [_game_over_count, _match_winner, int(GameManager.current_state)])
@@ -1370,7 +1400,7 @@ func _test_all_28_dojo_trials() -> void:
 		{"id": "hybrid_crushing_block", "win": [ {"c": "Crushing Block"}], "trap": [ {"c": "Basic Block"}]},
 		{"id": "hybrid_breakout", "win": [ {"c": "Breakout"}], "trap": [ {"c": "Basic Reversal"}]},
 		# Tier 3 (13)
-		{"id": "puzzle_feint_combine", "win": [ {"c": "Wind Up"}], "trap": [ {"c": "Quick Dodge"}]},
+		{"id": "puzzle_feint_combine", "win": [ {"c": "Elbow Block"}], "trap": [ {"c": "Quick Dodge"}]},
 		{"id": "puzzle_opportunity_tempo", "win": [ {"c": "Create Space"}, {"c": "Drop Kick"}], "trap": [ {"c": "Basic Reversal"}, {"c": "Basic Light"}]},
 		{"id": "puzzle_grandmaster_exam", "win": [ {"c": "Resounding Parry"}, {"c": "Resounding Counter"}, {"c": "Basic Technical", "e": {"technique": 1}}], "trap": [ {"c": "Basic Block"}, {"c": "Basic Block"}, {"c": "Basic Block"}]},
 		{"id": "puzzle_drain_the_tank", "win": [ {"c": "Headbutt"}, {"c": "Headbutt"}], "trap": [ {"c": "Basic Light"}, {"c": "Basic Light"}]},

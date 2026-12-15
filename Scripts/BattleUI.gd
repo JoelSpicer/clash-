@@ -174,9 +174,9 @@ func _ready() -> void:
 	_hand_ctrl.name = "BattleHandController"
 	add_child(_hand_ctrl)
 	_hand_ctrl.call("setup", self, button_grid, btn_offence, btn_defence, card_button_scene)
-	_hand_ctrl.connect("card_selected", _on_hand_card_selected)
-	_hand_ctrl.connect("card_hovered", _on_hand_card_hovered)
-	_hand_ctrl.connect("card_exited", _on_hand_card_exited)
+	_hand_ctrl.card_selected.connect(_on_hand_card_selected)
+	_hand_ctrl.card_hovered.connect(_on_hand_card_hovered)
+	_hand_ctrl.card_exited.connect(_on_hand_card_exited)
 
 	_stage_ctrl = BattleStageControllerScript.new() as Node2D
 	_stage_ctrl.name = "BattleStageController"
@@ -569,6 +569,8 @@ func _build_and_apply_hover_preview(card: ActionData, effective_cost: int, ctx: 
 		for mod: BaseModifierData in CombatRulesScript.get_all_modifiers_for(pid):
 			dmg_mod += mod.damage_modifier
 		var bide_bonus: int = actor.patient_bide_stacks if actor.patient_bide_stacks > 0 else (1 if actor.patient_buff_active else 0)
+		if sim_card.type != ActionData.Type.OFFENCE:
+			bide_bonus = 0
 		var per_hit_dmg: int = maxi(0, sim_card.damage + dmg_mod + bide_bonus)
 		var total_dmg: int = per_hit_dmg * hits
 		var dmg_tag: String = "[color=#ff9966]DMG %d[/color]" % total_dmg
@@ -591,6 +593,8 @@ func _build_and_apply_hover_preview(card: ActionData, effective_cost: int, ctx: 
 		for mod_c: BaseModifierData in CombatRulesScript.get_all_modifiers_for(pid):
 			dmg_mod_check += mod_c.damage_modifier
 		var bide_c: int = actor.patient_bide_stacks if actor.patient_bide_stacks > 0 else (1 if actor.patient_buff_active else 0)
+		if sim_card.type != ActionData.Type.OFFENCE:
+			bide_c = 0
 		var est_total: int = maxi(0, sim_card.damage + dmg_mod_check + bide_c) * hits
 		if est_total >= opp_char.current_hp:
 			badges.append("[color=#ff4444][b]☠ LETHAL[/b][/color]")

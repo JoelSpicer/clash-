@@ -104,7 +104,7 @@ func _refresh_view() -> void:
 
 func _build_new_run_view() -> void:
 	var desc: Label = Label.new()
-	desc.text = "Start at Lv.1 with an 8-card hand. Every 3rd bout features an escalating Boss Mod.\nHeal, upgrade stats, or swap cards at the pitstop between bouts. How far can you climb?"
+	desc.text = "Start at Lv.1 with a 10-card hand. Every 3rd bout features an escalating Boss Mod.\nHeal, upgrade stats, or swap cards at the pitstop between bouts. How far can you climb?"
 	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.add_theme_color_override("font_color", Color(0.82, 0.82, 0.82))
@@ -240,7 +240,7 @@ func _build_pitstop_view(run: Dictionary) -> void:
 
 	if _pending_draft_card != "":
 		var swap_lbl: Label = Label.new()
-		swap_lbl.text = "Select a card in your 8-card hand to replace with '%s':" % _pending_draft_card
+		swap_lbl.text = "Select a card in your 10-card hand to replace with '%s':" % _pending_draft_card
 		swap_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		swap_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_body_container.add_child(swap_lbl)

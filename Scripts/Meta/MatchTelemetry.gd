@@ -297,7 +297,7 @@ static func explain_clash_rule(entry: Dictionary) -> String:
 	if ev_joined.find("GUARD BREAK") != -1:
 		rule_line = "Rule — Guard Break: Attacks with Guard Break shatter Block and deal full damage through defence."
 	elif ev_joined.find("PARRIED") != -1:
-		rule_line = "Rule — Parry: Parry stops Heavy/Momentum strikes (when Momentum < Fall Back) and steals Advantage."
+		rule_line = "Rule — Parry: Parry steals the attacker's total Momentum gain (including Repeat hits) and nullifies the attack whenever stolen Momentum > your Fall Back."
 	elif ev_joined.find("WALL CRUSH") != -1:
 		rule_line = "Rule — Wall Crush: A defender pinned on their Wall takes bonus Wall Crush damage from forced pushback."
 	elif ev_joined.find("DODGED") != -1:

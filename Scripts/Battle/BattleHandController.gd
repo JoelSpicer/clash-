@@ -423,12 +423,12 @@ func _spawn_card_button(card: ActionData, cost_display: int, available: bool, ti
 	if btn.has_method("play_entry_stagger"):
 		btn.call("play_entry_stagger", float(maxi(0, hotkey_num - 1)) * 0.025)
 	if btn.has_method("set_passive_highlight"):
-		var bide_glow: bool = available and active_character != null and active_character.has_bide_mechanic and active_character.patient_bide_stacks > 0 and card.damage > 0
+		var bide_glow: bool = available and active_character != null and active_character.has_bide_mechanic and active_character.patient_bide_stacks > 0 and card.damage > 0 and card.type == ActionData.Type.OFFENCE
 		var super_glow: bool = available and card.is_super
 		btn.call("set_passive_highlight", bide_glow or super_glow)
-	btn.connect("card_hovered", _on_button_hovered)
-	btn.connect("card_exited", func() -> void: card_exited.emit())
-	btn.connect("card_selected", _on_button_selected)
+	btn.card_hovered.connect(_on_button_hovered)
+	btn.card_exited.connect(func() -> void: card_exited.emit())
+	btn.card_selected.connect(_on_button_selected)
 
 
 func _on_button_hovered(card: ActionData) -> void:

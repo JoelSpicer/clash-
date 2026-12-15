@@ -297,21 +297,25 @@ func grant_equipment(character: CharacterData, eq: EquipmentData, adjust_current
 
 func get_valid_action_rewards() -> Array[ActionData]:
 	var valid_actions: Array[ActionData] = []
-	var neighbor_ids: Array[int] = []
-
-	for owned_id: int in player_owned_tree_ids:
-		if ClassFactory.TREE_CONNECTIONS.has(owned_id):
-			for neighbor: int in ClassFactory.TREE_CONNECTIONS[owned_id]:
-				if neighbor not in player_owned_tree_ids and neighbor not in neighbor_ids:
-					neighbor_ids.append(neighbor)
-
 	var owned_pool: Array[ActionData] = player_run_data.unlocked_actions if player_run_data != null else []
-	for id: int in neighbor_ids:
+	var own_super: ActionData = ClassFactory.get_class_super(player_run_data.class_type) if player_run_data != null else null
+
+	for key_id: Variant in ClassFactory.ID_TO_NAME_MAP:
+		var id: int = int(key_id)
+		if id in ClassFactory.CLASS_ROOT_IDS:
+			continue
 		var c_name: Variant = ClassFactory.ID_TO_NAME_MAP.get(id)
 		if c_name != null:
 			var card: ActionData = ClassFactory.find_action_resource(str(c_name))
-			if card and CardCollectionStore.is_card_owned(card.display_name) and ClassFactory.can_draft_action(card, owned_pool):
-				valid_actions.append(card)
+			if card != null and CardCollectionStore.is_card_owned(card.display_name):
+				var already_owned: bool = false
+				for owned: ActionData in owned_pool:
+					if owned != null and owned.display_name == card.display_name:
+						already_owned = true
+						break
+				var super_ok: bool = (not card.is_super) or (own_super != null and card.display_name == own_super.display_name)
+				if not already_owned and super_ok and ClassFactory.can_draft_action(card, owned_pool):
+					valid_actions.append(card)
 
 	if valid_actions.is_empty():
 		for act: ActionData in CardCollectionStore.get_owned_actions(CardCollectionStore.get_all_actions()):
@@ -319,6 +323,19 @@ func get_valid_action_rewards() -> Array[ActionData]:
 				valid_actions.append(act)
 
 	return valid_actions
+
+
+func get_action_draft_weight(card: ActionData) -> float:
+	if card == null or player_run_data == null:
+		return 1.0
+	var root_id: int = 76
+	if ClassFactory.class_registry.has(player_run_data.class_type):
+		var def: ClassDefinition = ClassFactory.class_registry[player_run_data.class_type]
+		if def != null and def.skill_tree_root_id != 0:
+			root_id = def.skill_tree_root_id
+	var dists: Dictionary = ClassFactory.get_tree_distances(root_id)
+	var cid: int = ClassFactory.get_id_by_name(card.display_name)
+	return ClassFactory.get_tree_draft_weight(int(dists.get(cid, 99)))
 
 
 func get_stat_upgrades() -> Array[Dictionary]:

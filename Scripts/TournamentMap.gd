@@ -110,9 +110,9 @@ func _generate_map_visuals() -> void:
 		_map_nodes.append(node_instance)
 
 		node_instance.call("setup", data, i)
-		node_instance.connect("node_clicked", _on_node_clicked)
+		node_instance.node_clicked.connect(_on_node_clicked)
 		if node_instance.has_signal("node_focused"):
-			node_instance.connect("node_focused", _on_node_focused)
+			node_instance.node_focused.connect(_on_node_focused)
 
 		var btn: Button = node_instance.call("get_focus_button") as Button if node_instance.has_method("get_focus_button") else null
 		if btn != null and not btn.disabled:

@@ -6,7 +6,7 @@ class_name CombatEngine
 
 const CombatSnapshotScript = preload("res://Scripts/Battle/CombatSnapshot.gd")
 
-const MAX_BIDE_STACKS: int = 2
+const MAX_BIDE_STACKS: int = 1
 const STATE_SELECTION: int = 1
 const STATE_POST_CLASH: int = 4
 const STATE_GAME_OVER: int = 5
@@ -134,14 +134,11 @@ static func resolve_clash(snapshot: CombatSnapshotScript, p1_input: Dictionary, 
 	var p2_parries: bool = (p2_active and st.p2_action_queue.is_parry)
 
 	var daily_mom_bonus: int = 1 if (bool(s.rules.get("is_daily_mode", false)) and str(s.rules.get("daily_mutator", "")) == "DOUBLE_MOMENTUM") else 0
-	var p1_single_gain: int = (st.p1_action_queue.momentum_gain + (daily_mom_bonus if st.p1_action_queue.momentum_gain > 0 else 0) + _get_opportunity(st, 1)) if p1_active else 0
-	var p2_single_gain: int = (st.p2_action_queue.momentum_gain + (daily_mom_bonus if st.p2_action_queue.momentum_gain > 0 else 0) + _get_opportunity(st, 2)) if p2_active else 0
+	var p1_total_gain: int = _calculate_projected_momentum(st, 1, st.p1_action_queue, p1_active, p1_hits) + ((daily_mom_bonus * p1_reps) if (p1_active and st.p1_action_queue.momentum_gain > 0) else 0)
+	var p2_total_gain: int = _calculate_projected_momentum(st, 2, st.p2_action_queue, p2_active, p2_hits) + ((daily_mom_bonus * p2_reps) if (p2_active and st.p2_action_queue.momentum_gain > 0) else 0)
 
-	var p1_total_gain: int = _calculate_projected_momentum(st, 1, st.p1_action_queue, p1_active, p1_hits)
-	var p2_total_gain: int = _calculate_projected_momentum(st, 2, st.p2_action_queue, p2_active, p2_hits)
-
-	var p1_stolen: int = p2_single_gain if p1_parries else 0
-	var p2_stolen: int = p1_single_gain if p2_parries else 0
+	var p1_stolen: int = p2_total_gain if p1_parries else 0
+	var p2_stolen: int = p1_total_gain if p2_parries else 0
 
 	var p1_fb: int = (st.p1_action_queue.fall_back_value * p1_reps) if p1_active else 0
 	var p2_fb: int = (st.p2_action_queue.fall_back_value * p2_reps) if p2_active else 0
@@ -158,15 +155,11 @@ static func resolve_clash(snapshot: CombatSnapshotScript, p1_input: Dictionary, 
 		p2_fb = 0
 
 	var p1_contribution: int = p1_total_gain
-	if p2_parries:
-		p1_contribution = maxi(0, p1_contribution - p1_single_gain)
-	if p1_is_dodged:
+	if p2_parries or p1_is_dodged:
 		p1_contribution = 0
 
 	var p2_contribution: int = p2_total_gain
-	if p1_parries:
-		p2_contribution = maxi(0, p2_contribution - p2_single_gain)
-	if p2_is_dodged:
+	if p1_parries or p2_is_dodged:
 		p2_contribution = 0
 
 	var delta: int = (-(p1_contribution + p1_stolen) + p1_fb) + ((p2_contribution + p2_stolen) - p2_fb)
@@ -398,7 +391,8 @@ static func _consume_patient_bide(s: CombatSnapshotScript, player_id: int, card:
 	var stacks: int = int(f.get("patient_bide_stacks", 0))
 	if stacks <= 0 and bool(f.get("patient_buff_active", false)):
 		stacks = 1
-	if stacks > 0 and card.damage > 0:
+	# Bide only empowers OFFENCE actions that deal damage (not defensive counters like Counter Strike).
+	if stacks > 0 and card.damage > 0 and card.type == ActionData.Type.OFFENCE:
 		card.damage += stacks
 		f["patient_bide_stacks"] = 0
 		f["patient_buff_active"] = false
