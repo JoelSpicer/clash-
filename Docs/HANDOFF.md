@@ -57,7 +57,13 @@
 
 - **Distance-Weighted Open Drafting & Guard Break Guarantee (2026-12-15):**
   - **Open Weighted Pool (`ClassFactory.gd`, `RunManager.gd`, `RewardScreen.gd`):** Replaced hard `TREE_CONNECTIONS` frontier locks with BFS distance weighting (`4.0 / 2.5 / 1.5 / 1.0`) across all 39 tree actions (keeping each class's own Super), and added a `>= 1 Guard Break` guarantee in `_select_smart_hand()`.
-  - **Verified (`172 PASSED / 0 FAILED` Regression, `60 PASSED / 0 FAILED` Smoke):** `ClassBalanceRunner --classes-only` cut culled stalls across every leveled tier (Lv.3 `19→13`, Lv.6 `26→19`, Lv.10 `34→24`) and tightened Lv.6–10 culled win rates (`38.8–48.8%` at Lv.6, `37.5–48.8%` at Lv.10). (Godot 4.7.2-stable)
+  - **Verified (`172 PASSED / 0 FAILED` Regression, `60 PASSED / 0 FAILED` Smoke):** `ClassBalanceRunner --classes-only` cut culled stalls across every leveled tier (Lv.3 `19→13`, Lv.6 `26→19`, Lv.10 `34→24`) and tightened Lv.6–10 culled win rates (`38.8–48.8%` at Lv.6, `37.5–48.8%` at Lv.10). - **Action Overlap & Dead-Trait Cleanup (2026-12-15):**
+  - `Haymaker`: `Momentum 2 → 3` (differentiates from `Master Light`).
+  - `Retreating Defence`: removed dead `Parry` (`Fall Back 3`), replaced with `Block 1 + Heal 1 + Fall Back 2`.
+  - `Create Space` (`push_kick.tres`): added `Dodge 1` (and updated `puzzle_wall_super_unlock` defender to `Breakout`).
+  - `Read Offence`: replaced `Dodge 1` with `Block 2` (differentiates from `Slip Behind`).
+
+## Verification Commands (Godot 4.7.2-stable)
 - **Regression suite (172 tests):** `Godot_v4.7.2-stable_win64_console.exe --headless --path . Scenes/Tests/CombatRegressionSuite.tscn -- --quit-after-tests`
 - **Live-scene smoke suite (60 checks):** `Godot_v4.7.2-stable_win64_console.exe --headless --path . Scenes/Tests/SceneSmokeSuite.tscn -- --quit-after-tests`
 - **Web Export:** `Godot_v4.7.2-stable_win64_console.exe --headless --path . --export-release "Web" "../Web Export/index.html"`
