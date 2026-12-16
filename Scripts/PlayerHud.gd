@@ -1,5 +1,27 @@
 extends Control
 
+
+class BarPipOverlay extends Control:
+	var segments: int = 1
+
+	func set_segments(count: int) -> void:
+		var clamped: int = clampi(count, 1, 20)
+		if segments != clamped:
+			segments = clamped
+			queue_redraw()
+
+	func _draw() -> void:
+		if size.x <= 2.0 or size.y <= 2.0:
+			return
+		# Subtle top highlight sheen + 1px dark inner frame
+		draw_rect(Rect2(1.0, 1.0, size.x - 2.0, 2.0), Color(1.0, 1.0, 1.0, 0.16), true)
+		draw_rect(Rect2(0.5, 0.5, size.x - 1.0, size.y - 1.0), Color(0.02, 0.04, 0.08, 0.85), false, 1.5)
+		if segments > 1:
+			for i: int in range(1, segments):
+				var x: float = size.x * float(i) / float(segments)
+				draw_line(Vector2(x, 1.0), Vector2(x, size.y - 1.0), Color(0.02, 0.04, 0.08, 0.82), 2.0)
+
+
 @onready var background: Control = $Background
 @onready var vbox: VBoxContainer = $Background/MarginContainer/VBoxContainer
 @onready var name_label: Label = $Background/MarginContainer/VBoxContainer/NameLabel
@@ -17,6 +39,7 @@ extends Control
 
 var original_pos: Vector2 = Vector2.ZERO
 var _is_player_2: bool = false
+var _is_boss: bool = false
 var _cached_character: CharacterData = null
 var _hp_ghost_default_tint: Color = Color(1.0, 0.0, 0.0, 1.0)
 var _sp_ghost_default_tint: Color = Color(1.0, 0.5, 0.0, 1.0)
@@ -24,6 +47,7 @@ var _stats_tween: Tween = null
 var _hp_ghost_tween: Tween = null
 var _sp_ghost_tween: Tween = null
 var _preview_pulse_tween: Tween = null
+var _hp_danger_tween: Tween = null
 var _portrait_tween: Tween = null
 var _portrait_flash_tween: Tween = null
 var _combo_label: Label = null
@@ -31,10 +55,26 @@ var _combo_tween: Tween = null
 var _last_combo_count: int = 0
 var _is_previewing: bool = false
 
+var _hp_pips: BarPipOverlay = null
+var _sp_pips: BarPipOverlay = null
+var _hp_tag: Label = null
+var _sp_tag: Label = null
+var _header_row: HBoxContainer = null
+var _role_pill: PanelContainer = null
+var _role_lbl: Label = null
+var _super_pill: PanelContainer = null
+var _super_lbl: Label = null
+
 
 func _ready() -> void:
 	if portrait:
 		original_pos = portrait.position
+
+	if vbox:
+		vbox.add_theme_constant_override("separation", 5)
+
+	_build_header_row()
+	_setup_bar_polish()
 
 	if hp_ghost:
 		_hp_ghost_default_tint = hp_ghost.tint_progress
@@ -45,17 +85,111 @@ func _ready() -> void:
 		sp_ghost.max_value = sp_bar.max_value
 		sp_ghost.value = sp_bar.value
 
+	_refresh_panel_style(0)
+
+
+func _build_header_row() -> void:
+	if vbox == null or name_label == null:
+		return
+	var idx: int = name_label.get_index()
+	_header_row = HBoxContainer.new()
+	_header_row.name = "HeaderRow"
+	_header_row.add_theme_constant_override("separation", 6)
+	vbox.add_child(_header_row)
+	vbox.move_child(_header_row, idx)
+
+	name_label.reparent(_header_row)
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_label.clip_text = true
+	name_label.add_theme_font_size_override("font_size", 14)
+
+	_super_pill = PanelContainer.new()
+	_super_pill.visible = false
+	_super_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_super_pill.add_theme_stylebox_override("panel", UITheme.make_pill_style(UITheme.FOIL_GOLD, UITheme.BG_ALT, 4, 6, 1))
+	_super_lbl = Label.new()
+	_super_lbl.text = "★ SUPER"
+	_super_lbl.add_theme_font_size_override("font_size", 10)
+	_super_lbl.add_theme_color_override("font_color", UITheme.FOIL_GOLD)
+	_super_pill.add_child(_super_lbl)
+	_header_row.add_child(_super_pill)
+
+	_role_pill = PanelContainer.new()
+	_role_pill.visible = false
+	_role_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_role_lbl = Label.new()
+	_role_lbl.text = "OFFENCE"
+	_role_lbl.add_theme_font_size_override("font_size", 10)
+	_role_pill.add_child(_role_lbl)
+	_header_row.add_child(_role_pill)
+
+
+func _setup_bar_polish() -> void:
+	var hp_holder: Control = hp_bar.get_parent() as Control
+	var sp_holder: Control = sp_bar.get_parent() as Control
+
+	if hp_holder:
+		hp_holder.custom_minimum_size.y = 28.0
+		if hp_ghost:
+			hp_ghost.custom_minimum_size.y = 28.0
+		hp_bar.custom_minimum_size.y = 28.0
+		_hp_pips = BarPipOverlay.new()
+		_hp_pips.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_hp_pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_hp_pips.z_index = 1
+		hp_holder.add_child(_hp_pips)
+
+		_hp_tag = _create_bar_tag("HP", Color(0.75, 0.96, 0.82, 0.90))
+		hp_holder.add_child(_hp_tag)
+
+	if sp_holder:
+		sp_holder.custom_minimum_size.y = 22.0
+		if sp_ghost:
+			sp_ghost.custom_minimum_size.y = 22.0
+		sp_bar.custom_minimum_size.y = 22.0
+		_sp_pips = BarPipOverlay.new()
+		_sp_pips.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_sp_pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_sp_pips.z_index = 1
+		sp_holder.add_child(_sp_pips)
+
+		_sp_tag = _create_bar_tag("SP", Color(0.68, 0.90, 1.0, 0.90))
+		sp_holder.add_child(_sp_tag)
+
+	if hp_text:
+		hp_text.z_index = 2
+		hp_text.add_theme_font_size_override("font_size", 14)
+	if sp_text:
+		sp_text.z_index = 2
+		sp_text.add_theme_font_size_override("font_size", 12)
+
+
+func _create_bar_tag(tag_text: String, col: Color) -> Label:
+	var lbl: Label = Label.new()
+	lbl.text = tag_text
+	lbl.z_index = 2
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
+	lbl.offset_left = 8.0
+	lbl.offset_right = -8.0
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_size_override("font_size", 10)
+	lbl.add_theme_color_override("font_color", col)
+	lbl.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.9))
+	lbl.add_theme_constant_override("shadow_outline_size", 2)
+	return lbl
+
 
 func setup(character: CharacterData) -> void:
 	_cached_character = character
 	var class_string: String = ClassFactory.class_enum_to_string(character.class_type)
-	var is_boss: bool = false
+	_is_boss = false
 	for eq: EquipmentData in character.equipment:
 		if eq is BossModifierData:
-			is_boss = true
+			_is_boss = true
 			break
 
-	if is_boss:
+	if _is_boss:
 		name_label.text = "☠ BOSS: " + character.character_name + " (" + class_string + ")"
 		name_label.add_theme_color_override("font_color", Color(1.0, 0.84, 0.35))
 	else:
@@ -67,18 +201,23 @@ func setup(character: CharacterData) -> void:
 	if hp_ghost:
 		hp_ghost.max_value = character.max_hp
 		hp_ghost.value = character.current_hp
-	hp_text.text = str(character.current_hp) + "/" + str(character.max_hp)
+	if _hp_pips:
+		_hp_pips.set_segments(character.max_hp)
 
 	sp_bar.max_value = character.max_sp
 	sp_bar.value = character.current_sp
 	if sp_ghost:
 		sp_ghost.max_value = character.max_sp
 		sp_ghost.value = character.current_sp
-	sp_text.text = str(character.current_sp) + "/" + str(character.max_sp)
+	if _sp_pips:
+		_sp_pips.set_segments(character.max_sp)
+
+	_update_bar_visual_state(character)
+	_update_role_and_super(character)
 
 	if portrait and character.portrait:
 		portrait.texture = character.portrait
-		portrait.self_modulate = Color(1.18, 0.72, 0.72, 1.0) if is_boss else Color.WHITE
+		portrait.self_modulate = Color(1.18, 0.72, 0.72, 1.0) if _is_boss else Color.WHITE
 
 
 func configure_visuals(is_player_2: bool) -> void:
@@ -86,7 +225,7 @@ func configure_visuals(is_player_2: bool) -> void:
 	scale = Vector2(1.0, 1.0)
 	if portrait:
 		portrait.visible = false
-	var hud_width: float = 300.0
+	var hud_width: float = 320.0
 	var screen_margin: float = 20.0
 	var gap: float = 15.0
 	var offset: float = 150.0
@@ -101,6 +240,14 @@ func configure_visuals(is_player_2: bool) -> void:
 
 		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		status_container.alignment = BoxContainer.ALIGNMENT_END
+		if _header_row and _role_pill and _super_pill:
+			_header_row.move_child(_role_pill, 0)
+			_header_row.move_child(_super_pill, 1)
+			_header_row.move_child(name_label, 2)
+		if _hp_tag:
+			_hp_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		if _sp_tag:
+			_sp_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 		if hp_bar: hp_bar.fill_mode = TextureProgressBar.FILL_RIGHT_TO_LEFT
 		if hp_ghost: hp_ghost.fill_mode = TextureProgressBar.FILL_RIGHT_TO_LEFT
@@ -118,6 +265,14 @@ func configure_visuals(is_player_2: bool) -> void:
 
 		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		status_container.alignment = BoxContainer.ALIGNMENT_BEGIN
+		if _header_row and _role_pill and _super_pill:
+			_header_row.move_child(name_label, 0)
+			_header_row.move_child(_super_pill, 1)
+			_header_row.move_child(_role_pill, 2)
+		if _hp_tag:
+			_hp_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		if _sp_tag:
+			_sp_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 
 		if hp_bar: hp_bar.fill_mode = TextureProgressBar.FILL_LEFT_TO_RIGHT
 		if hp_ghost: hp_ghost.fill_mode = TextureProgressBar.FILL_LEFT_TO_RIGHT
@@ -131,6 +286,10 @@ func configure_visuals(is_player_2: bool) -> void:
 
 	if portrait:
 		original_pos = portrait.position
+
+	_refresh_panel_style(GameManager.get_attacker())
+	if _cached_character != null:
+		_update_role_and_super(_cached_character)
 
 
 func update_stats(character: CharacterData, opportunity: int, opening: int, bide_active: bool) -> void:
@@ -146,14 +305,17 @@ func update_stats(character: CharacterData, opportunity: int, opening: int, bide
 	hp_bar.max_value = character.max_hp
 	if hp_ghost:
 		hp_ghost.max_value = character.max_hp
+	if _hp_pips:
+		_hp_pips.set_segments(character.max_hp)
+
 	sp_bar.max_value = character.max_sp
 	if sp_ghost:
 		sp_ghost.max_value = character.max_sp
+	if _sp_pips:
+		_sp_pips.set_segments(character.max_sp)
 
-	hp_text.text = str(character.current_hp) + "/" + str(character.max_hp)
-	hp_text.modulate = Color.WHITE
-	sp_text.text = str(character.current_sp) + "/" + str(character.max_sp)
-	sp_text.modulate = Color.WHITE
+	_update_bar_visual_state(character)
+	_update_role_and_super(character)
 
 	if _stats_tween != null and _stats_tween.is_valid():
 		_stats_tween.kill()
@@ -189,6 +351,94 @@ func update_stats(character: CharacterData, opportunity: int, opening: int, bide
 
 	_update_status_icons(character, opportunity, opening, bide_active)
 	_update_combo_badge(character.combo_action_count)
+
+
+func _update_bar_visual_state(character: CharacterData) -> void:
+	if character == null:
+		return
+	var max_hp_f: float = float(maxi(1, character.max_hp))
+	var ratio: float = float(character.current_hp) / max_hp_f
+	var is_danger: bool = character.current_hp > 0 and ((character.max_hp >= 4 and character.current_hp <= 2) or ratio <= 0.25)
+
+	if is_danger:
+		hp_bar.tint_progress = Color(0.95, 0.22, 0.35, 1.0)
+		_start_danger_pulse()
+	elif ratio <= 0.50:
+		_stop_danger_pulse()
+		hp_bar.tint_progress = Color(0.96, 0.72, 0.18, 1.0)
+	else:
+		_stop_danger_pulse()
+		hp_bar.tint_progress = Color(0.20, 0.85, 0.48, 1.0)
+
+	hp_text.text = str(character.current_hp) + "/" + str(character.max_hp)
+	hp_text.modulate = Color(1.0, 0.68, 0.72, 1.0) if is_danger else Color.WHITE
+
+	sp_bar.tint_progress = Color(0.05, 0.72, 0.96, 1.0)
+	if character.current_sp <= 0:
+		sp_text.text = "0/%d · EMPTY" % character.max_sp
+		sp_text.modulate = Color(1.0, 0.58, 0.45, 1.0)
+	else:
+		sp_text.text = str(character.current_sp) + "/" + str(character.max_sp)
+		sp_text.modulate = Color.WHITE
+
+
+func _start_danger_pulse() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	if _hp_danger_tween != null and _hp_danger_tween.is_valid():
+		return
+	_hp_danger_tween = create_tween().set_loops()
+	_hp_danger_tween.tween_property(hp_bar, "modulate:a", 0.68, 0.45).set_trans(Tween.TRANS_SINE)
+	_hp_danger_tween.tween_property(hp_bar, "modulate:a", 1.0, 0.45).set_trans(Tween.TRANS_SINE)
+
+
+func _stop_danger_pulse() -> void:
+	if _hp_danger_tween != null and _hp_danger_tween.is_valid():
+		_hp_danger_tween.kill()
+	_hp_danger_tween = null
+	if hp_bar:
+		hp_bar.modulate.a = 1.0
+
+
+func _update_role_and_super(character: CharacterData) -> void:
+	var my_id: int = 2 if _is_player_2 else 1
+	var attacker_id: int = GameManager.get_attacker()
+	_refresh_panel_style(attacker_id)
+
+	if _role_pill and _role_lbl:
+		if attacker_id == 0:
+			_role_pill.visible = false
+		elif attacker_id == my_id:
+			_role_pill.visible = true
+			_role_lbl.text = "OFFENCE"
+			_role_lbl.add_theme_color_override("font_color", UITheme.OFFENCE_COL)
+			_role_pill.add_theme_stylebox_override("panel", UITheme.make_pill_style(UITheme.OFFENCE_COL, UITheme.BG_ALT, 4, 6, 1))
+		else:
+			_role_pill.visible = true
+			_role_lbl.text = "DEFENCE"
+			_role_lbl.add_theme_color_override("font_color", UITheme.DEFENCE_COL)
+			_role_pill.add_theme_stylebox_override("panel", UITheme.make_pill_style(UITheme.DEFENCE_COL, UITheme.BG_ALT, 4, 6, 1))
+
+	if _super_pill and character != null:
+		var st: MatchState = GameManager.state
+		var wall_mom: int = GameManager.get_wall_momentum(my_id)
+		var latched: bool = st.p2_super_unlocked if my_id == 2 else st.p1_super_unlocked
+		var can_super: bool = (not character.has_used_super) and (not GameManager.is_super_disabled(my_id)) and (st.momentum == wall_mom or latched)
+		_super_pill.visible = can_super
+
+
+func _refresh_panel_style(attacker_id: int) -> void:
+	if background == null:
+		return
+	var my_id: int = 2 if _is_player_2 else 1
+	var border_col: Color = UITheme.BORDER_CYAN
+	if _is_boss:
+		border_col = UITheme.FOIL_GOLD
+	elif attacker_id == my_id:
+		border_col = UITheme.OFFENCE_COL
+	elif attacker_id != 0:
+		border_col = UITheme.DEFENCE_COL
+	background.add_theme_stylebox_override("panel", UITheme.make_panel_style(border_col, UITheme.BG_PANEL, 10, 8))
 
 
 func _update_combo_badge(combo_count: int) -> void:
@@ -247,9 +497,7 @@ func show_cost_preview(sp_after: int, hp_after: int, sp_delta: int, hp_delta: in
 	var pulse_sp: bool = false
 	var pulse_hp: bool = false
 
-	# SP bar & ghost preview
 	if sp_delta < 0:
-		# Reduction: bar drops to projected value, ghost shows the amount being spent
 		sp_bar.value = sp_after
 		if sp_ghost:
 			sp_ghost.value = cur_sp
@@ -259,7 +507,6 @@ func show_cost_preview(sp_after: int, hp_after: int, sp_delta: int, hp_delta: in
 		sp_text.text = "%d→%d/%d" % [cur_sp, sp_after, _cached_character.max_sp]
 		sp_text.modulate = Color(0.55, 0.9, 1.0)
 	elif sp_delta > 0:
-		# Increase: bar stays at current value, ghost extends forward in bright green
 		sp_bar.value = cur_sp
 		if sp_ghost:
 			sp_ghost.value = sp_after
@@ -273,10 +520,13 @@ func show_cost_preview(sp_after: int, hp_after: int, sp_delta: int, hp_delta: in
 		if sp_ghost:
 			sp_ghost.value = cur_sp
 			sp_ghost.tint_progress = _sp_ghost_default_tint
-		sp_text.text = str(cur_sp) + "/" + str(_cached_character.max_sp)
-		sp_text.modulate = Color.WHITE
+		if cur_sp <= 0:
+			sp_text.text = "0/%d · EMPTY" % _cached_character.max_sp
+			sp_text.modulate = Color(1.0, 0.58, 0.45, 1.0)
+		else:
+			sp_text.text = str(cur_sp) + "/" + str(_cached_character.max_sp)
+			sp_text.modulate = Color.WHITE
 
-	# HP bar & ghost preview
 	if hp_delta < 0:
 		hp_bar.value = hp_after
 		if hp_ghost:
@@ -304,7 +554,6 @@ func show_cost_preview(sp_after: int, hp_after: int, sp_delta: int, hp_delta: in
 		hp_text.text = str(cur_hp) + "/" + str(_cached_character.max_hp)
 		hp_text.modulate = Color.WHITE
 
-	# Gentle pulse on active preview ghost(s) so they clearly read as projected changes
 	if pulse_sp or pulse_hp:
 		_preview_pulse_tween = create_tween().set_loops()
 		if pulse_sp and sp_ghost and pulse_hp and hp_ghost:
@@ -339,10 +588,7 @@ func clear_cost_preview() -> void:
 	if sp_ghost:
 		sp_ghost.value = _cached_character.current_sp
 		sp_ghost.tint_progress = _sp_ghost_default_tint
-	hp_text.text = str(_cached_character.current_hp) + "/" + str(_cached_character.max_hp)
-	hp_text.modulate = Color.WHITE
-	sp_text.text = str(_cached_character.current_sp) + "/" + str(_cached_character.max_sp)
-	sp_text.modulate = Color.WHITE
+	_update_bar_visual_state(_cached_character)
 
 
 func _stop_preview_pulse() -> void:
@@ -357,43 +603,54 @@ func _update_status_icons(character: CharacterData, opportunity: int, opening: i
 
 	if bide_active or character.patient_bide_stacks > 0:
 		var bide_stacks: int = character.patient_bide_stacks if character.patient_bide_stacks > 0 else 1
-		_add_icon("Bide", "Bide: +%d Damage on next hit" % bide_stacks, Color(0.3, 1.0, 1.0))
+		_add_icon("Bide", "BIDE +%d" % bide_stacks, "Bide: +%d Damage on next damaging Offence action" % bide_stacks, Color(0.3, 1.0, 1.0))
 	if opportunity > 0:
-		_add_icon("Opportunity", "Opportunity: Next attack costs " + str(opportunity) + " less SP", Color.YELLOW)
+		_add_icon("Opportunity", "OPP +%d" % opportunity, "Opportunity: Next action costs %d less SP & gains +%d Momentum" % [opportunity, opportunity], UITheme.FOIL_GOLD)
 	if opening > 0:
-		_add_icon("Opening", "Opening Lvl " + str(opening) + ": Vulnerable to Counters", Color.ORANGE)
+		_add_icon("Opening", "OPEN %d" % opening, "Opening Lvl %d: Vulnerable to Counters" % opening, Color(1.0, 0.60, 0.20))
 
 	for s_name: Variant in character.statuses:
 		var s_str: String = str(s_name)
-		_add_icon(s_str, s_str, Color.WHITE)
+		var stacks: int = int(character.statuses[s_name])
+		var short_txt: String = s_str.to_upper() if stacks <= 1 else ("%s %d" % [s_str.to_upper(), stacks])
+		var col: Color = Color(0.92, 0.42, 0.96) if "injur" in s_str.to_lower() else Color(0.60, 0.95, 0.45)
+		_add_icon(s_str, short_txt, s_str, col)
 
 
-func _add_icon(icon_name: String, tooltip: String, tint: Color) -> void:
+func _add_icon(icon_name: String, short_label: String, tooltip: String, tint: Color) -> void:
+	var pill: PanelContainer = PanelContainer.new()
+	pill.tooltip_text = tooltip
+	pill.add_theme_stylebox_override("panel", UITheme.make_pill_style(tint, UITheme.BG_ALT, 4, 6, 2))
+
+	var hb: HBoxContainer = HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 4)
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.add_child(hb)
+
 	var path: String = "res://Art/Icons/icon_" + icon_name + ".png"
 	if ResourceLoader.exists(path):
 		var icon: TextureRect = TextureRect.new()
 		icon.texture = load(path) as Texture2D
-		icon.custom_minimum_size = Vector2(24, 24)
+		icon.custom_minimum_size = Vector2(16, 16)
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.tooltip_text = tooltip
-		status_container.add_child(icon)
-		return
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hb.add_child(icon)
+	else:
+		var sym: Label = Label.new()
+		var lower: String = icon_name.to_lower()
+		sym.text = "🩸" if "injur" in lower else ("🔥" if "bide" in lower else ("⚡" if "opport" in lower else ("🎯" if "open" in lower else "✦")))
+		sym.add_theme_font_size_override("font_size", 11)
+		sym.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hb.add_child(sym)
 
-	var pill: PanelContainer = PanelContainer.new()
-	pill.custom_minimum_size = Vector2(26, 24)
-	pill.tooltip_text = tooltip
-	var st: StyleBoxFlat = UITheme.make_pill_style(tint, UITheme.BG_PANEL, 4, 2, 2)
-	pill.add_theme_stylebox_override("panel", st)
+	var txt_lbl: Label = Label.new()
+	txt_lbl.text = short_label
+	txt_lbl.add_theme_font_size_override("font_size", 10)
+	txt_lbl.add_theme_color_override("font_color", tint)
+	txt_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_child(txt_lbl)
 
-	var lbl: Label = Label.new()
-	var lower: String = icon_name.to_lower()
-	lbl.text = "🩸" if "injur" in lower else ("🔥" if "bide" in lower else ("⚡" if "opport" in lower else ("🎯" if "open" in lower else "✦")))
-	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	lbl.add_theme_font_size_override("font_size", 14)
-	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pill.add_child(lbl)
 	status_container.add_child(pill)
 
 
