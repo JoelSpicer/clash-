@@ -5,12 +5,12 @@
 
 [resource]
 script = ExtResource("1_script")
-item_name = "Grandmaster's Guard"
+item_name = "Counter Master's Guard"
 description = "+1 Block, +1 Thorns, and +1 Starting Opportunity."
 block_modifier = 1
 thorns = 1
 starting_opportunity = 1
-boss_epithet = "THE GRANDMASTER"
+boss_epithet = "THE COUNTER MASTER"
 boss_intro_line = "Every strike you throw is an invitation."
 preferred_ai_profile = ExtResource("2_ai")
 grant_super = false

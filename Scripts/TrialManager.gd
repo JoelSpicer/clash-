@@ -112,7 +112,7 @@ func start_trial(trial_id: String) -> void:
 	if AudioManager and AudioManager.has_method("play_location_music"):
 		AudioManager.play_location_music(trial.environment)
 
-	print("--- DOJO TRIAL STARTED: ", trial.id, " (", trial.title, ") ---")
+	DebugLog.log("--- DOJO TRIAL STARTED: " + str(trial.id) + " (" + str(trial.title) + ") ---")
 	SceneLoader.change_scene("res://Scenes/CombatArena.tscn")
 
 

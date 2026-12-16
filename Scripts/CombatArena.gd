@@ -75,7 +75,7 @@ func _ready() -> void:
 		battle_ui.p2_mode_toggled.connect(_on_p2_mode_toggled)
 
 	# 5. Reset Match State FIRST so BattleUI snapshots true initial stats
-	print("--- INITIALIZING MATCH ---")
+	DebugLog.log("--- INITIALIZING MATCH ---")
 	GameManager.p1_data = p1_resource
 	GameManager.p2_data = p2_resource
 	GameManager.reset_combat()
@@ -99,7 +99,7 @@ func _ready() -> void:
 		if multiplayer.is_server():
 			NetworkManager.notify_server_arena_ready()
 		else:
-			print("Waiting for opponent to load the arena...")
+			DebugLog.log("Waiting for opponent to load the arena...")
 			NetworkManager.client_finished_loading.rpc_id(1)
 	else:
 		GameManager.change_state(GameManager.State.SELECTION)
@@ -147,13 +147,13 @@ func _update_visuals() -> void:
 
 func _on_p1_mode_toggled(is_human: bool) -> void:
 	is_player_1_human = is_human
-	print("[DEBUG] P1 Human Mode: " + str(is_human))
+	DebugLog.log("[DEBUG] P1 Human Mode: " + str(is_human))
 	_check_mid_turn_state_change(1, is_human)
 
 
 func _on_p2_mode_toggled(is_human: bool) -> void:
 	is_player_2_human = is_human
-	print("[DEBUG] P2 Human Mode: " + str(is_human))
+	DebugLog.log("[DEBUG] P2 Human Mode: " + str(is_human))
 	_check_mid_turn_state_change(2, is_human)
 
 
@@ -164,11 +164,11 @@ func _check_mid_turn_state_change(player_id: int, is_human: bool) -> void:
 		return
 
 	if not is_human:
-		print(">>> TAKEOVER: Bot taking control of P" + str(player_id))
+		DebugLog.log(">>> TAKEOVER: Bot taking control of P" + str(player_id))
 		battle_ui.call("lock_ui")
 		_run_bot_turn(player_id)
 	else:
-		print(">>> TAKEOVER: Human taking control of P" + str(player_id))
+		DebugLog.log(">>> TAKEOVER: Human taking control of P" + str(player_id))
 		_prepare_human_turn(player_id)
 
 #endregion
@@ -225,7 +225,7 @@ func _start_turn_sequence() -> void:
 		if is_player_1_human:
 			_prepare_human_turn(1)
 		else:
-			print("\n| --- NEW TURN: AI P1 --- |")
+			DebugLog.log("\n| --- NEW TURN: AI P1 --- |")
 			_run_bot_turn(1)
 
 
@@ -251,21 +251,21 @@ func _prepare_human_turn(player_id: int) -> void:
 
 	var locked_card: ActionData = GameManager.state.p1_locked_card if player_id == 1 else GameManager.state.p2_locked_card
 	if locked_card and GameManager.current_state == GameManager.State.SELECTION:
-		print(">>> P" + str(player_id) + " LOCKED into: " + locked_card.display_name)
+		DebugLog.log(">>> P" + str(player_id) + " LOCKED into: " + locked_card.display_name)
 		_on_human_input_received(locked_card)
 		return
 
 	var c: Dictionary = _get_player_constraints(player_id)
 
 	if c["required_tab"] == ActionData.Type.OFFENCE:
-		print("[GUIDE P" + str(player_id) + "] Attack!")
+		DebugLog.log("[GUIDE P" + str(player_id) + "] Attack!")
 	elif c["required_tab"] == ActionData.Type.DEFENCE:
-		print("[GUIDE P" + str(player_id) + "] Defend!")
+		DebugLog.log("[GUIDE P" + str(player_id) + "] Defend!")
 	else:
-		print("[GUIDE P" + str(player_id) + "] Neutral.")
+		DebugLog.log("[GUIDE P" + str(player_id) + "] Neutral.")
 
 	_update_visuals()
-	print("| --- WAITING FOR P" + str(player_id) + " INPUT --- |")
+	DebugLog.log("| --- WAITING FOR P" + str(player_id) + " INPUT --- |")
 
 	var can_control_locally: bool = (player_id == local_player_id) if _is_online_match() else true
 	if can_control_locally:
@@ -333,7 +333,7 @@ func _prepare_human_turn(player_id: int) -> void:
 			battle_ui.set("is_locked", false)
 	else:
 		battle_ui.call("lock_ui")
-		print("Waiting for Opponent to choose...")
+		DebugLog.log("Waiting for Opponent to choose...")
 
 
 func _process(delta: float) -> void:
@@ -403,7 +403,7 @@ func server_receive_input(player_id: int, card_name: String, extra_data: Diction
 			return
 
 	if GameManager.current_state != GameManager.State.SELECTION:
-		print("⚠️ [SERVER FUNNEL] Ignored out-of-phase input from P", auth_player_id, " during ", GameManager.State.keys()[GameManager.current_state])
+		DebugLog.log("⚠️ [SERVER FUNNEL] Ignored out-of-phase input from P" + str(auth_player_id) + " during " + str(GameManager.State.keys()[GameManager.current_state]))
 		return
 
 	var sanitized_extra: Dictionary = {}
@@ -442,7 +442,7 @@ func server_receive_input(player_id: int, card_name: String, extra_data: Diction
 
 	var str_id: String = str(auth_player_id)
 	server_received_inputs[str_id] = { "card": final_card_name, "extra": sanitized_extra }
-	print("📥 [SERVER FUNNEL] Received P", auth_player_id)
+	DebugLog.log("📥 [SERVER FUNNEL] Received P" + str(auth_player_id))
 
 	_check_server_funnel()
 
@@ -475,7 +475,7 @@ func _check_server_funnel() -> void:
 			inputs_ready = true
 
 	if inputs_ready:
-		print("🚀 [SERVER FUNNEL] Ready! Blasting to clients...")
+		DebugLog.log("🚀 [SERVER FUNNEL] Ready! Blasting to clients...")
 		if match_state.p1_locked_card != null and not server_received_inputs.has("1"):
 			server_received_inputs["1"] = { "card": "__LOCKED__", "extra": {} }
 		if match_state.p2_locked_card != null and not server_received_inputs.has("2"):
@@ -491,7 +491,7 @@ func _check_server_funnel() -> void:
 
 @rpc("authority", "call_local", "reliable")
 func client_execute_turn(inputs: Dictionary) -> void:
-	print(">>> NETWORK SYNC: Executing Turn Data Deterministically!")
+	DebugLog.log(">>> NETWORK SYNC: Executing Turn Data Deterministically!")
 	for p_id: int in [1, 2]:
 		var str_id: String = str(p_id)
 		if inputs.has(str_id):
@@ -528,7 +528,7 @@ func _run_bot_turn(player_id: int) -> void:
 
 	var locked_card: ActionData = GameManager.state.p1_locked_card if player_id == 1 else GameManager.state.p2_locked_card
 	if locked_card != null and GameManager.current_state == GameManager.State.SELECTION:
-		print(">>> BOT P" + str(player_id) + " LOCKED INTO: " + locked_card.display_name)
+		DebugLog.log(">>> BOT P" + str(player_id) + " LOCKED INTO: " + locked_card.display_name)
 		server_receive_input(player_id, "__LOCKED__", {})
 		return
 
@@ -565,11 +565,11 @@ func _run_bot_turn(player_id: int) -> void:
 		extra_data = choice["extra"] as Dictionary
 
 	if card == null:
-		print(">>> BOT P" + str(player_id) + " SKIPS FEINT")
+		DebugLog.log(">>> BOT P" + str(player_id) + " SKIPS FEINT")
 		server_receive_input(player_id, "SKIP FEINT", {})
 		return
 
-	print(">>> BOT P" + str(player_id) + " COMMITTED: " + card.display_name)
+	DebugLog.log(">>> BOT P" + str(player_id) + " COMMITTED: " + card.display_name)
 	server_receive_input(player_id, card.display_name, extra_data)
 
 
@@ -623,12 +623,12 @@ func _apply_training_post_clash() -> void:
 #region Logging & Lookup Helpers
 
 func _on_clash_resolved(winner_id: int, _p1_card: ActionData, _p2_card: ActionData, _results: Dictionary) -> void:
-	print("\n>>> Clash Winner: P" + str(winner_id))
+	DebugLog.log("\n>>> Clash Winner: P" + str(winner_id))
 	_update_visuals()
 
 
 func _on_log_updated(text: String) -> void:
-	print("   > " + text)
+	DebugLog.log("   > " + text)
 
 
 func _print_status_report() -> void:
@@ -641,8 +641,8 @@ func _print_status_report() -> void:
 	for i: int in range(5, 9):
 		visual += ("P2 " if GameManager.state.momentum == i else str(i) + " ")
 	visual += "]"
-	print("\n[STATUS] P1: " + str(p1.current_hp) + "HP/" + str(p1.current_sp) + "SP  vs  P2: " + str(p2.current_hp) + "HP/" + str(p2.current_sp) + "SP")
-	print("[MOMENTUM] " + visual)
+	DebugLog.log("\n[STATUS] P1: " + str(p1.current_hp) + "HP/" + str(p1.current_sp) + "SP  vs  P2: " + str(p2.current_hp) + "HP/" + str(p2.current_sp) + "SP")
+	DebugLog.log("[MOMENTUM] " + visual)
 
 
 func _find_card_by_name(character: CharacterData, card_name: String) -> ActionData:

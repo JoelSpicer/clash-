@@ -20,7 +20,7 @@ func _ready() -> void:
 	if not GameManager.combat_callout.is_connected(_on_combat_callout_vfx):
 		GameManager.combat_callout.connect(_on_combat_callout_vfx)
 
-	print("VFX Manager Initialized")
+	DebugLog.log("VFX Manager Initialized")
 	if DisplayServer.get_name() != "headless":
 		_warm_up_particles()
 
@@ -439,4 +439,4 @@ func _warm_up_particles() -> void:
 		p.emitting = true
 		get_tree().create_timer(0.5).timeout.connect(p.queue_free)
 
-	print("VFX Shaders Pre-Compiled!")
+	DebugLog.log("VFX Shaders Pre-Compiled!")

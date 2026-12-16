@@ -345,7 +345,6 @@ static func compute_compubox_stats(tape: Dictionary) -> Dictionary:
 	var p2_sig: int = 0
 	var ring_samples: int = 0
 	var p1_ring_cnt: int = 0
-	var p2_ring_cnt: int = 0
 	var p1_def_att: int = 0
 	var p1_def_stops: int = 0
 	var p2_def_att: int = 0
@@ -386,8 +385,6 @@ static func compute_compubox_stats(tape: Dictionary) -> Dictionary:
 			ring_samples += 1
 			if post_mom <= half:
 				p1_ring_cnt += 1
-			else:
-				p2_ring_cnt += 1
 
 		var p1_stopped_p2: bool = false
 		var p2_stopped_p1: bool = false

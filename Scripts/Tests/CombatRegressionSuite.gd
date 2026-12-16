@@ -196,7 +196,7 @@ func _clash(
 	p2_card: ActionData,
 	p1_extra: Dictionary = {},
 	p2_extra: Dictionary = {},
-	p1_feint: ActionData = null
+	_p1_feint: ActionData = null
 ) -> void:
 	_match_ended = false
 	_match_winner = 0

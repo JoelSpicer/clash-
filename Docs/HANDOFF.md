@@ -63,6 +63,12 @@
   - `Create Space` (`push_kick.tres`): added `Dodge 1` (and updated `puzzle_wall_super_unlock` defender to `Breakout`).
   - `Read Offence`: replaced `Dodge 1` with `Block 2` (differentiates from `Slip Behind`).
 
+- **UI Polish, 0-Warning Cleanup & Housekeeping (2026-12-16):**
+  - **UI Fixes (`LeagueVictoryScreen.tscn/.gd`, `CarouselHub.gd`):** Made `LeagueVictoryScreen` `StatsSummary` scrollable (`240px`) and tightened layout/button sizing so Continue/Retire/Save buttons always fit on screen; separated `CarouselHub` `help_btn` (`?`) and `_mute_btn` with a `10px` gap.
+  - **0 GDScript Warnings & `DebugLog`:** Fixed all unused-variable/parameter, integer-division, signal-shadowing, and `STATIC_CALLED_ON_INSTANCE` warnings across `res://Scripts`, and routed all 90 bare `print()` calls in gameplay/UI/system scripts through `DebugLog.log()`.
+  - **Boss Modifiers & Housekeeping:** Removed duplicate `Data/BossModifiers/IronWall.tres`, renamed `CounterMaster.tres` (`Counter Master's Guard` / `THE COUNTER MASTER`) to avoid colliding with `grandmaster.tres`, removed temporary diagnostic files, and added `class_balance_report.json` to `.gitignore`.
+  - **Verified:** **0 GDScript warnings**, `172 PASSED / 0 FAILED` Regression, `60 PASSED / 0 FAILED` Smoke, `WEB_EXPORT_EXIT=0` (`../Web Export/index.html`). (Note: 1 engine-level `AudioStreamPlaybackPolyphonic` ObjectDB instance warning remains on headless `--quit`.)
+
 ## Verification Commands (Godot 4.7.2-stable)
 - **Regression suite (172 tests):** `Godot_v4.7.2-stable_win64_console.exe --headless --path . Scenes/Tests/CombatRegressionSuite.tscn -- --quit-after-tests`
 - **Live-scene smoke suite (60 checks):** `Godot_v4.7.2-stable_win64_console.exe --headless --path . Scenes/Tests/SceneSmokeSuite.tscn -- --quit-after-tests`

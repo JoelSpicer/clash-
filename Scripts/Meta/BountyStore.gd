@@ -44,7 +44,7 @@ static func _get_utc_week_key(date_override: String = "") -> String:
 	var doy: int = dy
 	for m: int in range(clampi(mo - 1, 0, 11)):
 		doy += month_days[m]
-	var week_num: int = clampi(((doy - 1) / 7) + 1, 1, 53)
+	var week_num: int = clampi(floori(float(doy - 1) / 7.0) + 1, 1, 53)
 	return "%04d-W%02d" % [yr, week_num]
 
 

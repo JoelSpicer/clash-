@@ -54,7 +54,7 @@ func _ready() -> void:
 	var has_server_arg: bool = OS.get_cmdline_args().has("--server")
 	
 	if is_headless or has_server_arg:
-		print("🤖 SERVER DETECTED (Headless: ", is_headless, ")")
+		DebugLog.log("🤖 SERVER DETECTED (Headless: " + str(is_headless) + ")")
 		await get_tree().create_timer(1.0).timeout
 		start_server()
 
@@ -73,7 +73,7 @@ func _ready() -> void:
 
 ## Opens port 8080 and begins listening for incoming client connections.
 func start_server() -> void:
-	print("🚀 Starting dedicated WebSocket server on port ", PORT)
+	DebugLog.log("🚀 Starting dedicated WebSocket server on port " + str(PORT))
 	var error: int = peer.create_server(PORT)
 	
 	if error == OK:
@@ -89,7 +89,7 @@ func _on_peer_connected(id: int) -> void:
 	if not multiplayer.is_server():
 		return
 		
-	print("SERVER: Peer connected. ID: ", id)
+	DebugLog.log("SERVER: Peer connected. ID: " + str(id))
 	
 	if _is_match_active:
 		printerr("🚨 [SERVER ALERT] Match in progress. Booting spectator: ", id)
@@ -118,7 +118,7 @@ func _on_peer_disconnected(id: int) -> void:
 	
 	# 2. Only abort an active match if an actual match participant disconnected (not a booted 3rd peer)
 	if multiplayer.is_server() and was_participant and server_players.size() > 0:
-		print("Server: Match broken by disconnect. Sending remaining player to lobby.")
+		DebugLog.log("Server: Match broken by disconnect. Sending remaining player to lobby.")
 		for pid: Variant in server_players.keys():
 			client_server_notice.rpc_id(int(pid), "Opponent disconnected — returned to lobby.", true)
 		rpc("return_to_lobby")
@@ -138,11 +138,11 @@ func get_server_url() -> String:
 func join_server() -> Error:
 	# SAFETY: Check if we are already trying to connect so we don't spam the server.
 	if peer.get_connection_status() != MultiplayerPeer.CONNECTION_DISCONNECTED:
-		print("⚠️ Connection already in progress. Ignoring duplicate request.")
+		DebugLog.log("⚠️ Connection already in progress. Ignoring duplicate request.")
 		return ERR_ALREADY_IN_USE
 
 	var target_url: String = get_server_url()
-	print("Connecting to server at: ", target_url)
+	DebugLog.log("Connecting to server at: " + str(target_url))
 	var error: Error = peer.create_client(target_url)
 	
 	if error == OK:
@@ -219,10 +219,10 @@ func register_player_character(preset_path: String) -> void:
 		return
 		
 	server_players[sender_id] = preset_path
-	print("Server: Registered player ", sender_id, " with character: ", preset_path)
+	DebugLog.log("Server: Registered player " + str(sender_id) + " with character: " + str(preset_path))
 
 	if server_players.size() == 2:
-		print("Server: Lobby is full! Triggering Match Start...")
+		DebugLog.log("Server: Lobby is full! Triggering Match Start...")
 		_is_match_active = true
 		_server_arena_ready = false
 		
@@ -275,7 +275,7 @@ func register_player_in_room(preset_path: String, room_code: String, want_timer:
 		_room_options[code] = { "timer": want_timer, "bo3": want_bo3 }
 	var room_dict: Dictionary = server_rooms[code] as Dictionary
 	room_dict[sender_id] = preset_path
-	print("Server: Registered peer ", sender_id, " in room '", (code if code != "" else "PUBLIC"), "' (", room_dict.size(), "/2)")
+	DebugLog.log("Server: Registered peer " + str(sender_id) + " in room '" + str((code if code != "" else "PUBLIC")) + "' (" + str(room_dict.size()) + "/2)")
 
 	if room_dict.size() >= 2:
 		_is_match_active = true
@@ -335,7 +335,7 @@ func request_online_rematch(last_winner_id: int) -> void:
 ## 2. THE SERVER calls this. ALL CLIENTS execute it simultaneously.
 @rpc("authority", "call_local", "reliable")
 func start_match(p1_path: String, p2_path: String, p1_id: int, p2_id: int) -> void:
-	print("Client: Match starting! Loading characters safely...")
+	DebugLog.log("Client: Match starting! Loading characters safely...")
 	
 	# Clear any leftover single-player mode state so Circuit/Trial/Tutorial globals never leak into PvP
 	RunManager.is_arcade_mode = false
@@ -392,7 +392,7 @@ func client_finished_loading() -> void:
 	if not players_ready_for_match.has(sender_id):
 		players_ready_for_match.append(sender_id)
 		
-	print("Server: Player ", sender_id, " is in the arena and ready!")
+	DebugLog.log("Server: Player " + str(sender_id) + " is in the arena and ready!")
 	_try_begin_combat_phase()
 
 ## Called locally by the dedicated server's CombatArena once reset_combat() completes.
@@ -400,7 +400,7 @@ func notify_server_arena_ready() -> void:
 	if not multiplayer.is_server():
 		return
 	_server_arena_ready = true
-	print("Server: Referee arena initialized and ready!")
+	DebugLog.log("Server: Referee arena initialized and ready!")
 	_try_begin_combat_phase()
 
 func _try_begin_combat_phase() -> void:
@@ -411,7 +411,7 @@ func _try_begin_combat_phase() -> void:
 				_loading_timeout.timeout.disconnect(_on_handshake_timeout)
 			_loading_timeout = null
 
-		print("Server: Both players and referee arena loaded! Syncing initial state & starting combat...")
+		DebugLog.log("Server: Both players and referee arena loaded! Syncing initial state & starting combat...")
 		# Sync Clash 1 priority_player & initial stats before Clash 1 begins
 		GameManager.broadcast_state_snapshot()
 		begin_combat_phase.rpc()
@@ -419,7 +419,7 @@ func _try_begin_combat_phase() -> void:
 ## 2. THE SERVER tells the clients to officially start the game.
 @rpc("authority", "call_local", "reliable")
 func begin_combat_phase() -> void:
-	print("Network: Scene Sync complete. Starting combat!")
+	DebugLog.log("Network: Scene Sync complete. Starting combat!")
 	GameManager.change_state(GameManager.State.SELECTION)
 
 ## 3. CLIENTS call this when they finish watching a combat animation.
@@ -436,7 +436,7 @@ func report_animation_done() -> void:
 	if not anim_ready_players.has(sender_id):
 		anim_ready_players.append(sender_id)
 		
-	print("Server: Player ", sender_id, " finished watching the clash animation.")
+	DebugLog.log("Server: Player " + str(sender_id) + " finished watching the clash animation.")
 
 	if anim_ready_players.size() == 2:
 		# Cancel the safety timer!
@@ -479,7 +479,7 @@ func request_server_reset() -> void:
 		printerr("🚨 [SERVER] Ignored unauthorized reset request from non-participant peer ", sender_id)
 		return
 		
-	print("Server: Match ended normally. Resetting server state and returning players to lobby.")
+	DebugLog.log("Server: Match ended normally. Resetting server state and returning players to lobby.")
 	return_to_lobby.rpc()
 	_wipe_server_memory()
 
@@ -490,7 +490,7 @@ func return_to_lobby() -> void:
 	if multiplayer.is_server():
 		return
 		
-	print("Client: Returning to lobby...")
+	DebugLog.log("Client: Returning to lobby...")
 	
 	# 1. Safely cut the connection to the server
 	_disconnect_local_peer()
@@ -534,7 +534,7 @@ func _wipe_server_memory() -> void:
 	_is_match_active = false
 	_server_arena_ready = false
 	
-	print("Server: Memory wiped and match guards reset. Ready for new match.")
+	DebugLog.log("Server: Memory wiped and match guards reset. Ready for new match.")
 
 ## Safely destroys the local peer connection for a client.
 func _disconnect_local_peer() -> void:

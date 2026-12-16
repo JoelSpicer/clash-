@@ -390,7 +390,6 @@ func play_clash(entry: Dictionary, choreo: Dictionary, speed_mult: float, is_fin
 	var p1_rev: bool = bool(choreo.get("p1_reversal", false))
 	var p2_rev: bool = bool(choreo.get("p2_reversal", false))
 	var p1_retal: int = int(choreo.get("p1_retaliated", 0))
-	var p2_retal: int = int(choreo.get("p2_retaliated", 0))
 	var wall_crush_target: int = int(choreo.get("wall_crush_target", 0))
 	var p1_feint: bool = bool(choreo.get("p1_feint", false))
 	var p2_feint: bool = bool(choreo.get("p2_feint", false))
@@ -563,9 +562,9 @@ func play_clash(entry: Dictionary, choreo: Dictionary, speed_mult: float, is_fin
 func _play_beat3_contact(
 	outcome_kind: String, initiator_id: int,
 	p1_dmg: int, p2_dmg: int,
-	p1_parry: bool, p2_parry: bool,
-	p1_dodged: bool, p2_dodged: bool,
-	p1_rev: bool, p2_rev: bool,
+	p1_parry: bool, _p2_parry: bool,
+	p1_dodged: bool, _p2_dodged: bool,
+	p1_rev: bool, _p2_rev: bool,
 	wall_crush_target: int, dt: float
 ) -> void:
 	match outcome_kind:

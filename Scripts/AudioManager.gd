@@ -159,7 +159,7 @@ func _on_healing_sfx(_target_id: int, amount: int) -> void:
 		play_sfx("buff", 0.04)
 
 
-static func get_class_pitch_scale(class_type: CharacterData.ClassType) -> float:
+func get_class_pitch_scale(class_type: CharacterData.ClassType) -> float:
 	match class_type:
 		CharacterData.ClassType.HEAVY:
 			return 0.82
@@ -221,7 +221,7 @@ func _on_game_over_sfx(_winner_id: int) -> void:
 
 func play_music(key: String, fade_duration: float = 2.0) -> void:
 	if not sounds.has(key):
-		print("Music track not found: " + key)
+		DebugLog.log("Music track not found: " + key)
 		return
 
 	if key == "menu_theme":

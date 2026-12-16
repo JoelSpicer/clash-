@@ -331,7 +331,7 @@ func _on_join_pressed() -> void:
 		_set_status("No playable character presets found.", Color.SALMON)
 		return
 
-	print("Attempting to connect to the server...")
+	DebugLog.log("Attempting to connect to the server...")
 	_last_server_notice = ""
 	_set_controls_enabled(false)
 	_set_status("Connecting to " + NetworkManager.get_server_url() + "...", Color.KHAKI)
@@ -362,7 +362,7 @@ func show_lobby_ui() -> void:
 # ==========================================
 
 func _on_connected_to_server() -> void:
-	print("Boom! We successfully joined the server!")
+	DebugLog.log("Boom! We successfully joined the server!")
 	hide_lobby_ui()
 	NetworkManager.server_verify_protocol.rpc_id(1, NetworkManager.PROTOCOL_VERSION)
 	var room_code: String = NetworkManager.sanitize_room_code(_room_input.text if _room_input != null else "")
@@ -384,14 +384,14 @@ func _on_server_notice_received(message: String, is_error: bool) -> void:
 
 
 func _on_connection_failed() -> void:
-	print("ERROR: Could not reach the server. Is it running?")
+	DebugLog.log("ERROR: Could not reach the server. Is it running?")
 	NetworkManager.cancel_connection()
 	show_lobby_ui()
 	_set_status("Connection failed: could not reach " + NetworkManager.get_server_url(), Color.SALMON)
 
 
 func _on_server_disconnected() -> void:
-	print("ERROR: The server closed the connection.")
+	DebugLog.log("ERROR: The server closed the connection.")
 	show_lobby_ui()
 	if _last_server_notice != "":
 		_set_status(_last_server_notice, Color.SALMON)

@@ -183,7 +183,7 @@ func setup_and_start_tutorial(tutorial_id: String) -> void:
 	GameManager.p2_is_custom = false
 	GameManager.ai_difficulty = GameManager.Difficulty.MEDIUM
 
-	print("--- TUTORIAL STARTED: ", tutorial_id, " ---")
+	DebugLog.log("--- TUTORIAL STARTED: " + str(tutorial_id) + " ---")
 	SceneLoader.change_scene("res://Scenes/CombatArena.tscn")
 
 # --- NEW: DECK GENERATOR ---
@@ -224,7 +224,7 @@ func advance_step() -> bool:
 
 # --- UPDATED: END TUTORIAL ---
 func end_tutorial(skipped: bool = false) -> void:
-	print("--- TUTORIAL COMPLETE (", active_tutorial_id, ", skipped=", skipped, ") ---")
+	DebugLog.log("--- TUTORIAL COMPLETE (" + str(active_tutorial_id) + ", skipped=" + str(skipped) + ") ---")
 	if active_tutorial_id == "begin" and not skipped and RunManager != null and RunManager.meta_data != null:
 		if not RunManager.meta_data.seen_menu_tutorials.has("ftue_pack_awarded"):
 			RunManager.meta_data.seen_menu_tutorials["ftue_pack_awarded"] = true

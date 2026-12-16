@@ -258,7 +258,6 @@ func play_clash_choreography(p1_card: ActionData, p2_card: ActionData, choreogra
 	var p1_rev: bool = bool(choreography.get("p1_reversal", false))
 	var p2_rev: bool = bool(choreography.get("p2_reversal", false))
 	var p1_retal: int = int(choreography.get("p1_retaliated", 0))
-	var p2_retal: int = int(choreography.get("p2_retaliated", 0))
 	var wall_crush_target: int = int(choreography.get("wall_crush_target", 0))
 	var post_mom: int = int(choreography.get("post_mom", GameManager.state.momentum))
 	var p1_feint: bool = bool(choreography.get("p1_feint", false))
@@ -428,9 +427,9 @@ func _play_beat2_outcome(
 	outcome_kind: String, initiator_id: int,
 	p1_card: ActionData, p2_card: ActionData,
 	p1_dmg: int, p2_dmg: int,
-	p1_parry: bool, p2_parry: bool,
-	p1_dodged: bool, p2_dodged: bool,
-	p1_rev: bool, p2_rev: bool,
+	p1_parry: bool, _p2_parry: bool,
+	p1_dodged: bool, _p2_dodged: bool,
+	p1_rev: bool, _p2_rev: bool,
 	wall_crush_target: int, dt: float
 ) -> void:
 	match outcome_kind:
@@ -477,7 +476,7 @@ func _play_beat2_outcome(
 			var dodger_actor: FighterActor = _get_actor(dodger_id)
 			var att_actor_d: FighterActor = _get_actor(att_id_d)
 			var dodger_dir: float = 1.0 if dodger_id == 1 else -1.0
-			var att_dir_d: float = -dodger_dir
+			var att_dir_d: float = - dodger_dir
 			if dodger_actor != null:
 				dodger_actor.play_dodge_evade(dodger_dir, 0.28 * dt)
 				_spawn_hit_sparks(dodger_actor.get_torso_global_position(), -dodger_dir, UITheme.ACCENT_CYAN, 10, 260.0)

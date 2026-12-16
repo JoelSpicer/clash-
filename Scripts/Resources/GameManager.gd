@@ -99,8 +99,8 @@ func _ready() -> void:
 	MOMENTUM_P1_MAX = int(TOTAL_MOMENTUM_SLOTS / 2.0)
 	MOMENTUM_P2_START = MOMENTUM_P1_MAX + 1
 	
-	print("--- GAME MANAGER READY ---")
-	print("Momentum Config: Total=", TOTAL_MOMENTUM_SLOTS, " | P1_Max=", MOMENTUM_P1_MAX, " | P2_Start=", MOMENTUM_P2_START)
+	DebugLog.log("--- GAME MANAGER READY ---")
+	DebugLog.log("Momentum Config: Total=" + str(TOTAL_MOMENTUM_SLOTS) + " | P1_Max=" + str(MOMENTUM_P1_MAX) + " | P2_Start=" + str(MOMENTUM_P2_START))
 
 func start_combat(p1: CharacterData, p2: CharacterData) -> void:
 	p1_data = p1
@@ -142,7 +142,7 @@ func reset_combat() -> void:
 		p1_data.current_sp = maxi(0, p1_data.current_sp + mod.starting_sp_bonus)
 		if mod.starting_barrier > 0:
 			p1_data.current_hp += mod.starting_barrier
-			print("Modifier Barrier Applied: +%d HP" % mod.starting_barrier)
+			DebugLog.log("Modifier Barrier Applied: +%d HP" % mod.starting_barrier)
 			
 		total_p1_momentum_bonus += mod.momentum_start_bonus
 		p1_speed_bonus += mod.bonus_speed
@@ -150,7 +150,7 @@ func reset_combat() -> void:
 
 	if RunManager.is_arcade_mode and RunManager.is_rival_match and RunManager.active_sponsor:
 		total_p1_momentum_bonus -= RunManager.active_sponsor.rival_momentum_handicap
-		print("Rival Handicap Applied! Momentum shifted by " + str(RunManager.active_sponsor.rival_momentum_handicap))
+		DebugLog.log("Rival Handicap Applied! Momentum shifted by " + str(RunManager.active_sponsor.rival_momentum_handicap))
 
 	var all_p2_modifiers: Array[BaseModifierData] = CombatRulesScript.get_all_modifiers_for(2)
 	for item: BaseModifierData in all_p2_modifiers:
@@ -185,23 +185,23 @@ func reset_combat() -> void:
 	if net_momentum_bonus > 0:
 		state.momentum = MOMENTUM_P1_MAX - (net_momentum_bonus - 1)
 		state.momentum = clampi(state.momentum, 1, MOMENTUM_P1_MAX)
-		print(">> P1 Head Start! Momentum set to: " + str(state.momentum))
+		DebugLog.log(">> P1 Head Start! Momentum set to: " + str(state.momentum))
 	elif net_momentum_bonus < 0:
 		state.momentum = MOMENTUM_P2_START + (absi(net_momentum_bonus) - 1)
 		state.momentum = clampi(state.momentum, MOMENTUM_P2_START, TOTAL_MOMENTUM_SLOTS)
-		print(">> P2 Head Start! Momentum set to: " + str(state.momentum))
+		DebugLog.log(">> P2 Head Start! Momentum set to: " + str(state.momentum))
 	_update_super_unlocks(false)
 		
 	# --- 6. APPLY GYM BUFFS ---
 	if RunManager.is_arcade_mode and RunManager.active_gym_buff != "":
-		print("Applying Gym Buff: " + RunManager.active_gym_buff)
+		DebugLog.log("Applying Gym Buff: " + RunManager.active_gym_buff)
 		if RunManager.active_gym_buff == "iron_stance":
 			state.p1_gym_block_bonus = 1
-			print(">> Iron Stance: +1 Global Block")
+			DebugLog.log(">> Iron Stance: +1 Global Block")
 		elif RunManager.active_gym_buff == "exploit_weakness":
 			var damage: int = maxi(1, roundi(p2_data.max_hp * 0.2))
 			p2_data.current_hp -= damage
-			print(">> Exploit Weakness: Enemy took " + str(damage) + " dmg")
+			DebugLog.log(">> Exploit Weakness: Enemy took " + str(damage) + " dmg")
 		RunManager.active_gym_buff = ""
 	
 	# --- 6b. APPLY DAILY CHALLENGE MUTATORS (strictly isolated to Daily mode) ---
@@ -248,7 +248,7 @@ func reset_combat() -> void:
 	else:
 		current_fight_tape = {}
 
-	print("\n>>> COMBAT RESET! Starting from Initial Clash (Neutral) <<<")
+	DebugLog.log("\n>>> COMBAT RESET! Starting from Initial Clash (Neutral) <<<")
 	if AudioManager:
 		AudioManager.set_music_intensity(1.0, 2.0)
 
@@ -269,7 +269,7 @@ func change_state(new_state: State) -> void:
 		if my_id == p1_network_id: my_role = "Player 1"
 		elif my_id == p2_network_id: my_role = "Player 2"
 		
-	print("⏱️ [STATE SYNC] ", my_role, " entering state: ", State.keys()[new_state])
+	DebugLog.log("⏱️ [STATE SYNC] " + str(my_role) + " entering state: " + str(State.keys()[new_state]))
 	
 	current_state = new_state
 	emit_signal("state_changed", current_state)
@@ -889,7 +889,7 @@ func _handle_death(winner_id: int) -> void:
 		if heal_amt > 0:
 			p1_data.current_hp = mini(p1_data.current_hp + heal_amt, p1_data.max_hp)
 			emit_signal("combat_log_updated", ">> Victory Sustain! Recovered " + str(heal_amt) + " HP.")
-			print("Victory Heal: +%d HP" % heal_amt)
+			DebugLog.log("Victory Heal: +%d HP" % heal_amt)
 
 	if not is_fast_simulating and not current_fight_tape.is_empty():
 		last_completed_fight_tape = FightTapeStoreScript.finish_and_save_tape(current_fight_tape, game_winner)
@@ -1039,7 +1039,7 @@ func get_active_arena_hazard() -> Dictionary:
 	return {}
 
 
-static func get_arena_hazard_info(env_name: String) -> Dictionary:
+func get_arena_hazard_info(env_name: String) -> Dictionary:
 	match env_name:
 		"Cage":
 			return { "id": "ELECTRIFIED_CAGE", "name": "Electrified Fence", "desc": "+1 Wall Crush damage on both walls." }
@@ -1073,7 +1073,7 @@ func apply_environment_rules(env_type: String) -> void:
 	MOMENTUM_P1_MAX = int(TOTAL_MOMENTUM_SLOTS / 2.0)
 	MOMENTUM_P2_START = MOMENTUM_P1_MAX + 1
 	
-	print(">>> ENVIRONMENT SET: " + env_type + " (Momentum: " + str(TOTAL_MOMENTUM_SLOTS) + ")")
+	DebugLog.log(">>> ENVIRONMENT SET: " + env_type + " (Momentum: " + str(TOTAL_MOMENTUM_SLOTS) + ")")
 
 const MAX_BIDE_STACKS: int = 1
 
@@ -1147,11 +1147,11 @@ func _load_backgrounds() -> void:
 					var key: String = clean_name.get_basename()
 					if not environment_backgrounds.has(key):
 						environment_backgrounds[key] = load(path + clean_name)
-						print(">> Loaded Environment Art: " + key)
+						DebugLog.log(">> Loaded Environment Art: " + key)
 			
 			file_name = dir.get_next()
 	else:
-		print("ERROR: Could not find 'res://Art/Background/' folder.")
+		DebugLog.log("ERROR: Could not find 'res://Art/Background/' folder.")
 
 func _update_dynamic_music() -> void:
 	if is_fast_simulating or p1_data == null or p1_data.max_hp <= 0: return
@@ -1198,7 +1198,7 @@ func broadcast_state_snapshot() -> void:
 		"checksum": CombatSnapshotScript.from_game_manager(self, RunManager).compute_checksum(),
 	}
 	
-	print("📡 [SERVER] Broadcasting Authoritative Snapshot to Clients...")
+	DebugLog.log("📡 [SERVER] Broadcasting Authoritative Snapshot to Clients...")
 	receive_state_snapshot.rpc(snapshot)
 
 
@@ -1207,9 +1207,9 @@ func receive_state_snapshot(snapshot: Dictionary) -> void:
 	var local_checksum: int = CombatSnapshotScript.from_game_manager(self, RunManager).compute_checksum()
 	var remote_checksum: int = int(snapshot.get("checksum", -1))
 	if remote_checksum >= 0 and local_checksum != remote_checksum:
-		print("⚠️ [SYNC CHECK] State diverged (local=", local_checksum, ", server=", remote_checksum, "). Enforcing server snapshot.")
+		DebugLog.log("⚠️ [SYNC CHECK] State diverged (local=" + str(local_checksum) + ", server=" + str(remote_checksum) + "). Enforcing server snapshot.")
 	else:
-		print("📥 [CLIENT] Received Authoritative Snapshot. Enforcing server math.")
+		DebugLog.log("📥 [CLIENT] Received Authoritative Snapshot. Enforcing server math.")
 	
 	# 1. Overwrite Core Health, SP, Status & Passive State
 	p1_data.current_hp = int(snapshot.get("p1_hp", p1_data.current_hp))

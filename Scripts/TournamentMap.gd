@@ -224,10 +224,10 @@ func _start_fight(data: MapNodeData) -> void:
 
 
 func _enter_gym(_data: MapNodeData) -> void:
-	print("Entering Gym...")
+	DebugLog.log("Entering Gym...")
 	SceneLoader.change_scene("res://Scenes/Gym.tscn")
 
 
 func _enter_event(_data: MapNodeData) -> void:
-	print("Entering Event Room...")
+	DebugLog.log("Entering Event Room...")
 	SceneLoader.change_scene("res://Scenes/EventRoom.tscn")

@@ -235,10 +235,10 @@ func create_random_enemy(level: int, _difficulty: GameManager.Difficulty) -> Cha
 	]
 	var selected_class: CharacterData.ClassType = types.pick_random()
 	var bot_data: CharacterData = create_leveled_fighter(selected_class, level, false)
-	print("\n=== ENEMY GENERATED (" + str(selected_class) + ") ===")
-	print("Level: " + str(level) + " | Name: " + bot_data.character_name)
-	print("HP: " + str(bot_data.max_hp) + " | SP: " + str(bot_data.max_sp))
-	print("==============================\n")
+	DebugLog.log("\n=== ENEMY GENERATED (" + str(selected_class) + ") ===")
+	DebugLog.log("Level: " + str(level) + " | Name: " + bot_data.character_name)
+	DebugLog.log("HP: " + str(bot_data.max_hp) + " | SP: " + str(bot_data.max_sp))
+	DebugLog.log("==============================\n")
 	return bot_data
 
 ## Returns the signature Super card for a given fighting class.

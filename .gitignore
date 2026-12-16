@@ -21,3 +21,5 @@ mono_crash.*.json
 *.TMP
 .vscode/
 .agents/
+
+class_balance_report.json

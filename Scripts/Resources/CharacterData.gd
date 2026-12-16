@@ -98,7 +98,7 @@ func _apply_level_up_stats(card_type: ActionData.Type) -> void:
 
 	current_hp = max_hp
 	current_sp = max_sp
-	print("Level Up! New Stats - HP: " + str(max_hp) + " | SP: " + str(max_sp))
+	DebugLog.log("Level Up! New Stats - HP: " + str(max_hp) + " | SP: " + str(max_sp))
 
 
 func has_card_in_deck(card_name: String) -> bool:

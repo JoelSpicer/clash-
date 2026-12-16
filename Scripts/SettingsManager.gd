@@ -173,7 +173,7 @@ func get_combat_speed() -> float:
 	return clampf(float(settings_data.gameplay.get("combat_speed", 1.0)), 0.5, 2.0)
 
 
-static func get_next_combat_speed(current: float) -> float:
+func get_next_combat_speed(current: float) -> float:
 	if current < 0.75:
 		return 1.0
 	if current < 1.25:

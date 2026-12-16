@@ -432,7 +432,7 @@ func update_background() -> void:
 	if GameManager.environment_backgrounds.has(env_name):
 		background.texture = GameManager.environment_backgrounds[env_name]
 	else:
-		print("Warning: No art found for '" + env_name + "'. Using default.")
+		DebugLog.log("Warning: No art found for '" + env_name + "'. Using default.")
 
 
 func init_background_parallax() -> void:

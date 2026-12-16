@@ -35,7 +35,7 @@ func _ready() -> void:
 		if portrait != null and portrait.get_parent() != null:
 			var champ_sprite: FighterSpritePreview = FighterSpritePreviewScript.new()
 			champ_sprite.name = "ChampionSpritePreview"
-			champ_sprite.custom_minimum_size = Vector2(180, 210)
+			champ_sprite.custom_minimum_size = Vector2(150, 180)
 			champ_sprite.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			champ_sprite.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			champ_sprite.set_fighter(p1, false, &"buff")
@@ -80,6 +80,7 @@ func _add_save_build_button(league_num: int) -> void:
 		return
 	_save_build_btn = Button.new()
 	_save_build_btn.text = "SAVE BUILD TO CUSTOM"
+	_save_build_btn.custom_minimum_size = Vector2(210, 48)
 	_save_build_btn.pressed.connect(func() -> void: _on_save_build_pressed(league_num))
 	row.add_child(_save_build_btn)
 	row.move_child(_save_build_btn, retire_btn.get_index())

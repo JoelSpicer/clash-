@@ -527,10 +527,10 @@ func _setup_tutorial_ui() -> void:
 	
 	# --- FIX 2: PRECISE BUTTON PLACEMENT ---
 	help_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	help_btn.offset_left = -80  # Pull it 80 pixels left from the right edge
-	help_btn.offset_top = 20    # Push it 20 pixels down from the top edge
-	help_btn.offset_right = -40 # Make it 40 pixels wide
-	help_btn.offset_bottom = 60 # Make it 40 pixels tall
+	help_btn.offset_left = -56
+	help_btn.offset_top = 16
+	help_btn.offset_right = -16
+	help_btn.offset_bottom = 52
 	help_btn.pressed.connect(_show_current_tutorial)
 
 	# Subtle bottom navigation hint bar
@@ -677,9 +677,9 @@ func _build_audio_mute_toggle() -> void:
 	_mute_btn.anchor_top = 0.0
 	_mute_btn.anchor_bottom = 0.0
 	_mute_btn.offset_left = -168.0
-	_mute_btn.offset_right = -68.0
-	_mute_btn.offset_top = 12.0
-	_mute_btn.offset_bottom = 42.0
+	_mute_btn.offset_right = -66.0
+	_mute_btn.offset_top = 16.0
+	_mute_btn.offset_bottom = 52.0
 	_mute_btn.tooltip_text = "Toggle Master Audio Mute (also unlocks browser audio)"
 	_mute_btn.add_theme_font_size_override("font_size", 12)
 	_mute_btn.pressed.connect(_on_toggle_mute)

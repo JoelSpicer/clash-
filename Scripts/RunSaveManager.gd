@@ -49,7 +49,7 @@ static func save_run(run_mgr: Node) -> Error:
 		return err
 
 	show_save_notification(run_mgr)
-	print("Run saved to: " + file_path)
+	DebugLog.log("Run saved to: " + file_path)
 	return OK
 
 
@@ -107,7 +107,7 @@ static func delete_save_file(filename: String) -> void:
 	var path: String = SAVE_DIR + filename
 	if FileAccess.file_exists(path):
 		DirAccess.remove_absolute(path)
-		print("Deleted save: " + filename)
+		DebugLog.log("Deleted save: " + filename)
 
 
 static func load_global_save() -> GlobalSaveData:

@@ -211,7 +211,7 @@ func _register_class_tree_root(p_data: CharacterData, source_class: ClassDefinit
 func handle_win() -> void:
 	get_tree().paused = false
 	AudioManager.reset_audio_state()
-	print("Victory! Processing Level Up...")
+	DebugLog.log("Victory! Processing Level Up...")
 
 	current_level += 1
 	pending_reward = true
@@ -359,24 +359,24 @@ func apply_reward(reward: Variant) -> void:
 		if player_run_data.deck.size() < ClassFactory.HAND_LIMIT:
 			player_run_data.deck.append(action)
 		player_run_data.current_hp = mini(player_run_data.current_hp + 2, player_run_data.max_hp)
-		print("Drafted Action: " + action.display_name + " (Healed 2 HP)")
+		DebugLog.log("Drafted Action: " + action.display_name + " (Healed 2 HP)")
 
 	elif reward is EquipmentData:
 		var eq: EquipmentData = reward as EquipmentData
 		grant_equipment(player_run_data, eq, true)
-		print("Drafted Item: " + eq.item_name)
+		DebugLog.log("Drafted Item: " + eq.item_name)
 
 	elif reward is Dictionary and (reward as Dictionary).has("func"):
 		var dict_reward: Dictionary = reward as Dictionary
 		(dict_reward["func"] as Callable).call(player_run_data)
-		print("Drafted Upgrade: " + str(dict_reward["text"]))
+		DebugLog.log("Drafted Upgrade: " + str(dict_reward["text"]))
 
 	check_danger_state()
 	handle_reward_complete()
 
 
 func handle_reward_complete() -> void:
-	print("Reward Claimed. Going to Deck Editor...")
+	DebugLog.log("Reward Claimed. Going to Deck Editor...")
 	pending_reward = false
 	reward_tokens_granted = false
 	is_boss_match = false
@@ -480,7 +480,7 @@ func generate_new_league() -> void:
 	tournament_map.clear()
 	current_map_index = 0
 	pending_league_victory = false
-	print("Generating League " + str(leagues_completed + 1) + "...")
+	DebugLog.log("Generating League " + str(leagues_completed + 1) + "...")
 
 	var diff_offset: int = 0
 	match GameManager.ai_difficulty:
@@ -585,7 +585,7 @@ func handle_league_victory() -> void:
 	leagues_completed += 1
 	pending_league_victory = true
 	CardCollectionStore.grant_free_packs(1)
-	print("League %d Complete! Entering Victory Lap..." % leagues_completed)
+	DebugLog.log("League %d Complete! Entering Victory Lap..." % leagues_completed)
 	if player_run_data != null:
 		var sp_name: String = active_sponsor.item_name if active_sponsor != null else ""
 		CircuitHistoryStore.record_run(player_run_data, leagues_completed, true, current_run_name, sp_name)
@@ -659,7 +659,7 @@ func start_map_fight(node_data: MapNodeData) -> void:
 		enemy_copy.current_hp = enemy_copy.max_hp
 		enemy_copy.max_sp += active_sponsor.rival_boss_sp_buff
 		enemy_copy.current_sp = enemy_copy.max_sp
-		print("!!! GRUDGE MATCH INITIATED against " + enemy_copy.character_name + " !!!")
+		DebugLog.log("!!! GRUDGE MATCH INITIATED against " + enemy_copy.character_name + " !!!")
 		if active_sponsor.rival_custom_intro != "":
 			GameManager.rival_intro_override = active_sponsor.rival_custom_intro
 	else:
@@ -706,14 +706,14 @@ func add_circuit_tokens(amount: int) -> void:
 	if active_sponsor != null:
 		final_amount = roundi(final_amount * active_sponsor.meta_currency_multiplier)
 	meta_data.circuit_tokens += final_amount
-	print(">>> GAINED %d CIRCUIT TOKENS! (Total Bank: %d) <<<" % [final_amount, meta_data.circuit_tokens])
+	DebugLog.log(">>> GAINED %d CIRCUIT TOKENS! (Total Bank: %d) <<<" % [final_amount, meta_data.circuit_tokens])
 	_save_global_data()
 
 
 func wipe_global_save() -> void:
 	meta_data = GlobalSaveData.new()
 	_save_global_data()
-	print(">>> GLOBAL SAVE COMPLETELY WIPED <<<")
+	DebugLog.log(">>> GLOBAL SAVE COMPLETELY WIPED <<<")
 
 
 func get_active_synergies() -> Array[String]:

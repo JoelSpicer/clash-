@@ -107,10 +107,10 @@ func _add_section(heading: String, bounties: Array, accent: Color) -> void:
 		var target: int = maxi(1, int(b.get("target", 1)))
 		var reward: int = int(b.get("reward", 0))
 		var claimed: bool = bool(b.get("claimed", false))
-		var ready: bool = (not claimed) and prog >= target
+		var is_ready: bool = (not claimed) and prog >= target
 
 		var card: PanelContainer = PanelContainer.new()
-		var border_col: Color = UITheme.FOIL_GOLD if ready else (UITheme.TEXT_MUTED if claimed else accent)
+		var border_col: Color = UITheme.FOIL_GOLD if is_ready else (UITheme.TEXT_MUTED if claimed else accent)
 		card.add_theme_stylebox_override("panel", UITheme.make_panel_style(border_col, UITheme.BG_PANEL, 14, 10))
 		_list_vbox.add_child(card)
 
@@ -149,7 +149,7 @@ func _add_section(heading: String, bounties: Array, accent: Color) -> void:
 		bar.max_value = float(target)
 		bar.value = float(mini(prog, target))
 		bar.show_percentage = false
-		bar.modulate = UITheme.FOIL_GOLD if ready else accent
+		bar.modulate = UITheme.FOIL_GOLD if is_ready else accent
 		bar_hb.add_child(bar)
 
 		var prog_lbl: Label = Label.new()
@@ -174,7 +174,7 @@ func _add_section(heading: String, bounties: Array, accent: Color) -> void:
 			btn.text = "CLAIMED"
 			btn.disabled = true
 			btn.add_theme_stylebox_override("disabled", UITheme.make_button_style(UITheme.TEXT_MUTED, UITheme.BG_ALT, 10, 4))
-		elif ready:
+		elif is_ready:
 			btn.text = "CLAIM +%dT" % reward
 			btn.add_theme_stylebox_override("normal", UITheme.make_button_style(UITheme.FOIL_GOLD, UITheme.BG_BTN_HOVER, 10, 4))
 			btn.add_theme_stylebox_override("hover", UITheme.make_button_style(UITheme.FOIL_GOLD, UITheme.BG_BTN_HOVER, 10, 4))
