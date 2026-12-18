@@ -1,7 +1,7 @@
 # Session Handoff Log
 
 **Last Updated:** 2026-12-18
-**Current Branch / Sync Status:** `main` (base `f6dd521` + Clash Impact Part 2, Technical AI Synergy Overhaul, Fight Tape & GameOver Breakdowns, Second-Wave Decomposition, Web Export & Asset Audit).
+**Current Branch / Sync Status:** `main` (`a74c2ac` + handoff update).
 **Engine:** Godot **4.7.2-stable** (GDScript 2.0, strict static typing)
 
 ## Active Focus
@@ -85,6 +85,10 @@
   - **Phase 3 — Fight Tape & Post-Match Breakdowns (`FightTapeViewer.gd`, `GameOverScreen.gd`):** Added a clickable **"KEY MOMENTS"** horizontal jump bar (`KO`, `★ KEY TURN`, `SUPER`, `WALL CRUSH`, `GUARD BREAK`, `PARRY`) in `FightTapeViewer` and a **"WHAT DECIDED THIS FIGHT"** Compubox callout in `GameOverScreen`.
   - **Phase 4 — Second-Wave Script Decomposition:** Extracted `BattleStageAtmosphere.gd` (from `BattleStageController.gd`), `BattleOnlineHud.gd` (from `BattleUI.gd`), and `MainMenuClashChoreographer.gd` (from `MainMenu.gd`).
   - **Phase 5 — Web Export & Asset Audit:** Headless Web release export (`../Web Export/index.html`) exited `0`; PowerShell asset integrity scan across `Data/` and `Scenes/` verified `440` `res://` `ext_resource` paths with `0` broken references.
+  - **UX Polish & Redundancy Cleanup (`35911c9`, `a74c2ac`):**
+    - Gated low-HP vignette/danger pulse to P1 or human P2 (`BattleEffectsController.gd`, `BattleUI.gd`) and removed the redundant `▶ FIGHT REEL` button on `GameOverScreen.gd`.
+    - Deleted `Scenes/Mockups/`, `Data/Actions/_Vault/`, `Scripts/Tools/`, `Art/balance_report.*.translation`; retired `HitStopManager` & `VFXManager` autoloads (heal sparkles migrated to `BattleStageAtmosphere.gd`); removed broken `default_bus_layout` UID in `project.godot`; tightened `export_presets.cfg` exclude filters; fixed `GameOverScreen.gd:160` (`not GameManager.p2_is_custom`).
+    - Verified: **0 GDScript warnings**, `173 PASSED / 0 FAILED` Regression, `60 PASSED / 0 FAILED` Smoke (0 ObjectDB leaks), and Web Export exit `0`.
 
 ## Verification Commands (Godot 4.7.2-stable)
 - **Regression suite (173 tests):** `Godot_v4.7.2-stable_win64_console.exe --headless --path . Scenes/Tests/CombatRegressionSuite.tscn -- --quit-after-tests`
