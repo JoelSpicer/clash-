@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PresetCharacter" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/PresetCharacter.gd" id="1_sl1"]
+
+[resource]
+script = ExtResource("1_sl1")
+character_name = "Sora Lin"
+class_type = 1
+level = 1
+description = "Disciplined Patient fundamentals — 8 Basics plus Preparation and Counter Strike."
+extra_skills = Array[String]([])
+deck_override = Array[String]([])

@@ -7,6 +7,8 @@ const CombatRulesScript = preload("res://Scripts/Battle/CombatRules.gd")
 const CombatSnapshotScript = preload("res://Scripts/Battle/CombatSnapshot.gd")
 const CombatEngineScript = preload("res://Scripts/Battle/CombatEngine.gd")
 const FightTapeStoreScript = preload("res://Scripts/Meta/FightTapeStore.gd")
+const ArenaCatalogScript = preload("res://Scripts/Data/ArenaCatalog.gd")
+const MatchSyncServiceScript = preload("res://Scripts/Net/MatchSyncService.gd")
 
 var current_fight_tape: Dictionary = {}
 var last_completed_fight_tape: Dictionary = {}
@@ -412,166 +414,6 @@ func resolve_clash() -> void:
 				if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
 					broadcast_state_snapshot()
 
-# ==============================================================================
-# PHASE IMPLEMENTATIONS
-# ==============================================================================
-
-func _emit_clash_outcome_banner(
-	winner_id: int,
-	is_initial_clash: bool,
-	initial_reason: String,
-	pre_mom: int,
-	post_mom: int,
-	p1_card: ActionData,
-	p2_card: ActionData,
-	p1_active: bool,
-	p2_active: bool,
-	p1_parry: bool,
-	p2_parry: bool,
-	p1_dodged: bool,
-	p2_dodged: bool,
-	p1_rev: bool,
-	p2_rev: bool,
-	wall_crush_target: int,
-	p1_res: Dictionary,
-	p2_res: Dictionary,
-	is_fatal: bool
-) -> void:
-	var p1_name: String = p1_data.character_name if p1_data != null else "P1"
-	var p2_name: String = p2_data.character_name if p2_data != null else "P2"
-	var mom_note: String = (" · Mom %d→%d" % [pre_mom, post_mom]) if (pre_mom != post_mom and pre_mom > 0) else ""
-	var ko_tag: String = " — KO!" if is_fatal else ""
-
-	var headline: String = ""
-	var detail: String = ""
-	var accent: Color = Color(0.85, 0.9, 1.0)
-
-	if p1_active and p1_card.is_super:
-		headline = "SUPER UNLEASHED!" + ko_tag
-		detail = "%s fires %s (%d dmg)%s" % [p1_name, p1_card.display_name, int(p1_res.get("dmg_dealt", 0)), mom_note]
-		accent = Color(1.0, 0.82, 0.25)
-	elif p2_active and p2_card.is_super:
-		headline = "SUPER UNLEASHED!" + ko_tag
-		detail = "%s fires %s (%d dmg)%s" % [p2_name, p2_card.display_name, int(p2_res.get("dmg_dealt", 0)), mom_note]
-		accent = Color(1.0, 0.45, 0.25)
-	elif wall_crush_target != 0:
-		var victim_name: String = p1_name if wall_crush_target == 1 else p2_name
-		headline = "WALL CRUSH!" + ko_tag
-		detail = "%s fell back at the Wall and took crush damage!" % victim_name
-		accent = Color(1.0, 0.3, 0.3)
-	elif p1_parry or p2_parry:
-		var parrier: String = p1_name if p1_parry else p2_name
-		headline = "PARRIED!" + ko_tag
-		detail = "%s stole Momentum & negated the strike%s" % [parrier, mom_note]
-		accent = Color(1.0, 0.88, 0.28)
-	elif p1_rev or p2_rev:
-		var reverser: String = p1_name if p1_rev else p2_name
-		headline = "REVERSAL!" + ko_tag
-		detail = "%s flipped Momentum and seized Offence%s" % [reverser, mom_note]
-		accent = Color(0.35, 1.0, 0.85)
-	elif p1_dodged or p2_dodged:
-		var dodger: String = p2_name if p1_dodged else p1_name
-		headline = "DODGED!" + ko_tag
-		detail = "%s completely evaded the incoming attack%s" % [dodger, mom_note]
-		accent = Color(0.45, 0.88, 1.0)
-	elif bool(p1_res.get("guard_broken", false)) or bool(p2_res.get("guard_broken", false)):
-		var breaker: String = p1_name if bool(p1_res.get("guard_broken", false)) else p2_name
-		var dmg: int = int(p1_res.get("dmg_dealt", 0)) if bool(p1_res.get("guard_broken", false)) else int(p2_res.get("dmg_dealt", 0))
-		headline = "GUARD BROKEN!" + ko_tag
-		detail = "%s shattered Block for %d dmg%s" % [breaker, dmg, mom_note]
-		accent = Color(1.0, 0.58, 0.18)
-	elif int(p1_res.get("retaliated", 0)) > 0 or int(p2_res.get("retaliated", 0)) > 0:
-		var reflected: int = maxi(int(p1_res.get("retaliated", 0)), int(p2_res.get("retaliated", 0)))
-		var reflector: String = p2_name if int(p1_res.get("retaliated", 0)) > 0 else p1_name
-		headline = "RETALIATED!" + ko_tag
-		detail = "%s reflected %d damage back at the attacker!" % [reflector, reflected]
-		accent = Color(1.0, 0.4, 0.88)
-	elif is_initial_clash:
-		var win_name: String = p1_name if winner_id == 1 else p2_name
-		headline = "INITIAL CLASH · %s LEADS!" % win_name.to_upper()
-		detail = "%s · Takes Offence" % initial_reason
-		accent = Color(0.4, 0.92, 1.0) if winner_id == 1 else Color(1.0, 0.48, 0.45)
-	elif (bool(p1_res.get("blocked", false)) or bool(p2_res.get("blocked", false))) and int(p1_res.get("dmg_dealt", 0)) == 0 and int(p2_res.get("dmg_dealt", 0)) == 0:
-		headline = "BLOCKED!"
-		detail = "Guard absorbed all incoming damage%s" % mom_note
-		accent = Color(0.68, 0.78, 0.9)
-	else:
-		var p1_dmg: int = int(p1_res.get("dmg_dealt", 0))
-		var p2_dmg: int = int(p2_res.get("dmg_dealt", 0))
-		if p1_dmg > 0 and p2_dmg > 0:
-			headline = "HEAVY TRADE!" + ko_tag
-			detail = "%s -%d HP · %s -%d HP%s" % [p1_name, p2_dmg, p2_name, p1_dmg, mom_note]
-			accent = Color(1.0, 0.72, 0.35)
-		elif p1_dmg > 0:
-			headline = ("CLEAN HIT! -%d HP" % p1_dmg) + ko_tag
-			detail = "%s lands %s%s" % [p1_name, p1_card.display_name, mom_note]
-			accent = Color(0.45, 0.9, 1.0)
-		elif p2_dmg > 0:
-			headline = ("CLEAN HIT! -%d HP" % p2_dmg) + ko_tag
-			detail = "%s lands %s%s" % [p2_name, p2_card.display_name, mom_note]
-			accent = Color(1.0, 0.48, 0.45)
-		else:
-			headline = "POSITIONING EXCHANGE"
-			detail = "%s vs %s%s" % [p1_card.display_name, p2_card.display_name, mom_note]
-			accent = Color(0.75, 0.82, 0.92)
-
-	clash_outcome_banner.emit(headline, detail, accent)
-
-	if not current_fight_tape.is_empty() and p1_data != null and p2_data != null:
-		var tape_tags: Array[String] = []
-		if p1_parry or p2_parry: tape_tags.append("PARRY")
-		if p1_dodged or p2_dodged: tape_tags.append("DODGE")
-		if p1_rev or p2_rev: tape_tags.append("REVERSAL")
-		if bool(p1_res.get("guard_broken", false)) or bool(p2_res.get("guard_broken", false)): tape_tags.append("GUARD BREAK")
-		if wall_crush_target != 0: tape_tags.append("WALL CRUSH")
-		if (p1_card != null and p1_card.is_super) or (p2_card != null and p2_card.is_super): tape_tags.append("SUPER")
-		if is_fatal: tape_tags.append("KO")
-		FightTapeStoreScript.record_clash(current_fight_tape, {
-			"p1_card": p1_card.display_name if p1_card != null else "-",
-			"p2_card": p2_card.display_name if p2_card != null else "-",
-			"p1_hp": maxi(0, p1_data.current_hp),
-			"p1_sp": maxi(0, p1_data.current_sp),
-			"p2_hp": maxi(0, p2_data.current_hp),
-			"p2_sp": maxi(0, p2_data.current_sp),
-			"pre_mom": pre_mom,
-			"post_mom": post_mom,
-			"p1_dmg": int(p1_res.get("dmg_dealt", 0)),
-			"p2_dmg": int(p2_res.get("dmg_dealt", 0)),
-			"headline": headline,
-			"tags": tape_tags,
-		})
-
-
-func _apply_wall_crush(player_id: int, amount: int) -> void:
-	var character: CharacterData = p1_data if player_id == 1 else p2_data
-	var attacker_id: int = 2 if player_id == 1 else 1
-	var final_amount: int = amount
-	
-	for mod: BaseModifierData in CombatRulesScript.get_all_modifiers_for(attacker_id):
-		final_amount += mod.wall_crush_damage_bonus
-	if RunManager.is_daily_mode and RunManager.active_daily_mutator == "WALL_CRUSH_FRENZY":
-		final_amount += 2
-	var wc_haz: Dictionary = get_active_arena_hazard()
-	if str(wc_haz.get("id", "")) in ["ELECTRIFIED_CAGE", "ROUGH_ASPHALT"]:
-		final_amount += 1
-	
-	emit_signal("wall_crush_occurred", player_id, final_amount)
-	combat_callout.emit(player_id, "WALL CRUSH -" + str(final_amount) + "!", Color(1.0, 0.25, 0.25))
-	emit_signal("combat_log_updated", ">> P" + str(player_id) + " CRUSHED against the wall!")
-	
-	if character.current_sp >= final_amount:
-		character.current_sp -= final_amount
-		emit_signal("combat_log_updated", "   Lost " + str(final_amount) + " SP to hold ground.")
-	else:
-		var sp_paid: int = character.current_sp
-		var hp_damage: int = final_amount - sp_paid
-		
-		character.current_sp = 0
-		character.current_hp -= hp_damage
-		
-		emit_signal("combat_log_updated", "   Lost " + str(sp_paid) + " SP and took " + str(hp_damage) + " HP DAMAGE!")
-		emit_signal("damage_dealt", player_id, hp_damage, false)
-
 ## Returns true if [param player_id] has any equipment or sponsor that disables Supers.
 func is_super_disabled(player_id: int) -> bool:
 	for mod: BaseModifierData in CombatRulesScript.get_all_modifiers_for(player_id):
@@ -600,188 +442,9 @@ func get_effective_combo_sp_rate(owner_id: int) -> int:
 		return maxi(2, 4 - bonus)
 	return 0
 
-func _advance_combo_hits(owner_id: int, hits: int) -> void:
-	var character: CharacterData = p1_data if owner_id == 1 else p2_data
-	var rate: int = get_effective_combo_sp_rate(owner_id)
-	for _i in range(hits):
-		character.combo_action_count += 1
-		if rate > 0 and (character.combo_action_count % rate == 0):
-			character.current_sp = mini(character.current_sp + 1, character.max_sp)
-			combat_callout.emit(owner_id, "RELENTLESS +1 SP!", Color(0.45, 1.0, 0.55))
-			emit_signal("combat_log_updated", ">> Flow! P" + str(owner_id) + " recovers 1 SP.")
-
-func _apply_phase_1_self_effects(owner_id: int, my_card: ActionData, hits: int = -1) -> void:
-	var character: CharacterData = p1_data if owner_id == 1 else p2_data
-	var total_hits: int = hits if hits > 0 else maxi(1, my_card.repeat_count)
-	
-	for i in range(total_hits):
-		var actual_recover: int = my_card.recover_value
-		if my_card.type == ActionData.Type.DEFENCE and my_card.damage == 0:
-			actual_recover += 1
-		
-		if actual_recover > 0: 
-			character.current_sp = mini(character.current_sp + actual_recover, character.max_sp)
-			
-		if my_card.heal_value > 0: 
-			character.current_hp = mini(character.current_hp + my_card.heal_value, character.max_hp)
-			emit_signal("healing_received", owner_id, my_card.heal_value)
-
-		if my_card.heal_value > 0 or my_card.fall_back_value > 0:
-			if has_status(owner_id, "Injured"):
-				remove_status(owner_id, "Injured")
-				emit_signal("combat_log_updated", ">> P" + str(owner_id) + " cures Injury!")
-
-func _apply_phase_2_combat_effects(owner_id: int, target_id: int, my_card: ActionData, enemy_card: ActionData, target_is_immune: bool, hits: int = -1, enemy_active: bool = true) -> Dictionary:
-	var character: CharacterData = p1_data if owner_id == 1 else p2_data
-	var target: CharacterData = p2_data if owner_id == 1 else p1_data
-	var result: Dictionary = {
-		"fatal": false,
-		"opening": 0,
-		"opportunity": 0,
-		"dmg_dealt": 0,
-		"blocked": false,
-		"guard_broken": false,
-		"retaliated": 0,
-	}
-	
-	if target_is_immune:
-		emit_signal("combat_log_updated", "P" + str(owner_id) + " attack NULLIFIED (Dodge/Parry)!")
-		emit_signal("status_applied", owner_id, "MISS")
-		emit_signal("status_applied", target_id, "DODGED")
-		return result
-
-	var dmg_mod: int = 0
-	var attacker_block_mod: int = 0 
-	var defender_block_mod: int = 0
-	var thorns_dmg: int = 0
-	
-	for mod: BaseModifierData in CombatRulesScript.get_all_modifiers_for(owner_id):
-		dmg_mod += mod.damage_modifier
-		attacker_block_mod += mod.block_modifier
-		
-	for mod: BaseModifierData in CombatRulesScript.get_all_modifiers_for(target_id):
-		defender_block_mod += mod.block_modifier
-		thorns_dmg += mod.thorns
-		
-	if owner_id == 1:
-		attacker_block_mod += state.p1_gym_block_bonus
-	elif target_id == 1:
-		defender_block_mod += state.p1_gym_block_bonus
-
-	if RunManager.is_daily_mode:
-		if RunManager.active_daily_mutator == "GLASS_CANNON":
-			dmg_mod += 1
-		elif RunManager.active_daily_mutator == "IRON_DEFENCE":
-			attacker_block_mod += 1
-			defender_block_mod += 1
-		
-	var total_hits: int = hits if hits > 0 else maxi(1, my_card.repeat_count)
-	for i in range(total_hits):
-		# Only buff cards that actually deal damage (so +Damage equipment doesn't turn Block/Positioning into attacks)
-		var total_damage: int = maxi(0, my_card.damage + dmg_mod) if my_card.damage > 0 else 0
-		var enemy_block: int = (maxi(0, enemy_card.block_value + defender_block_mod) if enemy_card.block_value > 0 else 0) if enemy_active else 0
-		
-		if my_card.guard_break:
-			if enemy_block > 0 and i == 0:
-				result["guard_broken"] = true
-				combat_callout.emit(target_id, "GUARD BREAK!", Color(1.0, 0.55, 0.15))
-			enemy_block = 0
-			
-		var net_damage: int = maxi(0, total_damage - enemy_block)
-		
-		if my_card.tiring > 0:
-			if target.tiring_drains_hp and target.current_sp < my_card.tiring:
-				var drain_amount: int = my_card.tiring
-				var sp_avail: int = target.current_sp
-				var hp_cost: int = drain_amount - sp_avail
-				target.current_sp = 0
-				target.current_hp -= hp_cost
-				combat_callout.emit(target_id, "TIRING -" + str(hp_cost) + " HP!", Color(1.0, 0.4, 0.25))
-				emit_signal("combat_log_updated", ">> Rage! P" + str(target_id) + " takes " + str(hp_cost) + " HP dmg instead of SP.")
-				emit_signal("damage_dealt", target_id, hp_cost, false)
-			else:
-				var prev_sp: int = target.current_sp
-				target.current_sp = maxi(0, target.current_sp - my_card.tiring)
-				var drained_sp: int = prev_sp - target.current_sp
-				if drained_sp > 0:
-					combat_callout.emit(target_id, "TIRING -" + str(drained_sp) + " SP", Color(1.0, 0.82, 0.35))
-				emit_signal("combat_log_updated", ">> Tiring! P" + str(target_id) + " drained of " + str(my_card.tiring) + " SP.")
-		
-		for effect: Dictionary in my_card.statuses_to_apply:
-			var s_name: String = str(effect.get("name", "Unknown"))
-			var s_val: int = int(effect.get("amount", 1))
-			var is_self: bool = bool(effect.get("self", false))
-			var dest_id: int = owner_id if is_self else target_id
-			
-			if not has_status(dest_id, s_name):
-				apply_status(dest_id, s_name, s_val)
-
-		if my_card.create_opening > 0:
-			emit_signal("combat_log_updated", "P" + str(owner_id) + " creates an Opening! (Lvl " + str(my_card.create_opening) + ")")
-			result["opening"] = my_card.create_opening
-		
-		if my_card.opportunity > 0:
-			result["opportunity"] = my_card.opportunity
-
-		if net_damage > 0:
-			target.current_hp -= net_damage
-			result["dmg_dealt"] = int(result["dmg_dealt"]) + net_damage
-			emit_signal("damage_dealt", target_id, net_damage, false)
-			emit_signal("combat_log_updated", "P" + str(owner_id) + " hits P" + str(target_id) + ": -" + str(net_damage) + " HP")
-			
-			if thorns_dmg > 0:
-				character.current_hp -= thorns_dmg
-				emit_signal("damage_dealt", owner_id, thorns_dmg, false)
-				emit_signal("combat_log_updated", ">> Spikes! P" + str(owner_id) + " took " + str(thorns_dmg) + " Thorns damage!")
-				
-				if character.current_hp <= 0:
-					result["fatal"] = true
-					return result
-					
-		elif total_damage > 0:
-			result["blocked"] = true
-			emit_signal("combat_log_updated", "P" + str(owner_id) + " attack blocked (0 Dmg).")
-			emit_signal("damage_dealt", target_id, 0, true)
-
-		if total_damage > 0 and enemy_active and enemy_card.retaliate:
-			var raw_recoil: int = total_damage
-			var self_block_val: int = maxi(0, my_card.block_value + attacker_block_mod) if my_card.block_value > 0 else 0
-			var self_block: int = self_block_val + my_card.dodge_value
-			var net_recoil: int = maxi(0, raw_recoil - self_block)
-			
-			if net_recoil > 0:
-				character.current_hp -= net_recoil
-				result["retaliated"] = int(result["retaliated"]) + net_recoil
-				combat_callout.emit(owner_id, "RETALIATE -" + str(net_recoil) + "!", Color(1.0, 0.35, 0.85))
-				emit_signal("damage_dealt", owner_id, net_recoil, false)
-				emit_signal("combat_log_updated", ">> RETALIATE! P" + str(target_id) + " reflects " + str(net_recoil) + " dmg!")
-				
-				if character.current_hp <= 0:
-					result["fatal"] = true
-					return result
-			else:
-				emit_signal("combat_log_updated", ">> RETALIATE! Reflected damage blocked by P" + str(owner_id) + ".")
-
-		if target.current_hp <= 0:
-			result["fatal"] = true
-			return result
-			
-	RunManager.check_danger_state()		
-	return result
-
 # ==============================================================================
 # HELPER FUNCTIONS
 # ==============================================================================
-
-func _calculate_projected_momentum(player_id: int, card: ActionData, is_active: bool, hits: int = -1) -> int:
-	if not is_active: return 0
-	var opp_val: int = _get_opportunity_value(player_id)
-	var total_hits: int = hits if hits > 0 else max(1, card.repeat_count)
-	# Opportunity applies once per action (not multiplied by Repeat)
-	return (card.momentum_gain * total_hits) + opp_val
-
-func _get_opportunity_value(player_id: int) -> int:
-	return state.p1_opportunity_stat if player_id == 1 else state.p2_opportunity_stat
 
 ## Returns how many hits (0..repeat_count) [param character] can afford for [param card].
 ## Opportunity discounts only the first hit; subsequent Repeat hits pay card.cost each while SP lasts.
@@ -803,183 +466,6 @@ func get_effective_repeat_count(character: CharacterData, card: ActionData, opp_
 	if character.can_pay_with_hp and (character.current_sp + character.current_hp) > first_hit_cost:
 		return 1
 	return 0
-
-func _pay_cost_for_hits(player_id: int, card: ActionData) -> int:
-	var character: CharacterData = p1_data if player_id == 1 else p2_data
-	var is_free: bool = (state.p1_locked_card != null if player_id == 1 else state.p2_locked_card != null)
-	var rage_is_on: bool = (state.p1_rage_active if player_id == 1 else state.p2_rage_active)
-	var opp_val: int = _get_opportunity_value(player_id)
-
-	var hits: int = get_effective_repeat_count(character, card, opp_val, is_free, rage_is_on)
-	if hits <= 0:
-		if rage_is_on and character.can_pay_with_hp:
-			emit_signal("combat_log_updated", ">> RAGE failed! Not enough HP.")
-		else:
-			emit_signal("combat_log_updated", ">> P" + str(player_id) + " Out of SP! Action Fails!")
-		return 0
-
-	var single_cost: int = max(0, card.cost)
-	var first_hit_cost: int = max(0, single_cost - opp_val)
-	var total_cost: int = 0 if is_free else (first_hit_cost + single_cost * (hits - 1))
-
-	if rage_is_on and character.can_pay_with_hp:
-		character.current_hp -= total_cost
-		combat_callout.emit(player_id, "RAGE -" + str(total_cost) + " HP!", Color(1.0, 0.3, 0.3))
-		emit_signal("combat_log_updated", ">> RAGE! P" + str(player_id) + " pays " + str(total_cost) + " HP.")
-		emit_signal("damage_dealt", player_id, total_cost, false)
-		return hits
-
-	if character.current_sp >= total_cost:
-		character.current_sp -= total_cost
-		return hits
-
-	if character.can_pay_with_hp and (character.current_sp + character.current_hp) > total_cost:
-		var sp_avail: int = character.current_sp
-		var hp_cost: int = total_cost - sp_avail
-		character.current_sp = 0
-		character.current_hp -= hp_cost
-		emit_signal("combat_log_updated", ">> Rage! P" + str(player_id) + " pays " + str(hp_cost) + " HP for action.")
-		emit_signal("damage_dealt", player_id, hp_cost, false)
-		return hits
-
-	emit_signal("combat_log_updated", ">> P" + str(player_id) + " Out of SP! Action Fails!")
-	return 0
-
-func _handle_status_damage(p1_started_injured: bool, p2_started_injured: bool) -> void:
-	for id: int in [1, 2]:
-		var player: CharacterData = p1_data if id == 1 else p2_data
-		var started_injured: bool = p1_started_injured if id == 1 else p2_started_injured
-		
-		for s_name: String in player.statuses.keys():
-			match s_name:
-				"Injured":
-					if started_injured:
-						player.current_hp -= 1
-						emit_signal("combat_log_updated", ">> P" + str(id) + " suffers Injury damage!")
-						emit_signal("damage_dealt", id, 1, false)
-				"Poison":
-					var stacks: int = int(player.statuses["Poison"])
-					player.current_hp -= stacks
-					emit_signal("combat_log_updated", ">> P" + str(id) + " takes Poison dmg!")
-					emit_signal("damage_dealt", id, stacks, false)
-
-func _handle_death(winner_id: int) -> void:
-	if RunManager != null and RunManager.is_training_mode and bool(RunManager.training_config.get("auto_refill_hp", true)):
-		if p1_data != null:
-			p1_data.current_hp = p1_data.max_hp
-		if p2_data != null:
-			p2_data.current_hp = p2_data.max_hp
-		return
-	if current_state == State.GAME_OVER:
-		return
-	current_state = State.GAME_OVER
-	state.p1_action_queue = null
-	state.p2_action_queue = null
-
-	var game_winner: int = 0
-	if p1_data.current_hp > 0: game_winner = 1
-	elif p2_data.current_hp > 0: game_winner = 2
-	else: game_winner = winner_id 
-	
-	if game_winner == 1 and RunManager.is_arcade_mode:
-		var heal_amt: int = 0
-		for mod: BaseModifierData in CombatRulesScript.get_all_modifiers_for(1):
-			heal_amt += mod.heal_on_win
-		
-		if heal_amt > 0:
-			p1_data.current_hp = mini(p1_data.current_hp + heal_amt, p1_data.max_hp)
-			emit_signal("combat_log_updated", ">> Victory Sustain! Recovered " + str(heal_amt) + " HP.")
-			DebugLog.log("Victory Heal: +%d HP" % heal_amt)
-
-	if not is_fast_simulating and not current_fight_tape.is_empty():
-		last_completed_fight_tape = FightTapeStoreScript.finish_and_save_tape(current_fight_tape, game_winner)
-		current_fight_tape = {}
-
-	if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
-		broadcast_state_snapshot()
-
-	emit_signal("game_over", game_winner)
-
-func _check_reversal_state() -> void:
-	var active_attacker: int = get_attacker()
-	
-	if state.attacker_override != 0:
-		state.current_combo_attacker = state.attacker_override 
-		if state.attacker_override == 1: state.p2_must_opener = true
-		else: state.p1_must_opener = true
-		return
-
-	if active_attacker != 0:
-		var att_data: CharacterData = p1_data if active_attacker == 1 else p2_data
-		if att_data.current_sp <= 0:
-			emit_signal("combat_log_updated", ">> Attacker Out of SP. Combo Ends.")
-			state.current_combo_attacker = 0 
-		else:
-			state.current_combo_attacker = active_attacker
-	else:
-		state.current_combo_attacker = 0
-
-func _handle_locks(winner_id: int, p1_active: bool = true, p2_active: bool = true) -> void:
-	state.p1_locked_card = null; state.p2_locked_card = null
-	var p1_multi: bool = p1_active and state.p1_action_queue != null and state.p1_action_queue.multi_limit > 0
-	var p2_multi: bool = p2_active and state.p2_action_queue != null and state.p2_action_queue.multi_limit > 0
-	if not p1_multi and not p2_multi:
-		return
-	var locker_id: int = 0
-	if p1_multi and p2_multi:
-		locker_id = winner_id
-	elif p1_multi:
-		locker_id = 1
-	else:
-		locker_id = 2
-	var target_card_obj: ActionData = state.p2_action_queue if locker_id == 1 else state.p1_action_queue
-	emit_signal("combat_log_updated", "Multi Triggered! Opponent Locked.")
-	if locker_id == 1:
-		state.p2_locked_card = target_card_obj
-	else:
-		state.p1_locked_card = target_card_obj
-
-func _update_turn_constraints(p1_res: Dictionary, p2_res: Dictionary, p1_card: ActionData, p2_card: ActionData, p1_parry_win: bool, p2_parry_win: bool, p1_active: bool = true, p2_active: bool = true) -> void:
-	var next_p1_limit: int = 99
-	var next_p2_limit: int = 99
-	var next_p1_opening: int = 0
-	var next_p2_opening: int = 0
-	state.p1_must_opener = false; state.p2_must_opener = false
-	state.p1_from_multi = false; state.p2_from_multi = false
-	
-	var p1_open: int = int(p1_res.get("opening", 0))
-	var p2_open: int = int(p2_res.get("opening", 0))
-	if p1_open > 0:
-		next_p2_limit = mini(next_p2_limit, p1_open) 
-		next_p1_opening = p1_open 
-	if p2_open > 0:
-		next_p1_limit = mini(next_p1_limit, p2_open)
-		next_p2_opening = p2_open
-	
-	if p1_active and p1_card.multi_limit > 0:
-		next_p1_limit = mini(next_p1_limit, p1_card.multi_limit)
-		state.p1_from_multi = true
-	if p2_active and p2_card.multi_limit > 0:
-		next_p2_limit = mini(next_p2_limit, p2_card.multi_limit)
-		state.p2_from_multi = true
-		
-	if p1_parry_win:
-		state.p2_must_opener = true
-		emit_signal("combat_log_updated", ">> P2 is unbalanced! Must use Opener next turn.")
-	if p2_parry_win:
-		state.p1_must_opener = true
-		emit_signal("combat_log_updated", ">> P1 is unbalanced! Must use Opener next turn.")
-
-	state.p1_cost_limit = next_p1_limit
-	state.p2_cost_limit = next_p2_limit
-	state.p1_opening_stat = next_p1_opening
-	state.p2_opening_stat = next_p2_opening
-
-	state.p1_opportunity_stat = int(p1_res.get("opportunity", 0))
-	state.p2_opportunity_stat = int(p2_res.get("opportunity", 0))
-	
-	if state.p1_opportunity_stat > 0: emit_signal("combat_log_updated", "P1 gains Opportunity.")
-	if state.p2_opportunity_stat > 0: emit_signal("combat_log_updated", "P2 gains Opportunity.")
 
 func swap_priority() -> void:
 	state.priority_player = 3 - state.priority_player
@@ -1040,70 +526,18 @@ func get_active_arena_hazard() -> Dictionary:
 
 
 func get_arena_hazard_info(env_name: String) -> Dictionary:
-	match env_name:
-		"Cage":
-			return { "id": "ELECTRIFIED_CAGE", "name": "Electrified Fence", "desc": "+1 Wall Crush damage on both walls." }
-		"Ring":
-			return { "id": "HOT_SPOTLIGHTS", "name": "Blinding Spotlights", "desc": "Both fighters start with +1 Opportunity." }
-		"Subway":
-			return { "id": "THIRD_RAIL", "name": "Third Rail Surge", "desc": "Both fighters start with +1 SP." }
-		"Dojo":
-			return { "id": "SACRED_TATAMI", "name": "Sacred Tatami", "desc": "Both fighters start with +1 Barrier." }
-		"Rooftop":
-			return { "id": "GALE_WINDS", "name": "Gale Winds", "desc": "Both fighters start with +1 Opportunity." }
-		"Street":
-			return { "id": "ROUGH_ASPHALT", "name": "Rough Asphalt", "desc": "+1 Wall Crush damage on both walls." }
-		"Colosseum":
-			return { "id": "ROARING_CROWD", "name": "Roaring Crowd", "desc": "Both fighters start with +1 SP." }
-	return {}
+	return ArenaCatalogScript.get_arena_hazard_info(env_name)
 
 
 func apply_environment_rules(env_type: String) -> void:
 	current_environment_name = env_type
-	match env_type:
-		"Cage": TOTAL_MOMENTUM_SLOTS = 4
-		"Ring": TOTAL_MOMENTUM_SLOTS = 6
-		"Subway": TOTAL_MOMENTUM_SLOTS = 6
-		"Dojo": TOTAL_MOMENTUM_SLOTS = 8
-		"Rooftop": TOTAL_MOMENTUM_SLOTS = 8
-		"Street": TOTAL_MOMENTUM_SLOTS = 10
-		"Colosseum": TOTAL_MOMENTUM_SLOTS = 12
-		_: TOTAL_MOMENTUM_SLOTS = 8 
-			
-	MOMENTUM_P1_MAX = int(TOTAL_MOMENTUM_SLOTS / 2.0)
-	MOMENTUM_P2_START = MOMENTUM_P1_MAX + 1
-	
+	var cfg: Dictionary = ArenaCatalogScript.get_momentum_config(env_type)
+	TOTAL_MOMENTUM_SLOTS = int(cfg["total"])
+	MOMENTUM_P1_MAX = int(cfg["p1_max"])
+	MOMENTUM_P2_START = int(cfg["p2_start"])
 	DebugLog.log(">>> ENVIRONMENT SET: " + env_type + " (Momentum: " + str(TOTAL_MOMENTUM_SLOTS) + ")")
 
 const MAX_BIDE_STACKS: int = 1
-
-func _consume_patient_bide(player_id: int, card: ActionData) -> bool:
-	var character: CharacterData = p1_data if player_id == 1 else p2_data
-	if not character.has_bide_mechanic:
-		return false
-	var stacks: int = character.patient_bide_stacks
-	if stacks <= 0 and character.patient_buff_active:
-		stacks = 1
-	# Bide only empowers OFFENCE actions that deal damage (not defensive counters like Counter Strike).
-	if stacks > 0 and card.damage > 0 and card.type == ActionData.Type.OFFENCE:
-		card.damage += stacks
-		character.patient_bide_stacks = 0
-		character.patient_buff_active = false
-		combat_callout.emit(player_id, "BIDE +%d DMG!" % stacks, Color(1.0, 0.88, 0.3))
-		emit_signal("combat_log_updated", ">> P" + str(player_id) + " BIDE Unleashed! (+" + str(stacks) + " Dmg)")
-		return true
-	return false
-
-func _grant_patient_bide_if_clean_defence(player_id: int, card: ActionData, took_damage: bool, consumed_bide: bool) -> void:
-	var character: CharacterData = p1_data if player_id == 1 else p2_data
-	if not character.has_bide_mechanic:
-		return
-	if card.type == ActionData.Type.DEFENCE and not took_damage and not consumed_bide:
-		if character.patient_bide_stacks < MAX_BIDE_STACKS:
-			character.patient_bide_stacks += 1
-			character.patient_buff_active = true
-			combat_callout.emit(player_id, "BIDE +%d DMG" % character.patient_bide_stacks, Color(0.55, 0.85, 1.0))
-			emit_signal("combat_log_updated", ">> P" + str(player_id) + " Bides their time! (Next Attack +" + str(character.patient_bide_stacks) + " Dmg)")
 
 func get_struggle_action(force_type: ActionData.Type) -> ActionData:
 	var action: ActionData = ActionData.new()
@@ -1133,25 +567,10 @@ func remove_status(target_id: int, status_name: String) -> void:
 		emit_signal("status_applied", target_id, "CURED")
 
 func _load_backgrounds() -> void:
-	var path: String = "res://Art/Background/"
-	var dir: DirAccess = DirAccess.open(path)
-	
-	if dir:
-		dir.list_dir_begin()
-		var file_name: String = dir.get_next()
-		
-		while file_name != "":
-			if not dir.current_is_dir():
-				var clean_name: String = file_name.replace(".import", "").replace(".remap", "")
-				if clean_name.ends_with(".png") or clean_name.ends_with(".jpg"):
-					var key: String = clean_name.get_basename()
-					if not environment_backgrounds.has(key):
-						environment_backgrounds[key] = load(path + clean_name)
-						DebugLog.log(">> Loaded Environment Art: " + key)
-			
-			file_name = dir.get_next()
-	else:
-		DebugLog.log("ERROR: Could not find 'res://Art/Background/' folder.")
+	var loaded: Dictionary = ArenaCatalogScript.load_backgrounds()
+	for key: String in loaded.keys():
+		if not environment_backgrounds.has(key):
+			environment_backgrounds[key] = loaded[key]
 
 func _update_dynamic_music() -> void:
 	if is_fast_simulating or p1_data == null or p1_data.max_hp <= 0: return
@@ -1176,76 +595,13 @@ func broadcast_state_snapshot() -> void:
 	# Only the authoritative headless server (or the host, if P2P) with connected peers broadcasts truth
 	if is_fast_simulating or not multiplayer.has_multiplayer_peer() or not multiplayer.is_server() or multiplayer.get_peers().is_empty():
 		return
-		
-	var snapshot: Dictionary = {
-		"match_state": state.to_dict(),
-		"p1_hp": p1_data.current_hp,
-		"p1_sp": p1_data.current_sp,
-		"p2_hp": p2_data.current_hp,
-		"p2_sp": p2_data.current_sp,
-		"p1_statuses": p1_data.statuses.duplicate(true),
-		"p2_statuses": p2_data.statuses.duplicate(true),
-		"p1_combo": p1_data.combo_action_count,
-		"p2_combo": p2_data.combo_action_count,
-		"p1_bide": p1_data.patient_buff_active,
-		"p2_bide": p2_data.patient_buff_active,
-		"p1_bide_stacks": p1_data.patient_bide_stacks,
-		"p2_bide_stacks": p2_data.patient_bide_stacks,
-		"p1_used_super": p1_data.has_used_super,
-		"p2_used_super": p2_data.has_used_super,
-		"p1_locked_card_data": CombatRulesScript.serialize_action_snapshot(state.p1_locked_card),
-		"p2_locked_card_data": CombatRulesScript.serialize_action_snapshot(state.p2_locked_card),
-		"checksum": CombatSnapshotScript.from_game_manager(self, RunManager).compute_checksum(),
-	}
-	
+	var snapshot: Dictionary = MatchSyncServiceScript.build_snapshot_payload(self, RunManager)
 	DebugLog.log("📡 [SERVER] Broadcasting Authoritative Snapshot to Clients...")
 	receive_state_snapshot.rpc(snapshot)
 
 
 @rpc("authority", "call_remote", "reliable")
 func receive_state_snapshot(snapshot: Dictionary) -> void:
-	var local_checksum: int = CombatSnapshotScript.from_game_manager(self, RunManager).compute_checksum()
-	var remote_checksum: int = int(snapshot.get("checksum", -1))
-	if remote_checksum >= 0 and local_checksum != remote_checksum:
-		DebugLog.log("⚠️ [SYNC CHECK] State diverged (local=" + str(local_checksum) + ", server=" + str(remote_checksum) + "). Enforcing server snapshot.")
-	else:
-		DebugLog.log("📥 [CLIENT] Received Authoritative Snapshot. Enforcing server math.")
-	
-	# 1. Overwrite Core Health, SP, Status & Passive State
-	p1_data.current_hp = int(snapshot.get("p1_hp", p1_data.current_hp))
-	p1_data.current_sp = int(snapshot.get("p1_sp", p1_data.current_sp))
-	p2_data.current_hp = int(snapshot.get("p2_hp", p2_data.current_hp))
-	p2_data.current_sp = int(snapshot.get("p2_sp", p2_data.current_sp))
-	if snapshot.has("p1_statuses"):
-		p1_data.statuses = (snapshot["p1_statuses"] as Dictionary).duplicate(true)
-	if snapshot.has("p2_statuses"):
-		p2_data.statuses = (snapshot["p2_statuses"] as Dictionary).duplicate(true)
-	p1_data.combo_action_count = int(snapshot.get("p1_combo", p1_data.combo_action_count))
-	p2_data.combo_action_count = int(snapshot.get("p2_combo", p2_data.combo_action_count))
-	p1_data.patient_buff_active = bool(snapshot.get("p1_bide", p1_data.patient_buff_active))
-	p2_data.patient_buff_active = bool(snapshot.get("p2_bide", p2_data.patient_buff_active))
-	p1_data.patient_bide_stacks = int(snapshot.get("p1_bide_stacks", 1 if p1_data.patient_buff_active else 0))
-	p2_data.patient_bide_stacks = int(snapshot.get("p2_bide_stacks", 1 if p2_data.patient_buff_active else 0))
-	p1_data.has_used_super = bool(snapshot.get("p1_used_super", p1_data.has_used_super))
-	p2_data.has_used_super = bool(snapshot.get("p2_used_super", p2_data.has_used_super))
-	
-	# 2. Overwrite the MatchState Variables
-	var ms_data: Dictionary = snapshot.get("match_state", {})
-	state.from_dict(ms_data)
-	
-	# 3. Re-hydrate Locked Cards faithfully (supports Technical +, Feint combos, and Struggle)
-	var p1_locked_dict: Dictionary = snapshot.get("p1_locked_card_data", {})
-	var p2_locked_dict: Dictionary = snapshot.get("p2_locked_card_data", {})
-	if not p1_locked_dict.is_empty():
-		state.p1_locked_card = CombatRulesScript.deserialize_action_snapshot(p1_locked_dict)
-	else:
-		var p1_card_name: String = str(ms_data.get("p1_locked_card_name", ""))
-		state.p1_locked_card = ClassFactory.find_action_resource(p1_card_name) if p1_card_name != "" else null
-	if not p2_locked_dict.is_empty():
-		state.p2_locked_card = CombatRulesScript.deserialize_action_snapshot(p2_locked_dict)
-	else:
-		var p2_card_name: String = str(ms_data.get("p2_locked_card_name", ""))
-		state.p2_locked_card = ClassFactory.find_action_resource(p2_card_name) if p2_card_name != "" else null
-	
-	# 4. Refresh HUD visuals without re-triggering SELECTION/FEINT state transitions
+	MatchSyncServiceScript.apply_snapshot_payload(self, RunManager, snapshot)
+	# Refresh HUD visuals without re-triggering SELECTION/FEINT state transitions
 	snapshot_applied.emit()

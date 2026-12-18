@@ -2,6 +2,9 @@ extends Control
 
 const CustomFighterStoreScript = preload("res://Scripts/Meta/CustomFighterStore.gd")
 const DeckStatsBarScript = preload("res://Scripts/UI/DeckStatsBar.gd")
+const DeckRecipeCatalogScript = preload("res://Scripts/Data/DeckRecipeCatalog.gd")
+const CustomFighterCardPoolScript = preload("res://Scripts/UI/CustomFighterCardPool.gd")
+const CustomFighterShareModalScript = preload("res://Scripts/UI/CustomFighterShareModal.gd")
 const CARD_DISPLAY_SCENE: PackedScene = preload("res://Scenes/CardDisplay.tscn")
 
 const CLASS_ORDER: Array[CharacterData.ClassType] = [
@@ -11,38 +14,7 @@ const CLASS_ORDER: Array[CharacterData.ClassType] = [
 	CharacterData.ClassType.TECHNICAL,
 ]
 
-const DECK_RECIPES: Array[Dictionary] = [
-	{
-		"name": "Heavy Crusher",
-		"class_type": CharacterData.ClassType.HEAVY,
-		"cards": ["Basic Light", "Basic Block", "Master Heavy", "Master Block", "Drive Forward", "Lariat", "Headbutt", "Crushing Block"],
-	},
-	{
-		"name": "Patient Counter",
-		"class_type": CharacterData.ClassType.PATIENT,
-		"cards": ["Basic Light", "Basic Block", "Master Parry", "Guarded Parry", "Read Defence", "Resounding Parry", "Resounding Counter", "Final Strike"],
-	},
-	{
-		"name": "Quick Rushdown",
-		"class_type": CharacterData.ClassType.QUICK,
-		"cards": ["Basic Light", "Basic Dodge", "Master Light", "Adept Dodge", "One Two", "Quick Dodge", "Flying Kick", "Vital Strike"],
-	},
-	{
-		"name": "Technical Lock",
-		"class_type": CharacterData.ClassType.TECHNICAL,
-		"cards": ["Basic Light", "Basic Technical", "Master Tech", "Master Positioning", "Grab", "Throw", "Breakout", "Master Reversal"],
-	},
-	{
-		"name": "Wall Crush Rush",
-		"class_type": CharacterData.ClassType.HEAVY,
-		"cards": ["Basic Light", "Basic Block", "Drive Forward", "Lariat", "Drop Kick", "Perfect Block", "Create Space", "Overwhelming Aura"],
-	},
-	{
-		"name": "Balanced Dojo",
-		"class_type": CharacterData.ClassType.PATIENT,
-		"cards": ["Basic Light", "Basic Heavy", "Basic Block", "Basic Dodge", "Master Parry", "Master Tech", "Perfect Block", "Go with the Flow"],
-	},
-]
+const DECK_RECIPES: Array[Dictionary] = DeckRecipeCatalogScript.DECK_RECIPES
 
 var _saved_fighters: Array[Dictionary] = []
 var _editing_id: String = ""
@@ -75,9 +47,7 @@ var _recipe_status_lbl: Label = null
 var _recipe_craft_btn: Button = null
 var _sparring_opp_opt: OptionButton = null
 var _sparring_presets: Array[PresetCharacter] = []
-var _import_overlay: ColorRect = null
-var _import_input: LineEdit = null
-var _import_err_lbl: Label = null
+var _share_modal: Control = null
 
 
 func _ready() -> void:
@@ -659,22 +629,7 @@ func _refresh_editor_visuals() -> void:
 
 
 static func evaluate_recipe(recipe_cards: Array, path: String = CardCollectionStore.STORE_PATH) -> Dictionary:
-	var owned: Array[String] = []
-	var missing: Array[String] = []
-	var total_dust: int = 0
-	var all_actions: Array[ActionData] = CardCollectionStore.get_all_actions()
-	var action_by_name: Dictionary = {}
-	for a: ActionData in all_actions:
-		action_by_name[a.display_name] = a
-	for c_var: Variant in recipe_cards:
-		var cname: String = str(c_var)
-		if CardCollectionStore.is_card_owned(cname, path):
-			owned.append(cname)
-		else:
-			missing.append(cname)
-			var act: ActionData = action_by_name.get(cname) as ActionData
-			total_dust += CardCollectionStore.get_craft_cost(act)
-	return { "owned": owned, "missing": missing, "total_dust": total_dust }
+	return DeckRecipeCatalogScript.evaluate_recipe(recipe_cards, path)
 
 
 func _refresh_recipe_status() -> void:
@@ -816,45 +771,14 @@ func _on_test_in_arena_pressed() -> void:
 
 
 func _refresh_card_pool() -> void:
-	for c: Node in _card_grid.get_children():
-		c.queue_free()
-
-	var pool: Array[ActionData] = CardCollectionStore.get_owned_actions(CustomFighterStoreScript.get_legal_card_pool(_selected_class, _is_sandbox))
-	for action: ActionData in pool:
-		if _card_filter == 1 and action.type != ActionData.Type.OFFENCE:
-			continue
-		if _card_filter == 2 and action.type != ActionData.Type.DEFENCE:
-			continue
-
-		var wrapper: Button = Button.new()
-		wrapper.custom_minimum_size = Vector2(148, 205)
-		wrapper.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		wrapper.flat = true
-
-		var disp: Control = CARD_DISPLAY_SCENE.instantiate() as Control
-		wrapper.add_child(disp)
-		disp.call("set_card_data", action)
-		disp.scale = Vector2(0.62, 0.62)
-		disp.position = Vector2(4, 6)
-		disp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-		var equipped: bool = action.display_name in _selected_cards
-		disp.modulate = Color.WHITE if equipped else Color(0.55, 0.55, 0.6, 0.85)
-		if equipped:
-			var badge: Label = Label.new()
-			badge.text = "EQUIPPED"
-			badge.position = Vector2(36, 0)
-			badge.z_index = 10
-			badge.add_theme_font_size_override("font_size", 13)
-			badge.add_theme_color_override("font_color", Color.WHITE)
-			badge.add_theme_color_override("font_outline_color", Color.BLACK)
-			badge.add_theme_constant_override("outline_size", 4)
-			badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			wrapper.add_child(badge)
-
-		var card_name: String = action.display_name
-		wrapper.pressed.connect(func() -> void: _toggle_card(card_name))
-		_card_grid.add_child(wrapper)
+	CustomFighterCardPoolScript.populate_grid(
+		_card_grid,
+		_selected_class,
+		_is_sandbox,
+		_card_filter,
+		_selected_cards,
+		_toggle_card
+	)
 
 
 func _toggle_card(card_name: String) -> void:
@@ -942,115 +866,14 @@ func _on_copy_share_code_pressed() -> void:
 
 
 func _open_import_modal() -> void:
-	AudioManager.play_sfx("ui_click")
-	if _import_overlay == null:
-		_build_import_modal()
-	if _import_err_lbl != null:
-		_import_err_lbl.text = ""
-	if _import_input != null:
-		var clip: String = DisplayServer.clipboard_get().strip_edges() if DisplayServer.get_name() != "headless" else ""
-		_import_input.text = clip if clip.begins_with(CustomFighterStoreScript.SHARE_PREFIX) else ""
-		_import_input.grab_focus()
-	_import_overlay.visible = true
+	if _share_modal == null:
+		_share_modal = CustomFighterShareModalScript.new() as Control
+		add_child(_share_modal)
+		_share_modal.connect("fighter_imported", _on_share_fighter_imported)
+	_share_modal.call("open_modal")
 
 
-func _build_import_modal() -> void:
-	_import_overlay = ColorRect.new()
-	_import_overlay.name = "ImportShareCodeOverlay"
-	_import_overlay.color = Color(0.0, 0.0, 0.0, 0.78)
-	_import_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_import_overlay.visible = false
-	add_child(_import_overlay)
-
-	var center: CenterContainer = CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_import_overlay.add_child(center)
-
-	var panel: PanelContainer = _make_panel(Color(0.08, 0.08, 0.10, 0.98), Color(0.85, 0.85, 0.85, 1.0))
-	panel.custom_minimum_size = Vector2(540, 220)
-	center.add_child(panel)
-
-	var vb: VBoxContainer = VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 12)
-	panel.add_child(vb)
-
-	var title: Label = Label.new()
-	title.text = "IMPORT FIGHTER SHARE CODE"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 18)
-	vb.add_child(title)
-
-	var hint: Label = Label.new()
-	hint.text = "Paste a CLASH1:... code shared by a friend (auto-filled from clipboard if present)."
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.add_theme_font_size_override("font_size", 12)
-	hint.add_theme_color_override("font_color", Color(0.72, 0.72, 0.72))
-	vb.add_child(hint)
-
-	_import_input = LineEdit.new()
-	_import_input.placeholder_text = "CLASH1:eyJ2IjoxLC..."
-	_import_input.custom_minimum_size = Vector2(0, 38)
-	vb.add_child(_import_input)
-
-	_import_err_lbl = Label.new()
-	_import_err_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_import_err_lbl.add_theme_font_size_override("font_size", 13)
-	_import_err_lbl.add_theme_color_override("font_color", Color(1.0, 0.45, 0.45))
-	vb.add_child(_import_err_lbl)
-
-	var row: HBoxContainer = HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 14)
-	vb.add_child(row)
-
-	var cancel_btn: Button = Button.new()
-	cancel_btn.text = "CANCEL"
-	cancel_btn.custom_minimum_size = Vector2(140, 38)
-	cancel_btn.pressed.connect(func() -> void:
-		AudioManager.play_sfx("ui_back")
-		_import_overlay.visible = false
-	)
-	row.add_child(cancel_btn)
-
-	var confirm_btn: Button = Button.new()
-	confirm_btn.text = "IMPORT & SAVE"
-	confirm_btn.custom_minimum_size = Vector2(170, 38)
-	confirm_btn.pressed.connect(_on_confirm_import_code)
-	row.add_child(confirm_btn)
-
-
-func _on_confirm_import_code() -> void:
-	if _import_input == null:
-		return
-	var res: Dictionary = CustomFighterStoreScript.decode_share_code(_import_input.text)
-	if not bool(res.get("ok", false)):
-		AudioManager.play_sfx("error")
-		if _import_err_lbl != null:
-			_import_err_lbl.text = str(res.get("error", "Invalid share code."))
-		return
-	var data: Dictionary = res["data"] as Dictionary
-	var swapped_cards: Array[String] = []
-	var deck_v: Variant = data.get("deck_cards", [])
-	if deck_v is Array:
-		var clean_deck: Array[String] = []
-		for cn_v: Variant in (deck_v as Array):
-			var cname: String = str(cn_v)
-			if CardCollectionStore.is_card_owned(cname):
-				clean_deck.append(cname)
-			else:
-				var orig_act: ActionData = ClassFactory.find_action_resource(cname)
-				var sub_name: String = "Basic Block" if (orig_act != null and orig_act.type == ActionData.Type.DEFENCE) else "Basic Light"
-				clean_deck.append(sub_name)
-				swapped_cards.append(cname)
-		data["deck_cards"] = clean_deck
-	var err: Error = CustomFighterStoreScript.save_fighter(data)
-	if err != OK:
-		AudioManager.play_sfx("error")
-		if _import_err_lbl != null:
-			_import_err_lbl.text = "Failed to save imported fighter."
-		return
-	AudioManager.play_sfx("ui_confirm")
-	_import_overlay.visible = false
+func _on_share_fighter_imported(data: Dictionary, swapped_cards: Array[String]) -> void:
 	_reload_saved_list()
 	_load_fighter_into_editor(data)
 	if _status_lbl != null:

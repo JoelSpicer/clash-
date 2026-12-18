@@ -8,4 +8,5 @@ character_name = "Cipher Sato"
 class_type = 3
 level = 6
 description = "Stamina-choke tactician combining Guard Break, Grab/Throw chains, and Tiring Parries."
-extra_skills = Array[String](["Master Tech", "Twist Arm", "Grab", "Throw", "Breakout", "Tiring Parry", "Read Defence", "Master Reversal"])
+extra_skills = Array[String]([])
+deck_override = Array[String](["Master Positioning", "Basic Light", "Master Light", "Discombobulate", "Master Tech", "Vital Strike", "Throw", "Hand Catch", "Read Offence", "Perfect Block"])

@@ -1,6 +1,6 @@
 # Session Handoff Log
 
-**Last Updated:** 2026-12-10
+**Last Updated:** 2026-12-18
 **Current Branch / Sync Status:** `main` (base `f6dd521` + uncommitted Simulation AI, Class Audio/Arena Hazards & Online Polish milestone).
 **Engine:** Godot **4.7.2-stable** (GDScript 2.0, strict static typing)
 
@@ -67,10 +67,20 @@
   - **UI Fixes (`LeagueVictoryScreen.tscn/.gd`, `CarouselHub.gd`):** Made `LeagueVictoryScreen` `StatsSummary` scrollable (`240px`) and tightened layout/button sizing so Continue/Retire/Save buttons always fit on screen; separated `CarouselHub` `help_btn` (`?`) and `_mute_btn` with a `10px` gap.
   - **0 GDScript Warnings & `DebugLog`:** Fixed all unused-variable/parameter, integer-division, signal-shadowing, and `STATIC_CALLED_ON_INSTANCE` warnings across `res://Scripts`, and routed all 90 bare `print()` calls in gameplay/UI/system scripts through `DebugLog.log()`.
   - **Boss Modifiers & Housekeeping:** Removed duplicate `Data/BossModifiers/IronWall.tres`, renamed `CounterMaster.tres` (`Counter Master's Guard` / `THE COUNTER MASTER`) to avoid colliding with `grandmaster.tres`, removed temporary diagnostic files, and added `class_balance_report.json` to `.gitignore`.
-  - **Verified:** **0 GDScript warnings**, `172 PASSED / 0 FAILED` Regression, `60 PASSED / 0 FAILED` Smoke, `WEB_EXPORT_EXIT=0` (`../Web Export/index.html`). (Note: 1 engine-level `AudioStreamPlaybackPolyphonic` ObjectDB instance warning remains on headless `--quit`.)
+
+- **Preset Rework, Cost-0 Opener Alternatives & Architecture Refactoring (2026-12-17–18):**
+  - **Presets & Openers (`Data/Presets/*.tres`, `PresetCharacter.gd`, `ClassFactory.gd`, `master_positioning.tres`, `preparation.tres`):** Replaced the old 14 presets (removing Kaiji, Crash, and Basic Bob) with 8 10-card presets (4 Lv.1 basics: `Rocco Stone`, `Sora Lin`, `Jett Morales`, `Mina Park`; 4 Lv.6 curated `deck_override` builds: `Bastion Vance`, `Vesper Kaine`, `Volt Reyes`, `Cipher Sato`). Added `is_opener = true` to `Master Positioning` (`Recover 1, Heal 1, Fall Back 2`) and `Preparation` (`Recover 1, Opportunity 1, Fall Back 3`).
+  - **Core Architecture Decomposition:**
+    - `GameManager.gd`: Removed ~644 lines of dead legacy clash helpers and extracted `ArenaCatalog.gd` + `MatchSyncService.gd`.
+    - `BattleUI.gd`: Extracted `BattleHoverPreview.gd`, `BattleMomentumTrack.gd`, and `BattleLogPanel.gd`.
+    - `CustomFighterBuilder.gd`: Extracted `DeckRecipeCatalog.gd` (6 modernized 10-card recipes with Cost-0 Openers), `CustomFighterCardPool.gd`, and `CustomFighterShareModal.gd`.
+    - `CombatEngine.gd` & `BattleEffectsController.gd`: Extracted `CombatEngineStatus.gd`, `CombatEnginePresentation.gd`, `BattleClashAnimator.gd`, and `BattleBannerOverlays.gd`.
+    - `CombatRegressionSuite.gd` & Exit Leaks: Split into `CombatTestHarness.gd`, `TestsCombatCore.gd`, `TestsMetaAndEconomy.gd`, `TestsDojoTrials.gd`, and `TestsAIAndReplay.gd`; added `AudioManager._exit_tree()` cleanup eliminating `SceneSmokeSuite` ObjectDB/resource exit leaks.
+  - **Balance Telemetry Pass (`BalanceTelemetrySuite`):** Lv.1 Presets: `Rocco 45.0%`, `Sora 56.4%`, `Jett 48.1%`, `Mina 50.6%` (0 Struggle). Tuned `Cipher_Sato_Lv6.tres` (`Grab` → `Master Light`, `Tiring Parry` → `Vital Strike`, `Breakout` → `Basic Light`, `Basic Dodge` → `Perfect Block`), raising `Cipher_Lv6` from `17.6%` to `30.4%` (`Bastion 45.8%`, `Vesper 64.4%`, `Volt 62.0%`, stalemates `36 → 15`, 0 Struggle).
+  - **Verified:** **0 GDScript warnings**, `173 PASSED / 0 FAILED` Regression, `60 PASSED / 0 FAILED` Smoke (0 ObjectDB/resource leaks).
 
 ## Verification Commands (Godot 4.7.2-stable)
-- **Regression suite (172 tests):** `Godot_v4.7.2-stable_win64_console.exe --headless --path . Scenes/Tests/CombatRegressionSuite.tscn -- --quit-after-tests`
+- **Regression suite (173 tests):** `Godot_v4.7.2-stable_win64_console.exe --headless --path . Scenes/Tests/CombatRegressionSuite.tscn -- --quit-after-tests`
 - **Live-scene smoke suite (60 checks):** `Godot_v4.7.2-stable_win64_console.exe --headless --path . Scenes/Tests/SceneSmokeSuite.tscn -- --quit-after-tests`
 - **Web Export:** `Godot_v4.7.2-stable_win64_console.exe --headless --path . --export-release "Web" "../Web Export/index.html"`
 - **Windows Export (once templates installed):** `Godot_v4.7.2-stable_win64_console.exe --headless --path . --export-release "Windows Desktop" "../Windows Export/CLASH.exe"`

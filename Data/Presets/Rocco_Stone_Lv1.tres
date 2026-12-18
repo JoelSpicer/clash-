@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PresetCharacter" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/PresetCharacter.gd" id="1_rs1"]
+
+[resource]
+script = ExtResource("1_rs1")
+character_name = "Rocco Stone"
+class_type = 0
+level = 1
+description = "Street-forged Heavy fundamentals — 8 Basics plus Haymaker and Elbow Block."
+extra_skills = Array[String]([])
+deck_override = Array[String]([])

@@ -5,6 +5,8 @@ class_name CombatEngine
 ## Takes a CombatSnapshot + P1/P2 inputs and returns { snapshot, events, winner_id, p1_card, p2_card, fatal }.
 
 const CombatSnapshotScript = preload("res://Scripts/Battle/CombatSnapshot.gd")
+const CombatEngineStatusScript = preload("res://Scripts/Battle/CombatEngineStatus.gd")
+const CombatEnginePresentationScript = preload("res://Scripts/Battle/CombatEnginePresentation.gd")
 
 const MAX_BIDE_STACKS: int = 1
 const STATE_SELECTION: int = 1
@@ -270,24 +272,15 @@ static func _get_fighter(s: CombatSnapshotScript, id: int) -> Dictionary:
 
 
 static func _has_status(s: CombatSnapshotScript, id: int, status_name: String) -> bool:
-	var f: Dictionary = _get_fighter(s, id)
-	return (f.get("statuses", {}) as Dictionary).has(status_name)
+	return CombatEngineStatusScript.has_status(s, id, status_name)
 
 
 static func _apply_status(s: CombatSnapshotScript, id: int, status_name: String, value: int, events: Array[Dictionary]) -> void:
-	var f: Dictionary = _get_fighter(s, id)
-	var statuses: Dictionary = f["statuses"] as Dictionary
-	statuses[status_name] = value
-	events.append({ "type": "status", "target_id": id, "status": status_name })
-	events.append({ "type": "log", "text": ">> P" + str(id) + " gained status: " + status_name })
+	CombatEngineStatusScript.apply_status(s, id, status_name, value, events)
 
 
 static func _remove_status(s: CombatSnapshotScript, id: int, status_name: String, events: Array[Dictionary]) -> void:
-	var f: Dictionary = _get_fighter(s, id)
-	var statuses: Dictionary = f["statuses"] as Dictionary
-	if statuses.has(status_name):
-		statuses.erase(status_name)
-		events.append({ "type": "status", "target_id": id, "status": "CURED" })
+	CombatEngineStatusScript.remove_status(s, id, status_name, events)
 
 
 static func _get_opportunity(st: MatchState, id: int) -> int:
@@ -295,15 +288,11 @@ static func _get_opportunity(st: MatchState, id: int) -> int:
 
 
 static func _get_wall_momentum(s: CombatSnapshotScript, id: int) -> int:
-	return 1 if id == 1 else int(s.rules.get("total_momentum_slots", 8))
+	return CombatEngineStatusScript.get_wall_momentum(s, id)
 
 
 static func _is_super_disabled(s: CombatSnapshotScript, id: int) -> bool:
-	var f: Dictionary = _get_fighter(s, id)
-	for mod: BaseModifierData in (f.get("modifiers", []) as Array):
-		if mod != null and mod.disable_supers:
-			return true
-	return false
+	return CombatEngineStatusScript.is_super_disabled(s, id)
 
 
 static func _get_attacker(s: CombatSnapshotScript) -> int:
@@ -385,55 +374,15 @@ static func _pay_cost_for_hits(s: CombatSnapshotScript, player_id: int, card: Ac
 
 
 static func _consume_patient_bide(s: CombatSnapshotScript, player_id: int, card: ActionData, events: Array[Dictionary]) -> bool:
-	var f: Dictionary = _get_fighter(s, player_id)
-	if not bool(f.get("has_bide_mechanic", false)):
-		return false
-	var stacks: int = int(f.get("patient_bide_stacks", 0))
-	if stacks <= 0 and bool(f.get("patient_buff_active", false)):
-		stacks = 1
-	# Bide only empowers OFFENCE actions that deal damage (not defensive counters like Counter Strike).
-	if stacks > 0 and card.damage > 0 and card.type == ActionData.Type.OFFENCE:
-		card.damage += stacks
-		f["patient_bide_stacks"] = 0
-		f["patient_buff_active"] = false
-		events.append({ "type": "callout", "target_id": player_id, "text": "BIDE +%d DMG!" % stacks, "color": Color(1.0, 0.88, 0.3) })
-		events.append({ "type": "log", "text": ">> P" + str(player_id) + " BIDE Unleashed! (+" + str(stacks) + " Dmg)" })
-		return true
-	return false
+	return CombatEngineStatusScript.consume_patient_bide(s, player_id, card, events)
 
 
 static func _grant_patient_bide_if_clean_defence(s: CombatSnapshotScript, player_id: int, card: ActionData, took_damage: bool, consumed_bide: bool, events: Array[Dictionary]) -> void:
-	var f: Dictionary = _get_fighter(s, player_id)
-	if not bool(f.get("has_bide_mechanic", false)):
-		return
-	if card.type == ActionData.Type.DEFENCE and not took_damage and not consumed_bide:
-		var cur_stacks: int = int(f.get("patient_bide_stacks", 0))
-		if cur_stacks < MAX_BIDE_STACKS:
-			cur_stacks += 1
-			f["patient_bide_stacks"] = cur_stacks
-			f["patient_buff_active"] = true
-			events.append({ "type": "callout", "target_id": player_id, "text": "BIDE +%d DMG" % cur_stacks, "color": Color(0.55, 0.85, 1.0) })
-			events.append({ "type": "log", "text": ">> P" + str(player_id) + " Bides their time! (Next Attack +" + str(cur_stacks) + " Dmg)" })
+	CombatEngineStatusScript.grant_patient_bide_if_clean_defence(s, player_id, card, took_damage, consumed_bide, events)
 
 
 static func _advance_combo_hits(s: CombatSnapshotScript, owner_id: int, hits: int, events: Array[Dictionary]) -> void:
-	var f: Dictionary = _get_fighter(s, owner_id)
-	var bonus: int = 0
-	for mod: BaseModifierData in (f.get("modifiers", []) as Array):
-		if mod != null:
-			bonus += mod.combo_sp_regen_bonus
-	var base_rate: int = int(f.get("combo_sp_recovery_rate", 0))
-	var rate: int = 0
-	if base_rate > 0:
-		rate = maxi(2, base_rate - bonus)
-	elif bonus > 0:
-		rate = maxi(2, 4 - bonus)
-	for _i: int in range(hits):
-		f["combo_action_count"] = int(f["combo_action_count"]) + 1
-		if rate > 0 and (int(f["combo_action_count"]) % rate == 0):
-			f["current_sp"] = mini(int(f["current_sp"]) + 1, int(f["max_sp"]))
-			events.append({ "type": "callout", "target_id": owner_id, "text": "RELENTLESS +1 SP!", "color": Color(0.45, 1.0, 0.55) })
-			events.append({ "type": "log", "text": ">> Flow! P" + str(owner_id) + " recovers 1 SP." })
+	CombatEngineStatusScript.advance_combo_hits(s, owner_id, hits, events)
 
 
 static func _apply_phase_1_self_effects(s: CombatSnapshotScript, owner_id: int, my_card: ActionData, hits: int, events: Array[Dictionary]) -> void:
@@ -463,33 +412,7 @@ static func _calculate_projected_momentum(st: MatchState, player_id: int, card: 
 
 
 static func _apply_wall_crush(s: CombatSnapshotScript, player_id: int, amount: int, events: Array[Dictionary]) -> void:
-	var f: Dictionary = _get_fighter(s, player_id)
-	var attacker_id: int = 2 if player_id == 1 else 1
-	var attacker: Dictionary = _get_fighter(s, attacker_id)
-	var final_amount: int = amount
-
-	for mod: BaseModifierData in (attacker.get("modifiers", []) as Array):
-		if mod != null:
-			final_amount += mod.wall_crush_damage_bonus
-	if bool(s.rules.get("is_daily_mode", false)) and str(s.rules.get("daily_mutator", "")) == "WALL_CRUSH_FRENZY":
-		final_amount += 2
-	if str(s.rules.get("arena_hazard_id", "")) in ["ELECTRIFIED_CAGE", "ROUGH_ASPHALT"]:
-		final_amount += 1
-
-	events.append({ "type": "wall_crush", "target_id": player_id, "amount": final_amount })
-	events.append({ "type": "callout", "target_id": player_id, "text": "WALL CRUSH -" + str(final_amount) + "!", "color": Color(1.0, 0.25, 0.25) })
-	events.append({ "type": "log", "text": ">> P" + str(player_id) + " CRUSHED against the wall!" })
-
-	if int(f["current_sp"]) >= final_amount:
-		f["current_sp"] = int(f["current_sp"]) - final_amount
-		events.append({ "type": "log", "text": "   Lost " + str(final_amount) + " SP to hold ground." })
-	else:
-		var sp_paid: int = int(f["current_sp"])
-		var hp_damage: int = final_amount - sp_paid
-		f["current_sp"] = 0
-		f["current_hp"] = int(f["current_hp"]) - hp_damage
-		events.append({ "type": "log", "text": "   Lost " + str(sp_paid) + " SP and took " + str(hp_damage) + " HP DAMAGE!" })
-		events.append({ "type": "damage", "target_id": player_id, "amount": hp_damage, "is_blocked": false })
+	CombatEngineStatusScript.apply_wall_crush(s, player_id, amount, events)
 
 
 static func _apply_phase_2_combat_effects(
@@ -630,22 +553,7 @@ static func _apply_phase_2_combat_effects(
 
 
 static func _handle_status_damage(s: CombatSnapshotScript, p1_started_injured: bool, p2_started_injured: bool, events: Array[Dictionary]) -> void:
-	for id: int in [1, 2]:
-		var f: Dictionary = _get_fighter(s, id)
-		var started_injured: bool = p1_started_injured if id == 1 else p2_started_injured
-		var statuses: Dictionary = f.get("statuses", {}) as Dictionary
-		for s_name: String in statuses.keys():
-			match s_name:
-				"Injured":
-					if started_injured:
-						f["current_hp"] = int(f["current_hp"]) - 1
-						events.append({ "type": "log", "text": ">> P" + str(id) + " suffers Injury damage!" })
-						events.append({ "type": "damage", "target_id": id, "amount": 1, "is_blocked": false })
-				"Poison":
-					var stacks: int = int(statuses["Poison"])
-					f["current_hp"] = int(f["current_hp"]) - stacks
-					events.append({ "type": "log", "text": ">> P" + str(id) + " takes Poison dmg!" })
-					events.append({ "type": "damage", "target_id": id, "amount": stacks, "is_blocked": false })
+	CombatEngineStatusScript.handle_status_damage(s, p1_started_injured, p2_started_injured, events)
 
 
 static func _check_reversal_state(s: CombatSnapshotScript, events: Array[Dictionary]) -> void:
@@ -737,48 +645,11 @@ static func _update_turn_constraints(
 
 
 static func _update_super_unlocks(s: CombatSnapshotScript, emit_feedback: bool, events: Array[Dictionary]) -> void:
-	var st: MatchState = s.match_state
-	if st.momentum <= 0:
-		return
-	if st.momentum <= _get_wall_momentum(s, 1) and not st.p1_super_unlocked:
-		st.p1_super_unlocked = true
-		if emit_feedback and not bool(s.p1.get("has_used_super", false)) and not _is_super_disabled(s, 1):
-			events.append({ "type": "callout", "target_id": 1, "text": "SUPER UNLOCKED!", "color": Color(1.0, 0.85, 0.25) })
-			events.append({ "type": "log", "text": ">> P1 reached the Wall! Super UNLOCKED for the rest of combat." })
-	if st.momentum >= _get_wall_momentum(s, 2) and not st.p2_super_unlocked:
-		st.p2_super_unlocked = true
-		if emit_feedback and not bool(s.p2.get("has_used_super", false)) and not _is_super_disabled(s, 2):
-			events.append({ "type": "callout", "target_id": 2, "text": "SUPER UNLOCKED!", "color": Color(1.0, 0.55, 0.25) })
-			events.append({ "type": "log", "text": ">> P2 reached the Wall! Super UNLOCKED for the rest of combat." })
+	CombatEngineStatusScript.update_super_unlocks(s, emit_feedback, events)
 
 
 static func _handle_death(s: CombatSnapshotScript, winner_id: int, events: Array[Dictionary]) -> void:
-	if bool(s.rules.get("is_training_mode", false)) and bool(s.rules.get("training_auto_refill_hp", true)):
-		s.p1["current_hp"] = int(s.p1["max_hp"])
-		s.p2["current_hp"] = int(s.p2["max_hp"])
-		return
-	if int(s.rules.get("current_state", 0)) == STATE_GAME_OVER:
-		return
-	s.rules["current_state"] = STATE_GAME_OVER
-	s.match_state.p1_action_queue = null
-	s.match_state.p2_action_queue = null
-
-	var game_winner: int = winner_id
-	if int(s.p1["current_hp"]) > 0:
-		game_winner = 1
-	elif int(s.p2["current_hp"]) > 0:
-		game_winner = 2
-
-	if game_winner == 1 and bool(s.rules.get("is_arcade_mode", false)):
-		var heal_amt: int = 0
-		for mod: BaseModifierData in (s.p1.get("modifiers", []) as Array):
-			if mod != null:
-				heal_amt += mod.heal_on_win
-		if heal_amt > 0:
-			s.p1["current_hp"] = mini(int(s.p1["current_hp"]) + heal_amt, int(s.p1["max_hp"]))
-			events.append({ "type": "log", "text": ">> Victory Sustain! Recovered " + str(heal_amt) + " HP." })
-
-	events.append({ "type": "game_over", "winner_id": game_winner })
+	CombatEngineStatusScript.handle_death(s, winner_id, events)
 
 
 static func _push_outcome_banner_event(
@@ -789,139 +660,14 @@ static func _push_outcome_banner_event(
 	wall_crush_target: int, p1_res: Dictionary, p2_res: Dictionary,
 	is_fatal: bool, events: Array[Dictionary], choreo: Dictionary = {}
 ) -> void:
-	var p1_name: String = str(s.p1.get("character_name", "P1"))
-	var p2_name: String = str(s.p2.get("character_name", "P2"))
-	var mom_note: String = (" · Mom %d→%d" % [pre_mom, post_mom]) if (pre_mom != post_mom and pre_mom > 0) else ""
-	var ko_tag: String = " — KO!" if is_fatal else ""
-
-	var headline: String = ""
-	var detail: String = ""
-	var accent: Color = Color(0.85, 0.9, 1.0)
-
-	if p1_active and p1_card.is_super:
-		headline = "SUPER UNLEASHED!" + ko_tag
-		detail = "%s fires %s (%d dmg)%s" % [p1_name, p1_card.display_name, int(p1_res.get("dmg_dealt", 0)), mom_note]
-		accent = Color(1.0, 0.82, 0.25)
-	elif p2_active and p2_card.is_super:
-		headline = "SUPER UNLEASHED!" + ko_tag
-		detail = "%s fires %s (%d dmg)%s" % [p2_name, p2_card.display_name, int(p2_res.get("dmg_dealt", 0)), mom_note]
-		accent = Color(1.0, 0.45, 0.25)
-	elif wall_crush_target != 0:
-		var victim_name: String = p1_name if wall_crush_target == 1 else p2_name
-		headline = "WALL CRUSH!" + ko_tag
-		detail = "%s fell back at the Wall and took crush damage!" % victim_name
-		accent = Color(1.0, 0.3, 0.3)
-	elif p1_parry or p2_parry:
-		var parrier: String = p1_name if p1_parry else p2_name
-		headline = "PARRIED!" + ko_tag
-		detail = "%s stole Momentum & negated the strike%s" % [parrier, mom_note]
-		accent = Color(1.0, 0.88, 0.28)
-	elif p1_rev or p2_rev:
-		var reverser: String = p1_name if p1_rev else p2_name
-		headline = "REVERSAL!" + ko_tag
-		detail = "%s flipped Momentum and seized Offence%s" % [reverser, mom_note]
-		accent = Color(0.35, 1.0, 0.85)
-	elif p1_dodged or p2_dodged:
-		var dodger: String = p2_name if p1_dodged else p1_name
-		headline = "DODGED!" + ko_tag
-		detail = "%s completely evaded the incoming attack%s" % [dodger, mom_note]
-		accent = Color(0.45, 0.88, 1.0)
-	elif bool(p1_res.get("guard_broken", false)) or bool(p2_res.get("guard_broken", false)):
-		var breaker: String = p1_name if bool(p1_res.get("guard_broken", false)) else p2_name
-		var dmg: int = int(p1_res.get("dmg_dealt", 0)) if bool(p1_res.get("guard_broken", false)) else int(p2_res.get("dmg_dealt", 0))
-		headline = "GUARD BROKEN!" + ko_tag
-		detail = "%s shattered Block for %d dmg%s" % [breaker, dmg, mom_note]
-		accent = Color(1.0, 0.58, 0.18)
-	elif int(p1_res.get("retaliated", 0)) > 0 or int(p2_res.get("retaliated", 0)) > 0:
-		var reflected: int = maxi(int(p1_res.get("retaliated", 0)), int(p2_res.get("retaliated", 0)))
-		var reflector: String = p2_name if int(p1_res.get("retaliated", 0)) > 0 else p1_name
-		headline = "RETALIATED!" + ko_tag
-		detail = "%s reflected %d damage back at the attacker!" % [reflector, reflected]
-		accent = Color(1.0, 0.4, 0.88)
-	elif is_initial_clash:
-		var win_name: String = p1_name if winner_id == 1 else p2_name
-		headline = "INITIAL CLASH · %s LEADS!" % win_name.to_upper()
-		detail = "%s · Takes Offence" % initial_reason
-		accent = Color(0.4, 0.92, 1.0) if winner_id == 1 else Color(1.0, 0.48, 0.45)
-	elif (bool(p1_res.get("blocked", false)) or bool(p2_res.get("blocked", false))) and int(p1_res.get("dmg_dealt", 0)) == 0 and int(p2_res.get("dmg_dealt", 0)) == 0:
-		headline = "BLOCKED!"
-		detail = "Guard absorbed all incoming damage%s" % mom_note
-		accent = Color(0.68, 0.78, 0.9)
-	else:
-		var p1_dmg: int = int(p1_res.get("dmg_dealt", 0))
-		var p2_dmg: int = int(p2_res.get("dmg_dealt", 0))
-		if p1_dmg > 0 and p2_dmg > 0:
-			headline = "HEAVY TRADE!" + ko_tag
-			detail = "%s -%d HP · %s -%d HP%s" % [p1_name, p2_dmg, p2_name, p1_dmg, mom_note]
-			accent = Color(1.0, 0.72, 0.35)
-		elif p1_dmg > 0:
-			headline = ("CLEAN HIT! -%d HP" % p1_dmg) + ko_tag
-			detail = "%s lands %s%s" % [p1_name, p1_card.display_name, mom_note]
-			accent = Color(0.45, 0.9, 1.0)
-		elif p2_dmg > 0:
-			headline = ("CLEAN HIT! -%d HP" % p2_dmg) + ko_tag
-			detail = "%s lands %s%s" % [p2_name, p2_card.display_name, mom_note]
-			accent = Color(1.0, 0.48, 0.45)
-		else:
-			headline = "POSITIONING EXCHANGE"
-			detail = "%s vs %s%s" % [p1_card.display_name, p2_card.display_name, mom_note]
-			accent = Color(0.75, 0.82, 0.92)
-
-	var tape_tags: Array[String] = []
-	if p1_parry or p2_parry: tape_tags.append("PARRY")
-	if p1_dodged or p2_dodged: tape_tags.append("DODGE")
-	if p1_rev or p2_rev: tape_tags.append("REVERSAL")
-	if bool(p1_res.get("guard_broken", false)) or bool(p2_res.get("guard_broken", false)): tape_tags.append("GUARD BREAK")
-	if wall_crush_target != 0: tape_tags.append("WALL CRUSH")
-	if (p1_card != null and p1_card.is_super) or (p2_card != null and p2_card.is_super): tape_tags.append("SUPER")
-	if is_fatal: tape_tags.append("KO")
-
-	events.append({
-		"type": "outcome_banner",
-		"headline": headline,
-		"detail": detail,
-		"accent": accent,
-		"tape_entry": {
-			"p1_card": p1_card.display_name if p1_card != null else "-",
-			"p2_card": p2_card.display_name if p2_card != null else "-",
-			"p1_hp": maxi(0, int(s.p1["current_hp"])),
-			"p1_sp": maxi(0, int(s.p1["current_sp"])),
-			"p2_hp": maxi(0, int(s.p2["current_hp"])),
-			"p2_sp": maxi(0, int(s.p2["current_sp"])),
-			"pre_mom": pre_mom,
-			"post_mom": post_mom,
-			"p1_dmg": int(p1_res.get("dmg_dealt", 0)),
-			"p2_dmg": int(p2_res.get("dmg_dealt", 0)),
-			"headline": headline,
-			"tags": tape_tags,
-			"winner_id": winner_id,
-			"initiator_id": int(choreo.get("initiator_id", winner_id)),
-			"outcome": str(choreo.get("outcome_kind", "positioning")),
-			"p1_hits": int(choreo.get("p1_hits", 1)),
-			"p2_hits": int(choreo.get("p2_hits", 1)),
-			"p1_type": int(p1_card.type) if p1_card != null else 0,
-			"p2_type": int(p2_card.type) if p2_card != null else 0,
-			"p1_cost": p1_card.cost if p1_card != null else 0,
-			"p2_cost": p2_card.cost if p2_card != null else 0,
-			"p1_blocked": bool(p1_res.get("blocked", false)),
-			"p2_blocked": bool(p2_res.get("blocked", false)),
-			"p1_guard_broken": bool(p1_res.get("guard_broken", false)),
-			"p2_guard_broken": bool(p2_res.get("guard_broken", false)),
-			"p1_parry": p1_parry,
-			"p2_parry": p2_parry,
-			"p1_dodged": p1_dodged,
-			"p2_dodged": p2_dodged,
-			"p1_rev": p1_rev,
-			"p2_rev": p2_rev,
-			"wall_crush": wall_crush_target,
-			"p1_retal": int(p1_res.get("retaliated", 0)),
-			"p2_retal": int(p2_res.get("retaliated", 0)),
-			"p1_feint": bool(p1_card != null and p1_card.feint),
-			"p2_feint": bool(p2_card != null and p2_card.feint),
-			"p1_super": bool(p1_card != null and p1_card.is_super),
-			"p2_super": bool(p2_card != null and p2_card.is_super),
-		},
-	})
+	CombatEnginePresentationScript.push_outcome_banner_event(
+		s, winner_id, is_initial_clash, initial_reason,
+		pre_mom, post_mom, p1_card, p2_card,
+		p1_active, p2_active, p1_parry, p2_parry,
+		p1_dodged, p2_dodged, p1_rev, p2_rev,
+		wall_crush_target, p1_res, p2_res,
+		is_fatal, events, choreo
+	)
 
 
 static func _build_choreography_payload(
@@ -932,76 +678,10 @@ static func _build_choreography_payload(
 	p1_rev: bool, p2_rev: bool, wall_crush_target: int,
 	p1_res: Dictionary, p2_res: Dictionary, is_fatal: bool
 ) -> Dictionary:
-	var p1_dmg: int = int(p1_res.get("dmg_dealt", 0))
-	var p2_dmg: int = int(p2_res.get("dmg_dealt", 0))
-	var p1_blocked: bool = bool(p1_res.get("blocked", false))
-	var p2_blocked: bool = bool(p2_res.get("blocked", false))
-	var p1_guard_broken: bool = bool(p1_res.get("guard_broken", false))
-	var p2_guard_broken: bool = bool(p2_res.get("guard_broken", false))
-	var p1_retaliated: int = int(p1_res.get("retaliated", 0))
-	var p2_retaliated: int = int(p2_res.get("retaliated", 0))
-
-	var p1_is_off: bool = (p1_card != null and p1_card.type == ActionData.Type.OFFENCE)
-	var p2_is_off: bool = (p2_card != null and p2_card.type == ActionData.Type.OFFENCE)
-	var initiator_id: int = winner_id
-	if p1_is_off and not p2_is_off:
-		initiator_id = 1
-	elif p2_is_off and not p1_is_off:
-		initiator_id = 2
-	elif p1_is_off and p2_is_off and p1_dmg > 0 and p2_dmg > 0:
-		initiator_id = 0
-	elif not p1_is_off and not p2_is_off:
-		initiator_id = 0
-
-	var p1_flurry: bool = (p1_active and p1_hits >= 2 and p1_is_off)
-	var p2_flurry: bool = (p2_active and p2_hits >= 2 and p2_is_off)
-	var outcome_kind: String = "positioning"
-	if wall_crush_target != 0:
-		outcome_kind = "wall_crush"
-	elif p1_parry or p2_parry:
-		outcome_kind = "parry"
-	elif p1_rev or p2_rev:
-		outcome_kind = "reversal"
-	elif p1_dodged or p2_dodged:
-		outcome_kind = "dodge"
-	elif p1_guard_broken or p2_guard_broken:
-		outcome_kind = "guard_break"
-	elif p1_flurry or p2_flurry:
-		outcome_kind = "flurry"
-	elif p1_dmg > 0 and p2_dmg > 0:
-		outcome_kind = "trade"
-	elif p1_dmg > 0 or p2_dmg > 0:
-		outcome_kind = "hit"
-	elif p1_blocked or p2_blocked:
-		outcome_kind = "block"
-
-	return {
-		"winner_id": winner_id,
-		"initiator_id": initiator_id,
-		"is_initial_clash": is_initial_clash,
-		"p1_active": p1_active,
-		"p2_active": p2_active,
-		"p1_hits": p1_hits,
-		"p2_hits": p2_hits,
-		"p1_dmg": p1_dmg,
-		"p2_dmg": p2_dmg,
-		"p1_blocked": p1_blocked,
-		"p2_blocked": p2_blocked,
-		"p1_guard_broken": p1_guard_broken,
-		"p2_guard_broken": p2_guard_broken,
-		"p1_parry": p1_parry,
-		"p2_parry": p2_parry,
-		"p1_dodged": p1_dodged,
-		"p2_dodged": p2_dodged,
-		"p1_reversal": p1_rev,
-		"p2_reversal": p2_rev,
-		"p1_retaliated": p1_retaliated,
-		"p2_retaliated": p2_retaliated,
-		"wall_crush_target": wall_crush_target,
-		"pre_mom": pre_mom,
-		"post_mom": post_mom,
-		"p1_feint": bool(p1_card != null and p1_card.feint),
-		"p2_feint": bool(p2_card != null and p2_card.feint),
-		"fatal": is_fatal,
-		"outcome_kind": outcome_kind,
-	}
+	return CombatEnginePresentationScript.build_choreography_payload(
+		winner_id, is_initial_clash, pre_mom, post_mom,
+		p1_card, p2_card, p1_active, p2_active, p1_hits, p2_hits,
+		p1_parry, p2_parry, p1_dodged, p2_dodged,
+		p1_rev, p2_rev, wall_crush_target,
+		p1_res, p2_res, is_fatal
+	)

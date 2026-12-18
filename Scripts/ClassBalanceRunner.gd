@@ -20,12 +20,14 @@ const EQUIPMENT_DEFS: Array[Dictionary] = [
 ]
 
 const PRESET_DEFS: Array[Dictionary] = [
-	{ "name": "Basic_Bob_Heavy", "path": "res://Data/Presets/Basic_Bob_Heavy.tres" },
-	{ "name": "Basic_Bob_Patient", "path": "res://Data/Presets/Basic_Bob_Patient.tres" },
-	{ "name": "Basic_Bob_Quick", "path": "res://Data/Presets/Basic_Bob_Quick.tres" },
-	{ "name": "Basic_Bob_Technical", "path": "res://Data/Presets/Basic_Bob_Technical.tres" },
-	{ "name": "Crash_Johnson_Lv6", "path": "res://Data/Presets/Crash_Johnson_Lv6.tres" },
-	{ "name": "Kaiji_Akagi_Lv6", "path": "res://Data/Presets/Kaiji_Akagi_Lv6.tres" },
+	{ "name": "Rocco_Stone_Lv1", "path": "res://Data/Presets/Rocco_Stone_Lv1.tres" },
+	{ "name": "Sora_Lin_Lv1", "path": "res://Data/Presets/Sora_Lin_Lv1.tres" },
+	{ "name": "Jett_Morales_Lv1", "path": "res://Data/Presets/Jett_Morales_Lv1.tres" },
+	{ "name": "Mina_Park_Lv1", "path": "res://Data/Presets/Mina_Park_Lv1.tres" },
+	{ "name": "Bastion_Vance_Lv6", "path": "res://Data/Presets/Bastion_Vance_Lv6.tres" },
+	{ "name": "Vesper_Kaine_Lv6", "path": "res://Data/Presets/Vesper_Kaine_Lv6.tres" },
+	{ "name": "Volt_Reyes_Lv6", "path": "res://Data/Presets/Volt_Reyes_Lv6.tres" },
+	{ "name": "Cipher_Sato_Lv6", "path": "res://Data/Presets/Cipher_Sato_Lv6.tres" },
 ]
 
 var _sim: CombatSimulator = null

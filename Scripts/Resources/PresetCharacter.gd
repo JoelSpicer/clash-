@@ -10,3 +10,4 @@ class_name PresetCharacter
 
 @export_group("Build")
 @export var extra_skills: Array[String] = [] # List the EXACT names of actions here (e.g. "Drop Kick")
+@export var deck_override: Array[String] = [] # Exact curated active hand (up to ClassFactory.HAND_LIMIT); empty = default starter kit

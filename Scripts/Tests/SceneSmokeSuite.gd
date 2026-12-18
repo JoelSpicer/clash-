@@ -97,19 +97,20 @@ func _run_all() -> void:
 			has_tex and mom_ok and not haz.is_empty(),
 			"tex=%s mom=%d haz=%s" % [str(has_tex), GameManager.TOTAL_MOMENTUM_SLOTS, str(haz)])
 
-	# 2. All Preset Fighters instantiate cleanly with non-empty decks
+	# 2. All Preset Fighters instantiate cleanly with 10-card hands
 	var presets: Array[Resource] = ResourceCatalog.load_dir("res://Data/Presets/")
 	var preset_ok_count: int = 0
 	for res: Resource in presets:
 		if res is PresetCharacter:
 			var pr: PresetCharacter = res as PresetCharacter
 			var ch: CharacterData = ClassFactory.create_from_preset(pr, true)
-			if ch != null and not ch.deck.is_empty() and ch.max_hp > 0:
+			if ch != null and ch.deck.size() == ClassFactory.HAND_LIMIT and ch.max_hp > 0:
 				preset_ok_count += 1
 			else:
-				_check("Preset '%s' instantiates cleanly" % pr.character_name, false, "null or empty deck")
-	_check("All 14 Preset Fighters instantiate cleanly with valid decks",
-		preset_ok_count >= 14, "ok=%d" % preset_ok_count)
+				var deck_sz: int = ch.deck.size() if ch != null else -1
+				_check("Preset '%s' instantiates cleanly with %d-card hand" % [pr.character_name, ClassFactory.HAND_LIMIT], false, "deck_size=%d" % deck_sz)
+	_check("All 8 Preset Fighters instantiate cleanly with 10-card hands",
+		preset_ok_count == 8, "ok=%d" % preset_ok_count)
 
 	# 3. Prepare valid dummy state so scenes expecting RunManager/GameManager data can mount cleanly
 	var p1: CharacterData = ClassFactory.create_character(CharacterData.ClassType.HEAVY, "SmokeP1", true)

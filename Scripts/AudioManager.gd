@@ -65,6 +65,21 @@ func _ready() -> void:
 		_setup_global_button_hover_sfx()
 
 
+func _exit_tree() -> void:
+	for p: AudioStreamPlayer in sfx_players:
+		if is_instance_valid(p):
+			p.stop()
+			p.stream = null
+	if is_instance_valid(heartbeat_player):
+		heartbeat_player.stop()
+		heartbeat_player.stream = null
+	if is_instance_valid(_ambience_player):
+		_ambience_player.stop()
+		_ambience_player.stream = null
+	if is_instance_valid(music_player) and music_player.has_method("Stop"):
+		music_player.call("Stop")
+
+
 func _setup_global_button_hover_sfx() -> void:
 	if not get_tree().node_added.is_connected(_on_tree_node_added):
 		get_tree().node_added.connect(_on_tree_node_added)

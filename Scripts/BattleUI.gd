@@ -7,6 +7,9 @@ const BattleHandControllerScript = preload("res://Scripts/Battle/BattleHandContr
 const BattleStageControllerScript = preload("res://Scripts/Battle/BattleStageController.gd")
 const CombatRulesScript = preload("res://Scripts/Battle/CombatRules.gd")
 const TrialOverlayScript = preload("res://Scripts/Battle/TrialOverlay.gd")
+const BattleHoverPreviewScript = preload("res://Scripts/Battle/BattleHoverPreview.gd")
+const BattleMomentumTrackScript = preload("res://Scripts/Battle/BattleMomentumTrack.gd")
+const BattleLogPanelScript = preload("res://Scripts/Battle/BattleLogPanel.gd")
 
 #region Signals & Scenes
 
@@ -66,16 +69,11 @@ var _tooltip_ctrl: Node
 var _inspect_ctrl: Node
 var _hand_ctrl: Node
 var _stage_ctrl: Node2D = null
+var _momentum_ctrl: Node
+var _log_ctrl: Node
 
 var game_over_screen: Control = null
 var go_layer: CanvasLayer = null
-var momentum_slots: Array[Panel] = []
-var _momentum_tweens: Dictionary = {}
-var _momentum_preview_slot: int = 0
-var _log_tween: Tween = null
-
-var _prev_p1_stats: Dictionary = { "hp": 0, "sp": 0 }
-var _prev_p2_stats: Dictionary = { "hp": 0, "sp": 0 }
 
 var is_locked: bool = false:
 	set(value):
@@ -92,7 +90,6 @@ var _callout_stagger_p1: int = 0
 var _callout_stagger_p2: int = 0
 var _hit_combo_p1: int = 0
 var _hit_combo_p2: int = 0
-var _wall_pulse_tween: Tween = null
 var _trial_overlay: Control = null
 var _trial_result_shown: bool = false
 var _trial_briefing_shown: bool = false
@@ -101,21 +98,12 @@ var _constraint_panel: PanelContainer = null
 var _constraint_label: Label = null
 var _spectator_bar: PanelContainer = null
 var _spectator_speed_btn: Button = null
-var _breadcrumb_panel: PanelContainer = null
-var _breadcrumb_label: RichTextLabel = null
-var _breadcrumb_explain_panel: PanelContainer = null
-var _breadcrumb_explain_label: RichTextLabel = null
-var _recent_clashes: Array[String] = []
-var _recent_clash_entries: Array[Dictionary] = []
-var _clash_counter: int = 0
 var _p1_hit_streak: int = 0
 var _p2_hit_streak: int = 0
 var _online_timer_panel: PanelContainer = null
 var _online_timer_bar: ProgressBar = null
 var _online_timer_lbl: Label = null
 var _bo3_pill: Label = null
-var _hazard_badge_panel: PanelContainer = null
-var _hazard_badge_lbl: Label = null
 var _suppress_resolution_hit_sfx: bool = false
 
 #endregion
@@ -183,6 +171,16 @@ func _ready() -> void:
 	add_child(_stage_ctrl)
 	if background != null:
 		move_child(_stage_ctrl, background.get_index() + 1)
+
+	_momentum_ctrl = BattleMomentumTrackScript.new() as Node
+	_momentum_ctrl.name = "BattleMomentumTrack"
+	add_child(_momentum_ctrl)
+	_momentum_ctrl.setup(self, slot_grid, status_label, _stage_ctrl, inspect_popup, env_popup)
+
+	_log_ctrl = BattleLogPanelScript.new() as Node
+	_log_ctrl.name = "BattleLogPanel"
+	add_child(_log_ctrl)
+	_log_ctrl.setup(combat_log)
 	_stage_ctrl.call("setup", self)
 
 	GameManager.wall_crush_occurred.connect(_on_wall_crush_ui)
@@ -239,6 +237,8 @@ func _exit_tree() -> void:
 		GameManager.state_changed.disconnect(_on_game_state_changed)
 	if GameManager.game_over.is_connected(_show_game_over):
 		GameManager.game_over.disconnect(_show_game_over)
+	if GameManager.clash_resolved.is_connected(_on_breadcrumb_clash_resolved):
+		GameManager.clash_resolved.disconnect(_on_breadcrumb_clash_resolved)
 	if GlobalCinematics:
 		GlobalCinematics.reset_visuals()
 
@@ -468,159 +468,19 @@ func _on_hand_card_exited() -> void:
 
 
 func _build_and_apply_hover_preview(card: ActionData, effective_cost: int, ctx: Dictionary) -> String:
-	if card == null:
+	var res: Dictionary = BattleHoverPreviewScript.build_hover_preview(card, effective_cost, ctx, active_input_player)
+	if res.is_empty():
 		return ""
-	var pid: int = int(ctx.get("player_id", active_input_player))
-	var actor: CharacterData = GameManager.p1_data if pid == 1 else GameManager.p2_data
-	if actor == null:
-		return ""
-
-	var is_special: bool = bool(ctx.get("is_special", false))
-	var rage_on: bool = bool(ctx.get("rage", false))
-	var tech_idx: int = int(ctx.get("tech_idx", 0))
-	var opp_val: int = int(ctx.get("opportunity", 0))
-	var feint_on: bool = bool(ctx.get("feint_mode", false))
-
-	var sim_card: ActionData = card
-	if not is_special and tech_idx > 0:
-		sim_card = CombatRulesScript.apply_technique(card, tech_idx)
-
-	var hits: int = 1
-	if not is_special and not feint_on:
-		hits = maxi(1, GameManager.get_effective_repeat_count(actor, sim_card, opp_val, false, rage_on))
-
-	var total_cost: int = effective_cost
-	if not is_special and not feint_on and hits > 1:
-		var single_cost: int = maxi(0, sim_card.cost)
-		var first_cost: int = maxi(0, single_cost - opp_val)
-		total_cost = first_cost + single_cost * (hits - 1)
-
-	# Compute projected SP / HP spend + self-recovery
-	var sp_spend: int = 0
-	var hp_spend: int = 0
-	var used_rage: bool = false
-	if rage_on and actor.can_pay_with_hp and total_cost > 0:
-		hp_spend = total_cost
-		used_rage = true
-	elif actor.current_sp >= total_cost:
-		sp_spend = total_cost
-	elif actor.can_pay_with_hp and (actor.current_sp + actor.current_hp) > total_cost:
-		sp_spend = actor.current_sp
-		hp_spend = total_cost - sp_spend
-		used_rage = true
-
-	var sp_gain: int = 0
-	var hp_gain: int = 0
-	if not is_special or card.is_struggle:
-		var rec_per_hit: int = sim_card.recover_value + (1 if (sim_card.type == ActionData.Type.DEFENCE and sim_card.damage == 0) else 0)
-		sp_gain = rec_per_hit * hits
-		hp_gain = sim_card.heal_value * hits
-
-	var sp_after: int = clampi(actor.current_sp - sp_spend + sp_gain, 0, actor.max_sp)
-	var hp_after: int = clampi(actor.current_hp - hp_spend + hp_gain, 0, actor.max_hp)
-	var sp_delta: int = sp_after - actor.current_sp
-	var hp_delta: int = hp_after - actor.current_hp
-
+	var pid: int = int(res.get("pid", active_input_player))
 	var active_hud: Control = p1_hud if pid == 1 else p2_hud
 	if active_hud and active_hud.has_method("show_cost_preview"):
-		active_hud.call("show_cost_preview", sp_after, hp_after, sp_delta, hp_delta, used_rage)
-
-	# Projected Momentum & Wall Crush risk
-	var cur_mom: int = GameManager.state.momentum
-	var mom_gain: int = (sim_card.momentum_gain * hits) + (opp_val if not is_special else 0)
-	var fb_total: int = sim_card.fall_back_value * hits
-	var own_wall: int = GameManager.TOTAL_MOMENTUM_SLOTS if pid == 1 else 1
-	var wall_crush_risk: bool = (cur_mom > 0 and fb_total > 0 and ((pid == 1 and cur_mom >= own_wall) or (pid == 2 and cur_mom <= own_wall)))
-	var proj_mom: int = cur_mom
-	var mom_str: String = ""
-
-	if cur_mom == 0:
-		if sim_card.type == ActionData.Type.OFFENCE and sim_card.is_opener:
-			proj_mom = GameManager.MOMENTUM_P1_MAX if pid == 1 else GameManager.MOMENTUM_P2_START
-			mom_str = "[color=#7fd8ff]Win Clash → Slot %d[/color]" % proj_mom
-			_show_momentum_preview(proj_mom, false)
-		else:
-			_clear_momentum_preview()
+		active_hud.call("show_cost_preview", int(res["sp_after"]), int(res["hp_after"]), int(res["sp_delta"]), int(res["hp_delta"]), bool(res["used_rage"]))
+	var preview_slot: int = int(res.get("preview_slot", 0))
+	if preview_slot > 0:
+		_show_momentum_preview(preview_slot, bool(res.get("preview_warning", false)))
 	else:
-		var net_delta: int = (-mom_gain + (0 if wall_crush_risk else fb_total)) if pid == 1 else (mom_gain - (0 if wall_crush_risk else fb_total))
-		proj_mom = GameManager.clamp_momentum(cur_mom + net_delta)
-		if wall_crush_risk:
-			mom_str = "[color=#ff4d4d][b]⚠ WALL CRUSH (-%d SP/HP)[/b][/color]" % fb_total
-			_show_momentum_preview(own_wall, true)
-		elif proj_mom != cur_mom:
-			mom_str = "[color=#ffd966]Mom %d → %d[/color]" % [cur_mom, proj_mom]
-			_show_momentum_preview(proj_mom, false)
-		else:
-			_clear_momentum_preview()
-
-	# Projected Damage & Active Buffs
-	var parts: Array[String] = []
-	var sp_color: String = "#73ff8c" if sp_delta > 0 else ("#7fd8ff" if sp_delta < 0 else "#cccccc")
-	var sp_sign: String = "+" if sp_delta > 0 else ""
-	parts.append("[color=%s]SP %d→%d (%s%d)[/color]" % [sp_color, actor.current_sp, sp_after, sp_sign, sp_delta])
-
-	if hp_delta != 0:
-		var hp_color: String = "#73ff8c" if hp_delta > 0 else "#ff6666"
-		var hp_sign: String = "+" if hp_delta > 0 else ""
-		parts.append("[color=%s]HP %d→%d (%s%d)[/color]" % [hp_color, actor.current_hp, hp_after, hp_sign, hp_delta])
-
-	if sim_card.damage > 0:
-		var dmg_mod: int = 0
-		for mod: BaseModifierData in CombatRulesScript.get_all_modifiers_for(pid):
-			dmg_mod += mod.damage_modifier
-		var bide_bonus: int = actor.patient_bide_stacks if actor.patient_bide_stacks > 0 else (1 if actor.patient_buff_active else 0)
-		if sim_card.type != ActionData.Type.OFFENCE:
-			bide_bonus = 0
-		var per_hit_dmg: int = maxi(0, sim_card.damage + dmg_mod + bide_bonus)
-		var total_dmg: int = per_hit_dmg * hits
-		var dmg_tag: String = "[color=#ff9966]DMG %d[/color]" % total_dmg
-		if hits > 1:
-			dmg_tag += " [color=#ffd966](×%d)[/color]" % hits
-		if bide_bonus > 0:
-			dmg_tag += " [color=#4dffff][BIDE +%d][/color]" % bide_bonus
-		elif dmg_mod > 0:
-			dmg_tag += " [color=#ffd966][+%d MOD][/color]" % dmg_mod
-		parts.append(dmg_tag)
-
-	if mom_str != "":
-		parts.append(mom_str)
-
-	var badges: Array[String] = []
-	var opp_char: CharacterData = GameManager.p2_data if pid == 1 else GameManager.p1_data
-	var my_opening: int = GameManager.state.p1_opening_stat if pid == 1 else GameManager.state.p2_opening_stat
-	if sim_card.damage > 0 and opp_char != null and opp_char.current_hp > 0:
-		var dmg_mod_check: int = 0
-		for mod_c: BaseModifierData in CombatRulesScript.get_all_modifiers_for(pid):
-			dmg_mod_check += mod_c.damage_modifier
-		var bide_c: int = actor.patient_bide_stacks if actor.patient_bide_stacks > 0 else (1 if actor.patient_buff_active else 0)
-		if sim_card.type != ActionData.Type.OFFENCE:
-			bide_c = 0
-		var est_total: int = maxi(0, sim_card.damage + dmg_mod_check + bide_c) * hits
-		if est_total >= opp_char.current_hp:
-			badges.append("[color=#ff4444][b]☠ LETHAL[/b][/color]")
-	if sim_card.guard_break:
-		badges.append("[color=#ffaa33]⚔ GUARD BREAK[/color]")
-	if sim_card.counter_value > 0 and my_opening > 0:
-		badges.append("[color=#66ffcc]⚡ COUNTER READY[/color]")
-	if sim_card.is_parry:
-		badges.append("[color=#66ccff]🛡 PARRY[/color]")
-	if sim_card.type == ActionData.Type.OFFENCE and opp_char != null and opp_char.current_sp == 0:
-		badges.append("[color=#ffd966]OPP 0 SP[/color]")
-	if opp_val > 0 and not is_special:
-		badges.append("[color=#ffe066]OPPORTUNITY -%d SP / +%d MOM[/color]" % [opp_val, opp_val])
-	if tech_idx == 1:
-		badges.append("[color=#7fd8ff]TECH: +OPENER[/color]")
-	elif tech_idx == 2:
-		badges.append("[color=#7fd8ff]TECH: +TIRING 1[/color]")
-	elif tech_idx == 3:
-		badges.append("[color=#7fd8ff]TECH: +MOM 1[/color]")
-	if used_rage:
-		badges.append("[color=#ff5555]RAGE ACTIVE[/color]")
-
-	var header: String = "[b][color=#ffffff]PREVIEW:[/color][/b] " + "  ·  ".join(parts)
-	if not badges.is_empty():
-		header += "\n" + "  ·  ".join(badges)
-	return header
+		_clear_momentum_preview()
+	return str(res.get("header", ""))
 
 
 func _build_hotkey_legend() -> void:
@@ -646,64 +506,17 @@ func _build_hotkey_legend() -> void:
 
 
 func _show_momentum_preview(target_slot: int, is_warning: bool) -> void:
-	_clear_momentum_preview()
-	var idx: int = target_slot - 1
-	if idx < 0 or idx >= momentum_slots.size():
-		return
-	_momentum_preview_slot = target_slot
-	var slot: Panel = momentum_slots[idx]
-	var style: StyleBoxFlat = slot.get_theme_stylebox("panel") as StyleBoxFlat
-	if style == null:
-		return
-	var col: Color = Color(1.0, 0.25, 0.25) if is_warning else Color(1.0, 0.88, 0.25)
-	style.border_width_top = 3
-	style.border_width_bottom = 3
-	if target_slot != 1:
-		style.border_width_left = 3
-	if target_slot != GameManager.TOTAL_MOMENTUM_SLOTS:
-		style.border_width_right = 3
-	style.border_color = col
-	slot.queue_redraw()
+	if _momentum_ctrl:
+		_momentum_ctrl.show_momentum_preview(target_slot, is_warning)
 
 
 func _clear_momentum_preview() -> void:
-	if _momentum_preview_slot <= 0:
-		return
-	var idx: int = _momentum_preview_slot - 1
-	_momentum_preview_slot = 0
-	if idx < 0 or idx >= momentum_slots.size():
-		return
-	var slot: Panel = momentum_slots[idx]
-	var style: StyleBoxFlat = slot.get_theme_stylebox("panel") as StyleBoxFlat
-	if style == null:
-		return
-	style.border_width_top = 0
-	style.border_width_bottom = 0
-	style.border_width_left = 4 if (idx + 1) == 1 else 0
-	style.border_width_right = 4 if (idx + 1) == GameManager.TOTAL_MOMENTUM_SLOTS else 0
-	if (idx + 1) == 1:
-		style.border_color = Color.CYAN
-	elif (idx + 1) == GameManager.TOTAL_MOMENTUM_SLOTS:
-		style.border_color = Color.RED
-	slot.queue_redraw()
+	if _momentum_ctrl:
+		_momentum_ctrl.clear_momentum_preview()
 
 
 func _check_opener_scout(player_id: int) -> void:
-	if GameManager.state.momentum != 0 or not GameManager.has_reveal_enemy_opener(player_id):
-		return
-	var enemy_id: int = 2 if player_id == 1 else 1
-	var enemy_queue: ActionData = GameManager.state.p2_action_queue if enemy_id == 2 else GameManager.state.p1_action_queue
-	var enemy_data: CharacterData = GameManager.p2_data if enemy_id == 2 else GameManager.p1_data
-	if enemy_queue != null:
-		_effects_ctrl.call("show_bark", enemy_id, "Scouted: " + enemy_queue.display_name + "!")
-	elif enemy_data != null:
-		var likely_opener: ActionData = null
-		for card: ActionData in enemy_data.deck:
-			if card.type == ActionData.Type.OFFENCE and card.is_opener and card.cost <= enemy_data.current_sp:
-				if likely_opener == null or card.damage > likely_opener.damage:
-					likely_opener = card
-		if likely_opener != null:
-			_effects_ctrl.call("show_bark", enemy_id, "Likely Opener: " + likely_opener.display_name)
+	BattleHoverPreviewScript.check_opener_scout(player_id, _effects_ctrl)
 
 #endregion
 
@@ -711,15 +524,11 @@ func _check_opener_scout(player_id: int) -> void:
 
 func initialize_hud(p1_data: CharacterData, p2_data: CharacterData) -> void:
 	_boss_phase2_triggered = false
-	_recent_clashes.clear()
-	_recent_clash_entries.clear()
-	_clash_counter = 0
 	_p1_hit_streak = 0
 	_p2_hit_streak = 0
-	if _breadcrumb_panel == null:
-		_build_breadcrumb_pill()
-	if _breadcrumb_panel != null:
-		_breadcrumb_panel.visible = false
+	if _momentum_ctrl:
+		_momentum_ctrl.reset_breadcrumbs()
+		_momentum_ctrl.build_breadcrumb_pill()
 	if _online_timer_panel == null:
 		_build_online_hud_strip()
 	update_turn_timer(0.0, 20.0, false)
@@ -756,118 +565,9 @@ func initialize_hud(p1_data: CharacterData, p2_data: CharacterData) -> void:
 			lab.setup(self)
 
 
-func _build_breadcrumb_pill() -> void:
-	if DisplayServer.get_name() == "headless":
-		return
-	_breadcrumb_panel = PanelContainer.new()
-	_breadcrumb_panel.name = "ClashBreadcrumbPill"
-	_breadcrumb_panel.anchor_left = 0.5
-	_breadcrumb_panel.anchor_right = 0.5
-	_breadcrumb_panel.anchor_top = 0.0
-	_breadcrumb_panel.anchor_bottom = 0.0
-	_breadcrumb_panel.offset_left = -205.0
-	_breadcrumb_panel.offset_right = 205.0
-	_breadcrumb_panel.offset_top = 86.0
-	_breadcrumb_panel.offset_bottom = 110.0
-	_breadcrumb_panel.clip_contents = true
-	_breadcrumb_panel.z_index = 0
-	_breadcrumb_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	_breadcrumb_panel.visible = false
-
-	var st: StyleBoxFlat = UITheme.make_pill_style(UITheme.BORDER_CYAN, UITheme.BG_PANEL, 10, 8, 2)
-	_breadcrumb_panel.add_theme_stylebox_override("panel", st)
-	add_child(_breadcrumb_panel)
-	if inspect_popup != null:
-		inspect_popup.z_index = 80
-	if env_popup != null:
-		env_popup.z_index = 80
-
-	_breadcrumb_label = RichTextLabel.new()
-	_breadcrumb_label.bbcode_enabled = true
-	_breadcrumb_label.fit_content = true
-	_breadcrumb_label.scroll_active = false
-	_breadcrumb_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	_breadcrumb_label.meta_underlined = false
-	_breadcrumb_label.add_theme_font_size_override("normal_font_size", 10)
-	_breadcrumb_label.meta_clicked.connect(_on_breadcrumb_meta_clicked)
-	_breadcrumb_panel.add_child(_breadcrumb_label)
-
-	_breadcrumb_explain_panel = PanelContainer.new()
-	_breadcrumb_explain_panel.name = "ClashRuleExplainPanel"
-	_breadcrumb_explain_panel.anchor_left = 0.5
-	_breadcrumb_explain_panel.anchor_right = 0.5
-	_breadcrumb_explain_panel.anchor_top = 0.0
-	_breadcrumb_explain_panel.anchor_bottom = 0.0
-	_breadcrumb_explain_panel.offset_left = -310.0
-	_breadcrumb_explain_panel.offset_right = 310.0
-	_breadcrumb_explain_panel.offset_top = 116.0
-	_breadcrumb_explain_panel.offset_bottom = 172.0
-	_breadcrumb_explain_panel.visible = false
-	_breadcrumb_explain_panel.z_index = 65
-	var est: StyleBoxFlat = UITheme.make_panel_style(UITheme.ACCENT_CYAN, UITheme.BG_PANEL, 12, 6)
-	_breadcrumb_explain_panel.add_theme_stylebox_override("panel", est)
-	add_child(_breadcrumb_explain_panel)
-
-	_breadcrumb_explain_label = RichTextLabel.new()
-	_breadcrumb_explain_label.bbcode_enabled = true
-	_breadcrumb_explain_label.fit_content = true
-	_breadcrumb_explain_label.scroll_active = false
-	_breadcrumb_explain_label.add_theme_font_size_override("normal_font_size", 12)
-	_breadcrumb_explain_panel.add_child(_breadcrumb_explain_label)
-	_breadcrumb_explain_panel.gui_input.connect(func(ev: InputEvent) -> void:
-		if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed:
-			_breadcrumb_explain_panel.visible = false
-	)
-
-
-func _on_breadcrumb_meta_clicked(meta: Variant) -> void:
-	var idx: int = int(str(meta))
-	if idx < 0 or idx >= _recent_clash_entries.size() or _breadcrumb_explain_panel == null:
-		return
-	var entry: Dictionary = _recent_clash_entries[idx]
-	_breadcrumb_explain_label.text = MatchTelemetry.explain_clash_rule(entry) + "  [color=#777777](click to dismiss)[/color]"
-	_breadcrumb_explain_panel.visible = true
-
-
 func _on_breadcrumb_clash_resolved(winner_id: int, p1_card: ActionData, p2_card: ActionData, results: Dictionary) -> void:
-	if _breadcrumb_panel == null or _breadcrumb_label == null:
-		return
-	if _breadcrumb_explain_panel != null:
-		_breadcrumb_explain_panel.visible = false
-	_clash_counter += 1
-	var p1_name: String = p1_card.display_name if p1_card != null else "?"
-	var p2_name: String = p2_card.display_name if p2_card != null else "?"
-	var c1: String = "#7fd8ff" if winner_id == 1 else "#99aabb"
-	var c2: String = "#ff8888" if winner_id == 2 else "#bb9999"
-	var entry: Dictionary = {
-		"clash": _clash_counter,
-		"p1_card": p1_name,
-		"p2_card": p2_name,
-		"p1_dmg_taken": int(results.get("p1_dmg", 0)),
-		"p2_dmg_taken": int(results.get("p2_dmg", 0)),
-		"momentum": GameManager.state.momentum,
-		"events": results.get("events", []) if results.has("events") else [],
-	}
-	_recent_clash_entries.append(entry)
-	while _recent_clash_entries.size() > 3:
-		_recent_clash_entries.pop_front()
-
-	_recent_clashes.clear()
-	for i: int in range(_recent_clash_entries.size()):
-		var e: Dictionary = _recent_clash_entries[i]
-		var n1: String = str(e["p1_card"])
-		var n2: String = str(e["p2_card"])
-		if n1.length() > 9:
-			n1 = n1.substr(0, 8) + "…"
-		if n2.length() > 9:
-			n2 = n2.substr(0, 8) + "…"
-		var chip: String = "[url=%d][color=#777777]#%d[/color] [color=%s]%s[/color]/[color=%s]%s[/color][/url]" % [
-			i, int(e["clash"]), c1, n1, c2, n2
-		]
-		_recent_clashes.append(chip)
-	_breadcrumb_label.text = "[center]" + " [color=#555555]›[/color] ".join(_recent_clashes) + "[/center]"
-	var popup_open: bool = (inspect_popup != null and inspect_popup.visible) or (env_popup != null and env_popup.visible)
-	_breadcrumb_panel.visible = not popup_open
+	if _momentum_ctrl:
+		_momentum_ctrl.on_clash_resolved(winner_id, p1_card, p2_card, results)
 
 
 func _build_online_hud_strip() -> void:
@@ -946,34 +646,8 @@ func update_turn_timer(remaining: float, max_time: float, show_bar: bool) -> voi
 
 
 func _build_hazard_badge() -> void:
-	if DisplayServer.get_name() == "headless":
-		return
-	var haz: Dictionary = GameManager.get_active_arena_hazard()
-	if haz.is_empty():
-		return
-	if _hazard_badge_panel == null:
-		_hazard_badge_panel = PanelContainer.new()
-		_hazard_badge_panel.name = "ArenaHazardBadge"
-		_hazard_badge_panel.anchor_left = 0.5
-		_hazard_badge_panel.anchor_right = 0.5
-		_hazard_badge_panel.anchor_top = 0.0
-		_hazard_badge_panel.anchor_bottom = 0.0
-		_hazard_badge_panel.offset_left = -220.0
-		_hazard_badge_panel.offset_right = 220.0
-		_hazard_badge_panel.offset_top = 56.0
-		_hazard_badge_panel.offset_bottom = 78.0
-		_hazard_badge_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_hazard_badge_panel.add_theme_stylebox_override("panel", UITheme.make_pill_style(UITheme.FOIL_GOLD, UITheme.BG_PANEL, 8, 10, 2))
-		add_child(_hazard_badge_panel)
-
-		_hazard_badge_lbl = Label.new()
-		_hazard_badge_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_hazard_badge_lbl.add_theme_font_size_override("font_size", 11)
-		_hazard_badge_lbl.add_theme_color_override("font_color", UITheme.FOIL_GOLD)
-		_hazard_badge_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_hazard_badge_panel.add_child(_hazard_badge_lbl)
-	_hazard_badge_lbl.text = "⚡ %s: %s" % [str(haz.get("name", "")), str(haz.get("desc", ""))]
-	_hazard_badge_panel.visible = true
+	if _momentum_ctrl:
+		_momentum_ctrl.build_hazard_badge()
 
 
 func update_all_visuals(p1: CharacterData, p2: CharacterData, momentum: int) -> void:
@@ -985,118 +659,13 @@ func update_all_visuals(p1: CharacterData, p2: CharacterData, momentum: int) -> 
 
 
 func update_momentum(val: int) -> void:
-	_clear_momentum_preview()
-	if _stage_ctrl:
-		_stage_ctrl.call("update_momentum_positions", val, true)
-	if momentum_slots.is_empty():
-		_build_momentum_track()
-
-	var text: String = "NEUTRAL: " + GameManager.current_environment_name.to_upper()
-	if val > 0 and val <= GameManager.MOMENTUM_P1_MAX:
-		text = "P1 ADVANTAGE"
-	elif val > GameManager.MOMENTUM_P1_MAX:
-		text = "P2 ADVANTAGE"
-	if status_label:
-		status_label.text = text
-
-	if _wall_pulse_tween != null and _wall_pulse_tween.is_valid():
-		_wall_pulse_tween.kill()
-		_wall_pulse_tween = null
-
-	for i: int in range(momentum_slots.size()):
-		var slot: Panel = momentum_slots[i]
-		var style: StyleBoxFlat = slot.get_theme_stylebox("panel") as StyleBoxFlat
-		if style == null:
-			continue
-		var slot_num: int = i + 1
-
-		var prev_tw: Tween = _momentum_tweens.get(i) as Tween
-		if prev_tw != null and prev_tw.is_valid():
-			prev_tw.kill()
-
-		slot.modulate = Color.WHITE
-		if val == 0:
-			style.bg_color = UITheme.BG_ALT.lerp(UITheme.DEFENCE_COL, 0.22) if slot_num <= GameManager.MOMENTUM_P1_MAX else UITheme.BG_ALT.lerp(UITheme.OFFENCE_COL, 0.22)
-			style.shadow_size = 0
-			slot.scale = Vector2.ONE
-		elif slot_num == val:
-			var active_col: Color = UITheme.ACCENT_CYAN if slot_num <= GameManager.MOMENTUM_P1_MAX else UITheme.OFFENCE_COL
-			style.bg_color = active_col
-			style.bg_color.a = 1.0
-			style.shadow_color = Color(active_col.r, active_col.g, active_col.b, 0.55)
-			style.shadow_size = 6
-			slot.pivot_offset = slot.size / 2.0
-			slot.scale = Vector2(1.35, 1.35)
-			var tween: Tween = create_tween()
-			tween.tween_property(slot, "scale", Vector2.ONE, 0.32).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-			_momentum_tweens[i] = tween
-		else:
-			style.bg_color = UITheme.BG_ALT.lerp(UITheme.DEFENCE_COL, 0.30) if slot_num <= GameManager.MOMENTUM_P1_MAX else UITheme.BG_ALT.lerp(UITheme.OFFENCE_COL, 0.30)
-			style.shadow_size = 0
-			slot.scale = Vector2.ONE
-
-		slot.queue_redraw()
-
-	# Wall Danger / Super Unlock pulse when 1 step from (or at) either Wall
-	if DisplayServer.get_name() != "headless" and val > 0 and momentum_slots.size() >= 2:
-		var wall_slot: Panel = null
-		if val <= 2:
-			wall_slot = momentum_slots[0]
-		elif val >= GameManager.TOTAL_MOMENTUM_SLOTS - 1:
-			wall_slot = momentum_slots[momentum_slots.size() - 1]
-		if wall_slot != null:
-			wall_slot.pivot_offset = wall_slot.size / 2.0
-			_wall_pulse_tween = create_tween().set_loops()
-			_wall_pulse_tween.tween_property(wall_slot, "modulate", Color(1.5, 1.5, 1.5, 1.0), 0.38).set_trans(Tween.TRANS_SINE)
-			_wall_pulse_tween.tween_property(wall_slot, "modulate", Color(0.72, 0.72, 0.72, 1.0), 0.38).set_trans(Tween.TRANS_SINE)
+	if _momentum_ctrl:
+		_momentum_ctrl.update_momentum(val)
 
 
 func _build_momentum_track() -> void:
-	for child: Node in slot_grid.get_children():
-		child.queue_free()
-	momentum_slots.clear()
-	_momentum_tweens.clear()
-
-	var slot_w: float = 24.0 if GameManager.TOTAL_MOMENTUM_SLOTS >= 12 else 30.0
-	for i: int in range(1, GameManager.TOTAL_MOMENTUM_SLOTS + 1):
-		var slot: Panel = Panel.new()
-		slot.custom_minimum_size = Vector2(slot_w, 15)
-
-		var style: StyleBoxFlat = StyleBoxFlat.new()
-		style.set_corner_radius_all(2)
-
-		if i <= GameManager.MOMENTUM_P1_MAX:
-			style.bg_color = UITheme.BG_ALT.lerp(UITheme.DEFENCE_COL, 0.30)
-			if i == 1:
-				style.border_width_left = 4
-				style.border_color = UITheme.ACCENT_CYAN
-		else:
-			style.bg_color = UITheme.BG_ALT.lerp(UITheme.OFFENCE_COL, 0.30)
-			if i == GameManager.TOTAL_MOMENTUM_SLOTS:
-				style.border_width_right = 4
-				style.border_color = UITheme.OFFENCE_COL
-
-		slot.add_theme_stylebox_override("panel", style)
-		if SettingsManager != null and SettingsManager.is_colorblind_markers():
-			var mk: Label = Label.new()
-			mk.set_anchors_preset(Control.PRESET_FULL_RECT)
-			mk.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			mk.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			mk.add_theme_font_size_override("font_size", 9)
-			mk.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			if i == 1:
-				mk.text = "◄"
-			elif i == GameManager.TOTAL_MOMENTUM_SLOTS:
-				mk.text = "►"
-			else:
-				mk.text = "▲" if i <= GameManager.MOMENTUM_P1_MAX else "●"
-			slot.add_child(mk)
-		slot_grid.add_child(slot)
-		momentum_slots.append(slot)
-
-		if i == floori(float(GameManager.TOTAL_MOMENTUM_SLOTS) / 2.0):
-			var div: VSeparator = VSeparator.new()
-			slot_grid.add_child(div)
+	if _momentum_ctrl:
+		_momentum_ctrl.build_momentum_track()
 
 
 func set_active_input_player(player_id: int, show_hotseat_banner: bool) -> void:
@@ -1370,8 +939,8 @@ func _on_clash_outcome_banner(headline: String, detail: String, accent: Color) -
 
 
 func _on_combat_log_updated(text: String) -> void:
-	if combat_log:
-		combat_log.call("add_log", text)
+	if _log_ctrl:
+		_log_ctrl.add_log(text)
 
 
 func _on_clash_resolved_log(winner_id: int, p1_card: ActionData, p2_card: ActionData, _results: Dictionary) -> void:
@@ -1379,8 +948,8 @@ func _on_clash_resolved_log(winner_id: int, p1_card: ActionData, p2_card: Action
 	_callout_stagger_p2 = 0
 	_hit_combo_p1 = 0
 	_hit_combo_p2 = 0
-	if combat_log:
-		combat_log.call("add_clash_log", winner_id, p1_card, p2_card)
+	if _log_ctrl:
+		_log_ctrl.add_clash_log(winner_id, p1_card, p2_card)
 
 	apply_camera_impact(0.02, 0.0)
 
@@ -1401,13 +970,8 @@ func _on_clash_resolved_log(winner_id: int, p1_card: ActionData, p2_card: Action
 
 
 func _on_log_toggled(toggled_on: bool) -> void:
-	if not toggled_on and combat_log and combat_log.has_method("hide_tooltip"):
-		combat_log.call("hide_tooltip")
-	if _log_tween != null and _log_tween.is_valid():
-		_log_tween.kill()
-	var target_x: float = 12.0 if toggled_on else -400.0
-	_log_tween = create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
-	_log_tween.tween_property(combat_log, "position:x", target_x, 0.4)
+	if _log_ctrl:
+		_log_ctrl.toggle_drawer(toggled_on)
 
 
 func _on_wall_crush_ui(target_id: int, _dmg: int) -> void:
@@ -1416,24 +980,13 @@ func _on_wall_crush_ui(target_id: int, _dmg: int) -> void:
 
 
 func _log_stat_changes() -> void:
-	if not combat_log or not GameManager.p1_data or not GameManager.p2_data:
-		return
-
-	var p1_cur: Dictionary = { "hp": GameManager.p1_data.current_hp, "sp": GameManager.p1_data.current_sp }
-	var p2_cur: Dictionary = { "hp": GameManager.p2_data.current_hp, "sp": GameManager.p2_data.current_sp }
-
-	var p1_diff: Dictionary = { "hp": p1_cur["hp"] - _prev_p1_stats["hp"], "sp": p1_cur["sp"] - _prev_p1_stats["sp"] }
-	var p2_diff: Dictionary = { "hp": p2_cur["hp"] - _prev_p2_stats["hp"], "sp": p2_cur["sp"] - _prev_p2_stats["sp"] }
-
-	combat_log.call("add_round_summary", p1_diff, p2_diff, GameManager.state.momentum)
-	_snapshot_stats()
+	if _log_ctrl:
+		_log_ctrl.log_stat_changes()
 
 
 func _snapshot_stats() -> void:
-	if GameManager.p1_data:
-		_prev_p1_stats = { "hp": GameManager.p1_data.current_hp, "sp": GameManager.p1_data.current_sp }
-	if GameManager.p2_data:
-		_prev_p2_stats = { "hp": GameManager.p2_data.current_hp, "sp": GameManager.p2_data.current_sp }
+	if _log_ctrl:
+		_log_ctrl.snapshot_stats()
 
 #endregion
 

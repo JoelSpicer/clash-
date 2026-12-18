@@ -601,17 +601,32 @@ func create_from_preset(preset: PresetCharacter, bypass_deck_limit: bool = false
 	# 1. Start with the Base Class, passing our limit override!
 	var char_data: CharacterData = create_character(preset.class_type, preset.character_name, bypass_deck_limit)
 	
-	# 2. Add the Extra Skills defined in the preset
-	for skill_name: String in preset.extra_skills:
-		var card: ActionData = find_action_resource(skill_name)
-		if card:
-			# Safety check: Only append it if they don't already have it
-			if not _has_card(char_data.deck, card):
-				char_data.deck.append(card)
-			if not _has_card(char_data.unlocked_actions, card):
-				char_data.unlocked_actions.append(card)
-		else:
-			printerr("Warning: Preset '" + preset.character_name + "' could not find skill: " + skill_name)
+	# 2. Apply curated deck_override if specified, otherwise apply extra_skills
+	if not preset.deck_override.is_empty():
+		char_data.deck.clear()
+		for skill_name: String in preset.deck_override:
+			if char_data.deck.size() >= HAND_LIMIT:
+				break
+			var card: ActionData = find_action_resource(skill_name)
+			if card:
+				if not _has_card(char_data.deck, card):
+					char_data.deck.append(card.duplicate())
+				if not _has_card(char_data.unlocked_actions, card):
+					char_data.unlocked_actions.append(card)
+			else:
+				printerr("Warning: Preset '" + preset.character_name + "' could not find deck_override skill: " + skill_name)
+	else:
+		for skill_name: String in preset.extra_skills:
+			var card: ActionData = find_action_resource(skill_name)
+			if card:
+				if not _has_card(char_data.unlocked_actions, card):
+					char_data.unlocked_actions.append(card)
+				if bypass_deck_limit and not _has_card(char_data.deck, card):
+					char_data.deck.append(card)
+			else:
+				printerr("Warning: Preset '" + preset.character_name + "' could not find skill: " + skill_name)
+		if not bypass_deck_limit and not preset.extra_skills.is_empty():
+			char_data.deck = _select_smart_hand(char_data.unlocked_actions)
 
 	# 3. Always full-heal preset fighters (never affected by RunManager.is_arcade_mode)
 	var result: Dictionary = calculate_stats_for_deck(char_data.class_type, char_data.unlocked_actions, char_data.equipment)
