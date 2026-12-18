@@ -368,7 +368,6 @@ func play_finisher_sequence(ko_text: String = "K.O.!") -> void:
 		if not is_inside_tree():
 			return
 
-	HitStopManager.stop_frame(1.5)
 	_effects_ctrl.set("zoom_strength", 0.45)
 	_effects_ctrl.set("shake_strength", 0.0)
 

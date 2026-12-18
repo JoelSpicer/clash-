@@ -115,7 +115,6 @@ func play_clash_animation(p1_card: ActionData, p2_card: ActionData, choreography
 		settle_legacy.tween_property(_left_card, "scale", Vector2(0.88, 0.88), 0.18 * dt_scale)
 		settle_legacy.tween_property(_right_card, "scale", Vector2(0.88, 0.88), 0.18 * dt_scale)
 
-		HitStopManager.stop_frame((0.22 if is_big_clash else 0.16) * dt_scale)
 		await get_tree().create_timer(1.05 * dt_scale).timeout
 		if not is_inside_tree():
 			return

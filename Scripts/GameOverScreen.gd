@@ -157,7 +157,7 @@ func setup(data: CharacterData, log_text: String = "") -> void:
 		menu_btn.visible = true
 	else:
 		_setup_quick_match_mode()
-		if not multiplayer.has_multiplayer_peer() and winner_data == GameManager.p1_data and not GameManager.p1_is_cpu and GameManager.p2_is_cpu:
+		if not multiplayer.has_multiplayer_peer() and winner_data == GameManager.p1_data and not GameManager.p1_is_cpu and not GameManager.p2_is_custom:
 			RunManager.add_circuit_tokens(1)
 
 	_populate_summary_panel()

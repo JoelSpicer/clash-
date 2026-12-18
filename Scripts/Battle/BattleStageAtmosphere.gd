@@ -259,6 +259,30 @@ func spawn_foot_dust(world_pos: Vector2, dir_x: float) -> void:
 	tw.tween_callback(p.queue_free)
 
 
+func spawn_heal_sparkles(world_pos: Vector2) -> void:
+	if _vfx_root == null or DisplayServer.get_name() == "headless":
+		return
+	var p: CPUParticles2D = CPUParticles2D.new()
+	p.position = world_pos
+	p.one_shot = true
+	p.explosiveness = 0.85
+	p.amount = 14
+	p.lifetime = 0.45
+	p.direction = Vector2(0.0, -1.0)
+	p.spread = 55.0
+	p.gravity = Vector2(0.0, -80.0)
+	p.initial_velocity_min = 60.0
+	p.initial_velocity_max = 150.0
+	p.scale_amount_min = 3.5
+	p.scale_amount_max = 6.5
+	p.color = Color(0.32, 0.95, 0.56, 0.9)
+	_vfx_root.add_child(p)
+	p.emitting = true
+	var tw: Tween = create_tween()
+	tw.tween_interval(0.55)
+	tw.tween_callback(p.queue_free)
+
+
 func spawn_wall_crack(victim_id: int) -> void:
 	if _vfx_root == null or DisplayServer.get_name() == "headless":
 		return

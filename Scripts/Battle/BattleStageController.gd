@@ -46,6 +46,8 @@ func setup(p_host_layer: CanvasLayer) -> void:
 
 	if not GameManager.damage_dealt.is_connected(_on_damage_dealt):
 		GameManager.damage_dealt.connect(_on_damage_dealt)
+	if not GameManager.healing_received.is_connected(_on_healing_received):
+		GameManager.healing_received.connect(_on_healing_received)
 	if not GameManager.status_applied.is_connected(_on_status_applied):
 		GameManager.status_applied.connect(_on_status_applied)
 	if not GameManager.wall_crush_occurred.is_connected(_on_wall_crush):
@@ -64,6 +66,8 @@ func _exit_tree() -> void:
 		_choreo_tween = null
 	if GameManager.damage_dealt.is_connected(_on_damage_dealt):
 		GameManager.damage_dealt.disconnect(_on_damage_dealt)
+	if GameManager.healing_received.is_connected(_on_healing_received):
+		GameManager.healing_received.disconnect(_on_healing_received)
 	if GameManager.status_applied.is_connected(_on_status_applied):
 		GameManager.status_applied.disconnect(_on_status_applied)
 	if GameManager.wall_crush_occurred.is_connected(_on_wall_crush):
@@ -659,6 +663,14 @@ func _on_wall_crush(target_id: int, _damage: int) -> void:
 		_spawn_geometric_burst(pos, 8, Color(1.0, 0.25, 0.2), 165.0, 8.0, 0.42)
 		_spawn_hit_sparks(pos, -knock_dir, Color(1.0, 0.38, 0.22), 24, 480.0)
 		_trigger_ring_crowd_flash()
+
+
+func _on_healing_received(target_id: int, amount: int) -> void:
+	if amount <= 0 or _atmosphere == null:
+		return
+	var actor: FighterActor = p1_actor if target_id == 1 else p2_actor
+	if actor != null:
+		_atmosphere.call("spawn_heal_sparkles", actor.get_torso_global_position())
 
 
 func setup_arena_atmosphere(arena_name: String) -> void:
