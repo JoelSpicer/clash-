@@ -1,7 +1,7 @@
 # Session Handoff Log
 
 **Last Updated:** 2026-12-18
-**Current Branch / Sync Status:** `main` (base `f6dd521` + uncommitted Simulation AI, Class Audio/Arena Hazards & Online Polish milestone).
+**Current Branch / Sync Status:** `main` (base `f6dd521` + Clash Impact Part 2, Technical AI Synergy Overhaul, Fight Tape & GameOver Breakdowns, Second-Wave Decomposition, Web Export & Asset Audit).
 **Engine:** Godot **4.7.2-stable** (GDScript 2.0, strict static typing)
 
 ## Active Focus
@@ -78,6 +78,13 @@
     - `CombatRegressionSuite.gd` & Exit Leaks: Split into `CombatTestHarness.gd`, `TestsCombatCore.gd`, `TestsMetaAndEconomy.gd`, `TestsDojoTrials.gd`, and `TestsAIAndReplay.gd`; added `AudioManager._exit_tree()` cleanup eliminating `SceneSmokeSuite` ObjectDB/resource exit leaks.
   - **Balance Telemetry Pass (`BalanceTelemetrySuite`):** Lv.1 Presets: `Rocco 45.0%`, `Sora 56.4%`, `Jett 48.1%`, `Mina 50.6%` (0 Struggle). Tuned `Cipher_Sato_Lv6.tres` (`Grab` → `Master Light`, `Tiring Parry` → `Vital Strike`, `Breakout` → `Basic Light`, `Basic Dodge` → `Perfect Block`), raising `Cipher_Lv6` from `17.6%` to `30.4%` (`Bastion 45.8%`, `Vesper 64.4%`, `Volt 62.0%`, stalemates `36 → 15`, 0 Struggle).
   - **Verified:** **0 GDScript warnings**, `173 PASSED / 0 FAILED` Regression, `60 PASSED / 0 FAILED` Smoke (0 ObjectDB/resource leaks).
+
+- **Lunch Mega-Project: Juice Pass Part 2, Technical AI Overhaul, Replay/Post-Match Breakdowns, Script Decomposition & Web Export (2026-12-18):**
+  - **Phase 1 — Clash Impact & Juice Pass Part 2 (`AudioManager.gd`, `BattleBannerOverlays.gd`, `BattleStageController.gd`, `BattleClashAnimator.gd`):** Added KO slow-mo beat (`Engine.time_scale = 0.28` for `0.24s` real-time + cleanup), Wall Crush edge cracks, Guard Break splitting shield, Dodge whiff slash, foot dust puffs, flank card impact punch (`1.06 -> 0.88`) & losing-card dim, and pre-impact `play_whoosh()` SFX.
+  - **Phase 2 — Technical Class & High-Level AI Synergy Overhaul (`BotDecisionMaker.gd`, `AIBehavior.gd`):** Removed Cost-0 block inflation (`Hand Catch` dropped from `1,500+` plays @ `5.6% WR` to `508` @ `8.3% WR` in Tier 3 and `951` @ `16.5% WR` in Tier 4), removed the `damage == 0` penalty for `create_opening` setups (`Grab`), and scaled opening/lookahead weights when a matching `counter_value` payoff exists in deck (`Tech_Lv6` at `30.9% WR`; `Grab`/`Throw` conversion remains a future tuning lever).
+  - **Phase 3 — Fight Tape & Post-Match Breakdowns (`FightTapeViewer.gd`, `GameOverScreen.gd`):** Added a clickable **"KEY MOMENTS"** horizontal jump bar (`KO`, `★ KEY TURN`, `SUPER`, `WALL CRUSH`, `GUARD BREAK`, `PARRY`) in `FightTapeViewer` and a **"WHAT DECIDED THIS FIGHT"** Compubox callout in `GameOverScreen`.
+  - **Phase 4 — Second-Wave Script Decomposition:** Extracted `BattleStageAtmosphere.gd` (from `BattleStageController.gd`), `BattleOnlineHud.gd` (from `BattleUI.gd`), and `MainMenuClashChoreographer.gd` (from `MainMenu.gd`).
+  - **Phase 5 — Web Export & Asset Audit:** Headless Web release export (`../Web Export/index.html`) exited `0`; PowerShell asset integrity scan across `Data/` and `Scenes/` verified `440` `res://` `ext_resource` paths with `0` broken references.
 
 ## Verification Commands (Godot 4.7.2-stable)
 - **Regression suite (173 tests):** `Godot_v4.7.2-stable_win64_console.exe --headless --path . Scenes/Tests/CombatRegressionSuite.tscn -- --quit-after-tests`

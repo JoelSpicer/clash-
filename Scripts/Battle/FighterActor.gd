@@ -24,6 +24,8 @@ var _idle_time: float = 0.0
 var _is_ko: bool = false
 var _in_action: bool = false
 var _hitstop_remaining: float = 0.0
+var _hitstop_vibrate_px: float = 0.0
+var _hitstop_base_visual_x: float = 0.0
 var _phase2_boosted: bool = false
 
 
@@ -67,6 +69,10 @@ func _process(delta: float) -> void:
 		return
 	if _hitstop_remaining > 0.0:
 		_hitstop_remaining = maxf(0.0, _hitstop_remaining - delta)
+		if _hitstop_vibrate_px > 0.0 and (SettingsManager == null or not SettingsManager.is_reduce_motion()):
+			var vis_h: Node2D = _get_active_visual()
+			if vis_h != null:
+				vis_h.position.x = _hitstop_base_visual_x + sin(float(Time.get_ticks_msec()) * 0.09) * _hitstop_vibrate_px
 		if _hitstop_remaining <= 0.0:
 			_resume_from_hitstop()
 		return
@@ -252,10 +258,15 @@ func trigger_phase2_aura() -> void:
 		aura_particles.color = Color(boost_col.r, boost_col.g, boost_col.b, 0.90)
 
 
-func apply_hitstop(duration_sec: float) -> void:
+func apply_hitstop(duration_sec: float, vibrate_px: float = 0.0) -> void:
 	if DisplayServer.get_name() == "headless" or duration_sec <= 0.0:
 		return
 	_hitstop_remaining = maxf(_hitstop_remaining, duration_sec)
+	if vibrate_px > 0.0:
+		var vis_h: Node2D = _get_active_visual()
+		if vis_h != null and _hitstop_vibrate_px <= 0.0:
+			_hitstop_base_visual_x = vis_h.position.x
+		_hitstop_vibrate_px = maxf(_hitstop_vibrate_px, vibrate_px)
 	if _action_tween != null and _action_tween.is_valid():
 		_action_tween.pause()
 	if sprite != null and sprite.visible:
@@ -263,6 +274,11 @@ func apply_hitstop(duration_sec: float) -> void:
 
 
 func _resume_from_hitstop() -> void:
+	if _hitstop_vibrate_px > 0.0:
+		var vis_h: Node2D = _get_active_visual()
+		if vis_h != null:
+			vis_h.position.x = _hitstop_base_visual_x
+		_hitstop_vibrate_px = 0.0
 	if _action_tween != null and _action_tween.is_valid():
 		_action_tween.play()
 	if sprite != null and sprite.visible and not _is_ko:
@@ -412,15 +428,19 @@ func play_approach(anim_name: StringName, toward_dir: float, lunge_px: float, du
 		_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * 1.12, _base_scale.y * 0.93), dur * 0.48)
 		_action_tween.set_parallel(false)
 	else:
+		var is_heavy_app: bool = (anim_name == &"strike_heavy" or anim_name == &"super")
+		var pullback: float = 34.0 if is_heavy_app else 20.0
+		var squash_x: float = 1.10 if is_heavy_app else 1.07
+		var squash_y: float = 0.88 if is_heavy_app else 0.91
 		_action_tween.set_parallel(true)
-		_action_tween.tween_property(self, "position:x", home_position.x - toward_dir * 20.0, dur * 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * 1.07, _base_scale.y * 0.91), dur * 0.32)
+		_action_tween.tween_property(self, "position:x", home_position.x - toward_dir * pullback, dur * 0.34).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * squash_x, _base_scale.y * squash_y), dur * 0.34)
 		_action_tween.set_parallel(false)
 		if with_afterimage:
 			_action_tween.tween_callback(_spawn_afterimage)
 		_action_tween.set_parallel(true)
-		_action_tween.tween_property(self, "position:x", home_position.x + toward_dir * lunge_px, dur * 0.68).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-		_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * 1.11, _base_scale.y * 0.94), dur * 0.68)
+		_action_tween.tween_property(self, "position:x", home_position.x + toward_dir * lunge_px, dur * 0.66).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+		_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * 1.12, _base_scale.y * 0.93), dur * 0.66)
 		_action_tween.set_parallel(false)
 
 
@@ -583,8 +603,13 @@ func play_hit(knock_dir: float, heavy: bool = false) -> void:
 	if _flash_tween != null and _flash_tween.is_valid():
 		_flash_tween.kill()
 	_flash_tween = create_tween()
-	_flash_tween.tween_property(visual, "modulate", Color(2.6, 2.6, 2.6, 1.0), 0.05)
-	_flash_tween.tween_property(visual, "modulate", Color.WHITE, 0.22)
+	if heavy:
+		_flash_tween.tween_property(visual, "modulate", Color(3.6, 3.6, 3.6, 1.0), 0.035)
+		_flash_tween.tween_property(visual, "modulate", Color(1.9, 1.4, 1.1, 1.0), 0.05)
+		_flash_tween.tween_property(visual, "modulate", Color.WHITE, 0.20)
+	else:
+		_flash_tween.tween_property(visual, "modulate", Color(2.8, 2.8, 2.8, 1.0), 0.04)
+		_flash_tween.tween_property(visual, "modulate", Color.WHITE, 0.18)
 
 	_kill_action_tween()
 	var knock_px: float = 56.0 if heavy else 26.0

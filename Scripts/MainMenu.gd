@@ -1,6 +1,6 @@
 extends Control
 
-const FighterSpritePreviewScript = preload("res://Scripts/UI/FighterSpritePreview.gd")
+const MainMenuClashChoreographerScript = preload("res://Scripts/UI/MainMenuClashChoreographer.gd")
 
 @onready var title_label: Control = $TitleLabel
 @onready var start_button: BaseButton = $VBoxContainer/StartButton
@@ -22,6 +22,12 @@ var base_bg_pos: Vector2 = Vector2.ZERO
 var _menu_card: PanelContainer = null
 var _subtitle_box: VBoxContainer = null
 var _credits_layer: CanvasLayer = null
+var _clash_choreo: Node = null
+
+
+func _exit_tree() -> void:
+	if _clash_choreo != null and is_instance_valid(_clash_choreo):
+		_clash_choreo.call("cleanup")
 
 
 func _ready() -> void:
@@ -87,47 +93,10 @@ func _setup_cyber_backdrop() -> void:
 func _setup_flanking_fighters() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
-	var preset_paths: Array[String] = ResourceCatalog.list_paths("res://Data/Presets")
-	var p1_data: CharacterData = null
-	var p2_data: CharacterData = null
-	if preset_paths.size() >= 2:
-		preset_paths.shuffle()
-		var pr1: PresetCharacter = load(preset_paths[0]) as PresetCharacter
-		var pr2: PresetCharacter = load(preset_paths[1]) as PresetCharacter
-		if pr1 != null:
-			p1_data = ClassFactory.create_from_preset(pr1, false)
-		if pr2 != null:
-			p2_data = ClassFactory.create_from_preset(pr2, false)
-	if p1_data == null:
-		p1_data = ClassFactory.create_character(CharacterData.ClassType.HEAVY, "Bastion", false)
-	if p2_data == null:
-		p2_data = ClassFactory.create_character(CharacterData.ClassType.QUICK, "Volt", false)
-
-	var left_sp: FighterSpritePreview = FighterSpritePreviewScript.new()
-	left_sp.name = "LeftFlankFighter"
-	left_sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	left_sp.anchor_left = 0.03
-	left_sp.anchor_right = 0.27
-	left_sp.anchor_top = 0.24
-	left_sp.anchor_bottom = 0.84
-	left_sp.modulate = Color(0.88, 0.94, 1.0, 0.85)
-	add_child(left_sp)
-	if title_label != null:
-		move_child(left_sp, title_label.get_index())
-	left_sp.set_fighter(p1_data, false, &"idle")
-
-	var right_sp: FighterSpritePreview = FighterSpritePreviewScript.new()
-	right_sp.name = "RightFlankFighter"
-	right_sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	right_sp.anchor_left = 0.73
-	right_sp.anchor_right = 0.97
-	right_sp.anchor_top = 0.24
-	right_sp.anchor_bottom = 0.84
-	right_sp.modulate = Color(0.88, 0.94, 1.0, 0.85)
-	add_child(right_sp)
-	if title_label != null:
-		move_child(right_sp, title_label.get_index())
-	right_sp.set_fighter(p2_data, true, &"idle")
+	_clash_choreo = MainMenuClashChoreographerScript.new()
+	_clash_choreo.name = "MainMenuClashChoreographer"
+	add_child(_clash_choreo)
+	_clash_choreo.call("setup", self, title_label)
 
 
 func _setup_top_status_bar() -> void:

@@ -29,6 +29,8 @@ var _speed_btn: Button = null
 var _tp_btn: Button = null
 var _prev_btn: Button = null
 var _next_btn: Button = null
+var _moments_scroll: ScrollContainer = null
+var _moments_hb: HBoxContainer = null
 
 
 static func open_in(parent: Node, tape: Dictionary, auto_play_reel: bool = false) -> FightTapeViewer:
@@ -237,6 +239,18 @@ func _build_ui() -> void:
 	_clash_counter_lbl.add_theme_color_override("font_color", UITheme.TEXT_PRIMARY)
 	ctrl_hb.add_child(_clash_counter_lbl)
 
+	# 4b. Key Moments Jump Bar
+	_moments_scroll = ScrollContainer.new()
+	_moments_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_moments_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_moments_scroll.custom_minimum_size = Vector2(0, 30)
+	_moments_scroll.visible = false
+	root_vb.add_child(_moments_scroll)
+
+	_moments_hb = HBoxContainer.new()
+	_moments_hb.add_theme_constant_override("separation", 6)
+	_moments_scroll.add_child(_moments_hb)
+
 	# 5. Clickable Momentum Swing Graph
 	_graph = FightTapeGraphScript.new() as FightTapeGraphScript
 	_graph.custom_minimum_size = Vector2(0, 82)
@@ -328,6 +342,7 @@ func load_tape(tape: Dictionary, auto_play_reel: bool = false) -> void:
 	if _graph != null:
 		_graph.set_tape(tape, 0)
 	_populate_compubox(tape)
+	_populate_key_moments(tape)
 
 	var has_clashes: bool = not _clashes.is_empty()
 	_play_btn.disabled = not has_clashes
@@ -375,6 +390,75 @@ func _populate_compubox(tape: Dictionary) -> void:
 		],
 	]
 	_compubox_rtl.text = "\n".join(lines)
+
+
+func _populate_key_moments(tape: Dictionary) -> void:
+	if _moments_hb == null or _moments_scroll == null:
+		return
+	for ch: Node in _moments_hb.get_children():
+		ch.queue_free()
+
+	var lbl: Label = Label.new()
+	lbl.text = "KEY MOMENTS:"
+	lbl.add_theme_font_size_override("font_size", 11)
+	lbl.add_theme_color_override("font_color", UITheme.TEXT_MUTED)
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_moments_hb.add_child(lbl)
+
+	var wid: int = int(tape.get("winner_id", 0))
+	var tp_clash: int = int(tape.get("turning_point_clash", 0))
+	var chip_count: int = 0
+	for i: int in range(_clashes.size()):
+		if chip_count >= 10:
+			break
+		var c: Dictionary = _clashes[i] as Dictionary
+		var c_num: int = int(c.get("clash", i + 1))
+		var tags_raw: Array = c.get("tags", []) as Array
+		var tag_set: Dictionary = {}
+		for t: Variant in tags_raw:
+			tag_set[str(t).to_upper()] = true
+
+		var is_ko: bool = (i == _clashes.size() - 1 and (wid == 1 or wid == 2))
+		var is_tp: bool = (c_num == tp_clash and tp_clash > 0)
+		var badge: String = ""
+		var accent: Color = UITheme.BORDER_CYAN
+		if is_ko:
+			badge = "KO"
+			accent = Color(0.95, 0.28, 0.45, 1.0)
+		elif is_tp:
+			badge = "★ KEY TURN"
+			accent = UITheme.FOIL_GOLD
+		elif tag_set.has("SUPER"):
+			badge = "SUPER"
+			accent = Color(0.95, 0.72, 0.18, 1.0)
+		elif tag_set.has("WALL CRUSH"):
+			badge = "WALL CRUSH"
+			accent = Color(0.95, 0.42, 0.22, 1.0)
+		elif tag_set.has("GUARD BREAK"):
+			badge = "GUARD BREAK"
+			accent = Color(0.95, 0.55, 0.20, 1.0)
+		elif tag_set.has("PARRY"):
+			badge = "PARRY"
+			accent = UITheme.ACCENT_CYAN
+		else:
+			continue
+
+		var chip: Button = Button.new()
+		chip.text = "#%d %s" % [c_num, badge]
+		chip.custom_minimum_size = Vector2(0, 26)
+		chip.add_theme_font_size_override("font_size", 11)
+		chip.add_theme_color_override("font_color", accent)
+		chip.add_theme_stylebox_override("normal", UITheme.make_button_style(accent, UITheme.BG_BTN, 8, 2))
+		chip.add_theme_stylebox_override("hover", UITheme.make_button_style(accent, UITheme.BG_BTN_HOVER, 8, 2))
+		var target_idx: int = i
+		chip.pressed.connect(func() -> void:
+			_pause_reel()
+			_select_clash(target_idx, true)
+		)
+		_moments_hb.add_child(chip)
+		chip_count += 1
+
+	_moments_scroll.visible = (chip_count > 0)
 
 
 func _select_clash(idx: int, animate_stage: bool = true) -> float:

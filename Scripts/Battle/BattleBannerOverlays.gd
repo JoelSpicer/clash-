@@ -352,10 +352,21 @@ func play_super_cutin(player_id: int, super_name: String, fighter: CharacterData
 	await tw.finished
 
 
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0
+
+
 func play_finisher_sequence(ko_text: String = "K.O.!") -> void:
 	if finisher_triggered:
 		return
 	finisher_triggered = true
+
+	if DisplayServer.get_name() != "headless" and (SettingsManager == null or not SettingsManager.is_reduce_motion()):
+		Engine.time_scale = 0.28
+		await get_tree().create_timer(0.24, true, false, true).timeout
+		Engine.time_scale = 1.0
+		if not is_inside_tree():
+			return
 
 	HitStopManager.stop_frame(1.5)
 	_effects_ctrl.set("zoom_strength", 0.45)
@@ -402,6 +413,7 @@ func play_finisher_sequence(ko_text: String = "K.O.!") -> void:
 
 
 func reset_finisher_state() -> void:
+	Engine.time_scale = 1.0
 	finisher_triggered = false
 	if GlobalCinematics:
 		GlobalCinematics.reset_visuals()

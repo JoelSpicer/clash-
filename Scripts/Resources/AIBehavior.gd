@@ -130,7 +130,12 @@ func score_action(card: ActionData, me: CharacterData, opp: CharacterData, my_id
 	if total_tiring > 0 and opp.current_sp > 0:
 		score += float(total_tiring) * 5.0 * w_tech
 	if card.create_opening > 0:
-		score += float(card.create_opening) * 4.5 * w_tech
+		var has_counter: bool = false
+		for dc: ActionData in me.deck:
+			if dc != null and dc.counter_value > 0 and dc.counter_value <= card.create_opening:
+				has_counter = true
+				break
+		score += float(card.create_opening) * (6.0 if has_counter else 2.5) * w_tech
 
 	if total_cost > 0:
 		var my_sp_ratio: float = float(me.current_sp) / float(max(1, me.max_sp))

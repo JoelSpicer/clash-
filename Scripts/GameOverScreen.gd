@@ -65,17 +65,9 @@ func _ready() -> void:
 			tape_btn.text = "FIGHT TAPE"
 			tape_btn.custom_minimum_size = view_btn.custom_minimum_size
 			tape_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			tape_btn.add_theme_color_override("font_color", UITheme.FOIL_GOLD)
 			tape_btn.pressed.connect(_on_fight_tape_pressed)
 			util_row.add_child(tape_btn)
-
-			var reel_btn: Button = Button.new()
-			reel_btn.name = "FightReelBtn"
-			reel_btn.text = "▶ FIGHT REEL"
-			reel_btn.custom_minimum_size = view_btn.custom_minimum_size
-			reel_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			reel_btn.add_theme_color_override("font_color", UITheme.FOIL_GOLD)
-			reel_btn.pressed.connect(_on_fight_reel_pressed)
-			util_row.add_child(reel_btn)
 
 			var tl_btn: Button = Button.new()
 			tl_btn.name = "TimelineBtn"
@@ -98,15 +90,6 @@ func _on_fight_tape_pressed() -> void:
 	if not tape.is_empty():
 		AudioManager.play_sfx("ui_click")
 		FightTapeViewer.open_in(self, tape, false)
-
-
-func _on_fight_reel_pressed() -> void:
-	var tape: Dictionary = GameManager.last_completed_fight_tape
-	if tape.is_empty():
-		tape = FightTapeStore.get_latest_tape()
-	if not tape.is_empty():
-		AudioManager.play_sfx("ui_confirm")
-		FightTapeViewer.open_in(self, tape, true)
 
 
 func setup(data: CharacterData, log_text: String = "") -> void:
@@ -251,6 +234,10 @@ func _populate_summary_panel() -> void:
 			txt += "\n[color=#ffd966]★ Key Clash #%d:[/color] %s vs %s%s" % [
 				int(ke.get("clash", key_i + 1)), str(ke.get("p1_card", "?")), str(ke.get("p2_card", "?")), ev_tag
 			]
+		if not GameManager.last_completed_fight_tape.is_empty():
+			var decided_line: String = _build_deciding_factor_line(GameManager.last_completed_fight_tape)
+			if decided_line != "":
+				txt += "\n" + decided_line
 	if timeline_label != null:
 		timeline_label.text = MatchTelemetryScript.format_timeline_bbcode(RunManager.last_match_summary)
 	if is_circuit_loss:
@@ -273,6 +260,37 @@ func _populate_summary_panel() -> void:
 		summary_panel.modulate.a = 0.0
 		var tw: Tween = create_tween()
 		tw.tween_property(summary_panel, "modulate:a", 1.0, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+func _build_deciding_factor_line(tape: Dictionary) -> String:
+	var cb: Dictionary = FightTapeStore.compute_compubox_stats(tape)
+	var wid: int = int(tape.get("winner_id", 0))
+	if wid != 1 and wid != 2:
+		return "[color=#facc15][b]WHAT DECIDED THIS FIGHT:[/b][/color] Damage %d vs %d · Ring Control %d%% vs %d%%" % [
+			int(cb["p1_damage"]), int(cb["p2_damage"]),
+			int(cb["p1_ring_control_pct"]), int(cb["p2_ring_control_pct"]),
+		]
+	var w_prefix: String = "p1_" if wid == 1 else "p2_"
+	var l_prefix: String = "p2_" if wid == 1 else "p1_"
+	var w_name: String = str(tape.get(w_prefix + "name", "P1" if wid == 1 else "P2"))
+	var edges: Array[Dictionary] = [
+		{ "diff": int(cb[w_prefix + "wall_crushes"]) - int(cb[l_prefix + "wall_crushes"]), "scale": 3.0, "text": "Wall Crushes (%d-%d)" % [int(cb[w_prefix + "wall_crushes"]), int(cb[l_prefix + "wall_crushes"])] },
+		{ "diff": int(cb[w_prefix + "guard_breaks"]) - int(cb[l_prefix + "guard_breaks"]), "scale": 2.5, "text": "Guard Breaks (%d-%d)" % [int(cb[w_prefix + "guard_breaks"]), int(cb[l_prefix + "guard_breaks"])] },
+		{ "diff": int(cb[w_prefix + "counters"]) - int(cb[l_prefix + "counters"]), "scale": 2.0, "text": "Counters (%d-%d)" % [int(cb[w_prefix + "counters"]), int(cb[l_prefix + "counters"])] },
+		{ "diff": int(cb[w_prefix + "sig_strikes"]) - int(cb[l_prefix + "sig_strikes"]), "scale": 1.5, "text": "Clean Hits (%d-%d)" % [int(cb[w_prefix + "sig_strikes"]), int(cb[l_prefix + "sig_strikes"])] },
+		{ "diff": int(cb[w_prefix + "best_run"]) - int(cb[l_prefix + "best_run"]), "scale": 1.4, "text": "Unanswered Run (%d vs %d)" % [int(cb[w_prefix + "best_run"]), int(cb[l_prefix + "best_run"])] },
+		{ "diff": int(cb[w_prefix + "ring_control_pct"]) - int(cb[l_prefix + "ring_control_pct"]), "scale": 0.15, "text": "Ring Control (%d%% vs %d%%)" % [int(cb[w_prefix + "ring_control_pct"]), int(cb[l_prefix + "ring_control_pct"])] },
+	]
+	var best_text: String = "Damage (%d-%d)" % [int(cb[w_prefix + "damage"]), int(cb[l_prefix + "damage"])]
+	var best_score: float = 0.0
+	for e: Dictionary in edges:
+		var s: float = float(int(e["diff"])) * float(e["scale"])
+		if s > best_score:
+			best_score = s
+			best_text = str(e["text"])
+	return "[color=#facc15][b]WHAT DECIDED THIS FIGHT:[/b][/color] %s's %s · Damage %d vs %d" % [
+		w_name, best_text, int(cb["p1_damage"]), int(cb["p2_damage"])
+	]
 
 
 func _setup_quick_match_mode() -> void:

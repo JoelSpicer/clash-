@@ -10,6 +10,7 @@ const TrialOverlayScript = preload("res://Scripts/Battle/TrialOverlay.gd")
 const BattleHoverPreviewScript = preload("res://Scripts/Battle/BattleHoverPreview.gd")
 const BattleMomentumTrackScript = preload("res://Scripts/Battle/BattleMomentumTrack.gd")
 const BattleLogPanelScript = preload("res://Scripts/Battle/BattleLogPanel.gd")
+const BattleOnlineHudScript = preload("res://Scripts/Battle/BattleOnlineHud.gd")
 
 #region Signals & Scenes
 
@@ -96,14 +97,10 @@ var _trial_briefing_shown: bool = false
 var _boss_phase2_triggered: bool = false
 var _constraint_panel: PanelContainer = null
 var _constraint_label: Label = null
-var _spectator_bar: PanelContainer = null
-var _spectator_speed_btn: Button = null
 var _p1_hit_streak: int = 0
 var _p2_hit_streak: int = 0
-var _online_timer_panel: PanelContainer = null
-var _online_timer_bar: ProgressBar = null
-var _online_timer_lbl: Label = null
-var _bo3_pill: Label = null
+var _p2_is_human: bool = false
+var _online_hud: Node = null
 var _suppress_resolution_hit_sfx: bool = false
 
 #endregion
@@ -309,73 +306,20 @@ func unlock_for_input(
 		)
 
 
+func _ensure_online_hud() -> Node:
+	if _online_hud == null:
+		_online_hud = BattleOnlineHudScript.new()
+		_online_hud.name = "BattleOnlineHud"
+		add_child(_online_hud)
+		_online_hud.call("setup", self)
+		_online_hud.connect("p1_takeover_requested", func() -> void:
+			p1_mode_toggled.emit(true)
+		)
+	return _online_hud
+
+
 func set_spectator_mode(active: bool) -> void:
-	if DisplayServer.get_name() == "headless":
-		return
-	var bottom_bar: Control = get_node_or_null("MainLayout/BottomBar") as Control
-	if active:
-		lock_ui()
-		if bottom_bar != null:
-			bottom_bar.visible = false
-		if _spectator_bar == null:
-			_spectator_bar = PanelContainer.new()
-			_spectator_bar.name = "SpectatorBar"
-			_spectator_bar.anchor_left = 0.5
-			_spectator_bar.anchor_right = 0.5
-			_spectator_bar.anchor_top = 1.0
-			_spectator_bar.anchor_bottom = 1.0
-			_spectator_bar.offset_left = -310.0
-			_spectator_bar.offset_right = 310.0
-			_spectator_bar.offset_top = -62.0
-			_spectator_bar.offset_bottom = -14.0
-			var st: StyleBoxFlat = UITheme.make_panel_style(UITheme.BORDER_CYAN, UITheme.BG_PANEL, 14, 6)
-			_spectator_bar.add_theme_stylebox_override("panel", st)
-
-			var hb: HBoxContainer = HBoxContainer.new()
-			hb.alignment = BoxContainer.ALIGNMENT_CENTER
-			hb.add_theme_constant_override("separation", 14)
-			_spectator_bar.add_child(hb)
-
-			var lbl: Label = Label.new()
-			lbl.text = "👁 SPECTATING: CPU vs CPU"
-			lbl.add_theme_font_size_override("font_size", 14)
-			lbl.add_theme_color_override("font_color", Color(0.75, 0.92, 1.0))
-			hb.add_child(lbl)
-
-			_spectator_speed_btn = Button.new()
-			_spectator_speed_btn.custom_minimum_size = Vector2(130, 30)
-			_spectator_speed_btn.text = "SPEED: %.1f×" % SettingsManager.get_combat_speed()
-			_spectator_speed_btn.pressed.connect(func() -> void:
-				var cur: float = SettingsManager.get_combat_speed()
-				var nxt: float = SettingsManager.get_next_combat_speed(cur)
-				SettingsManager.update_combat_speed(nxt)
-				AudioManager.play_sfx("ui_click")
-				if _spectator_speed_btn:
-					_spectator_speed_btn.text = "SPEED: %.1f×" % nxt
-			)
-			hb.add_child(_spectator_speed_btn)
-
-			var takeover_btn: Button = Button.new()
-			takeover_btn.custom_minimum_size = Vector2(128, 30)
-			takeover_btn.text = "TAKE OVER P1"
-			takeover_btn.pressed.connect(func() -> void:
-				AudioManager.play_sfx("ui_confirm")
-				GameManager.p1_is_cpu = false
-				set_spectator_mode(false)
-				p1_mode_toggled.emit(true)
-			)
-			hb.add_child(takeover_btn)
-
-			add_child(_spectator_bar)
-		else:
-			if _spectator_speed_btn:
-				_spectator_speed_btn.text = "SPEED: %.1f×" % SettingsManager.get_combat_speed()
-		_spectator_bar.visible = true
-	else:
-		if _spectator_bar != null:
-			_spectator_bar.visible = false
-		if bottom_bar != null:
-			bottom_bar.visible = true
+	_ensure_online_hud().call("set_spectator_mode", active, Callable(self, "lock_ui"))
 
 
 func lock_ui() -> void:
@@ -529,16 +473,11 @@ func initialize_hud(p1_data: CharacterData, p2_data: CharacterData) -> void:
 	if _momentum_ctrl:
 		_momentum_ctrl.reset_breadcrumbs()
 		_momentum_ctrl.build_breadcrumb_pill()
-	if _online_timer_panel == null:
-		_build_online_hud_strip()
+	var ohud: Node = _ensure_online_hud()
+	ohud.call("ensure_online_strip_built")
 	update_turn_timer(0.0, 20.0, false)
-	if _bo3_pill != null:
-		var is_online: bool = multiplayer.has_multiplayer_peer() and multiplayer.get_peers().size() > 0
-		_bo3_pill.visible = is_online and NetworkManager.bo3_enabled
-		if _bo3_pill.visible:
-			_bo3_pill.text = "BO3 SET  ·  P1 %d – %d P2" % [
-				int(NetworkManager.bo3_scores.get(1, 0)), int(NetworkManager.bo3_scores.get(2, 0))
-			]
+	var is_online: bool = multiplayer.has_multiplayer_peer() and multiplayer.get_peers().size() > 0
+	ohud.call("refresh_bo3_pill", is_online)
 	if not GameManager.clash_resolved.is_connected(_on_breadcrumb_clash_resolved):
 		GameManager.clash_resolved.connect(_on_breadcrumb_clash_resolved)
 	p1_hud.call("setup", p1_data)
@@ -570,79 +509,9 @@ func _on_breadcrumb_clash_resolved(winner_id: int, p1_card: ActionData, p2_card:
 		_momentum_ctrl.on_clash_resolved(winner_id, p1_card, p2_card, results)
 
 
-func _build_online_hud_strip() -> void:
-	if DisplayServer.get_name() == "headless":
-		return
-	_online_timer_panel = PanelContainer.new()
-	_online_timer_panel.name = "OnlineTurnTimerPanel"
-	_online_timer_panel.anchor_left = 0.5
-	_online_timer_panel.anchor_right = 0.5
-	_online_timer_panel.anchor_top = 0.0
-	_online_timer_panel.anchor_bottom = 0.0
-	_online_timer_panel.offset_left = -150.0
-	_online_timer_panel.offset_right = 150.0
-	_online_timer_panel.offset_top = 116.0
-	_online_timer_panel.offset_bottom = 140.0
-	_online_timer_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_online_timer_panel.visible = false
-
-	var st: StyleBoxFlat = UITheme.make_pill_style(UITheme.BORDER_CYAN, UITheme.BG_PANEL, 6, 8, 2)
-	_online_timer_panel.add_theme_stylebox_override("panel", st)
-	add_child(_online_timer_panel)
-
-	var hb: HBoxContainer = HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 8)
-	_online_timer_panel.add_child(hb)
-
-	_online_timer_lbl = Label.new()
-	_online_timer_lbl.text = "20s"
-	_online_timer_lbl.custom_minimum_size = Vector2(36, 0)
-	_online_timer_lbl.add_theme_font_size_override("font_size", 12)
-	hb.add_child(_online_timer_lbl)
-
-	_online_timer_bar = ProgressBar.new()
-	_online_timer_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_online_timer_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_online_timer_bar.custom_minimum_size = Vector2(0, 10)
-	_online_timer_bar.show_percentage = false
-	_online_timer_bar.max_value = 20.0
-	_online_timer_bar.value = 20.0
-	hb.add_child(_online_timer_bar)
-
-	_bo3_pill = Label.new()
-	_bo3_pill.name = "OnlineBo3Pill"
-	_bo3_pill.anchor_left = 0.5
-	_bo3_pill.anchor_right = 0.5
-	_bo3_pill.anchor_top = 0.0
-	_bo3_pill.anchor_bottom = 0.0
-	_bo3_pill.offset_left = -140.0
-	_bo3_pill.offset_right = 140.0
-	_bo3_pill.offset_top = 2.0
-	_bo3_pill.offset_bottom = 22.0
-	_bo3_pill.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_bo3_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_bo3_pill.add_theme_font_size_override("font_size", 11)
-	_bo3_pill.add_theme_color_override("font_color", Color(1.0, 0.88, 0.42))
-	_bo3_pill.visible = false
-	add_child(_bo3_pill)
-
-
 func update_turn_timer(remaining: float, max_time: float, show_bar: bool) -> void:
-	if _online_timer_panel == null:
-		return
-	_online_timer_panel.visible = show_bar
-	if not show_bar:
-		return
-	_online_timer_bar.max_value = maxf(1.0, max_time)
-	_online_timer_bar.value = clampf(remaining, 0.0, max_time)
-	_online_timer_lbl.text = "%ds" % ceili(maxf(0.0, remaining))
-	var col: Color = Color(0.45, 0.92, 1.0)
-	if remaining <= 4.0:
-		col = Color(1.0, 0.35, 0.35)
-	elif remaining <= 8.0:
-		col = Color(1.0, 0.80, 0.30)
-	_online_timer_bar.modulate = col
-	_online_timer_lbl.add_theme_color_override("font_color", col)
+	if _online_hud != null:
+		_online_hud.call("update_turn_timer", remaining, max_time, show_bar)
 
 
 func _build_hazard_badge() -> void:
@@ -655,7 +524,7 @@ func update_all_visuals(p1: CharacterData, p2: CharacterData, momentum: int) -> 
 	p2_hud.call("update_stats", p2, GameManager.state.p2_opportunity_stat, GameManager.state.p2_opening_stat, p2.patient_buff_active)
 	update_momentum(momentum)
 	if _effects_ctrl != null and p1 != null and p2 != null:
-		_effects_ctrl.call("update_clutch_state", p1.current_hp, p2.current_hp)
+		_effects_ctrl.call("update_clutch_state", p1.current_hp, p2.current_hp, _p2_is_human)
 
 
 func update_momentum(val: int) -> void:
@@ -1008,6 +877,7 @@ func setup_toggles(p1_override: Variant = null, p2_override: Variant = null) -> 
 		p1_is_human = bool(p1_override)
 	if p2_override != null:
 		p2_is_human = bool(p2_override)
+	_p2_is_human = p2_is_human
 
 	if is_instance_valid(p1_toggle) and is_instance_valid(p2_toggle):
 		p1_toggle.set_pressed_no_signal(p1_is_human)
@@ -1030,7 +900,10 @@ func setup_toggles(p1_override: Variant = null, p2_override: Variant = null) -> 
 
 	p2_toggle = CheckButton.new()
 	p2_toggle.text = "P2 Human"
-	p2_toggle.toggled.connect(func(on: bool) -> void: p2_mode_toggled.emit(on))
+	p2_toggle.toggled.connect(func(on: bool) -> void:
+		_p2_is_human = on
+		p2_mode_toggled.emit(on)
+	)
 	p2_toggle.set_pressed_no_signal(p2_is_human)
 	container.add_child(p2_toggle)
 

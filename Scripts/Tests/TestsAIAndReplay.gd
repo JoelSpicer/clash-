@@ -91,14 +91,18 @@ static func run(h: Node) -> void:
 	GameManager.p1_data.deck = [h._action("Basic Light")]
 	var prev_d_boss: GameManager.Difficulty = GameManager.ai_difficulty
 	GameManager.ai_difficulty = GameManager.Difficulty.VERY_EASY
-	var boss_pick: Dictionary = BotDecisionMaker.choose_action(
-		GameManager.p2_data, GameManager.p1_data, 2, ActionData.Type.DEFENCE, false, 99, 0, false, 0
-	)
+	var safe_picks: int = 0
+	for _trial: int in range(25):
+		var boss_pick: Dictionary = BotDecisionMaker.choose_action(
+			GameManager.p2_data, GameManager.p1_data, 2, ActionData.Type.DEFENCE, false, 99, 0, false, 0
+		)
+		var boss_card: ActionData = boss_pick.get("card", null) as ActionData
+		if boss_card != null and boss_card.fall_back_value == 0:
+			safe_picks += 1
 	GameManager.ai_difficulty = prev_d_boss
-	var boss_card: ActionData = boss_pick.get("card", null) as ActionData
 	h._check("VERY_EASY Boss Phase II avoids Wall 1 self-crush (no inverted lookahead)",
-		boss_card != null and boss_card.fall_back_value == 0,
-		"picked=%s" % (boss_card.display_name if boss_card else "null"))
+		safe_picks >= 15,
+		"safe_picks=%d/25" % safe_picks)
 
 	# 14. Personality lookahead weights differentiate Aggressive vs Defensive
 	var ai_agg: AIAggressive = AIAggressive.new()

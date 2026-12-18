@@ -207,16 +207,18 @@ static func choose_action(
 					score += 20.0
 				if sim_card.guard_break and opponent.current_sp <= 1:
 					score += 22.0
-				if sim_card.damage == 0 and attacker_id == my_id:
+				if sim_card.damage == 0 and sim_card.create_opening == 0 and attacker_id == my_id:
 					score -= 12.0
 			else:
 				if attacker_id != my_id and attacker_id != 0:
 					if sim_card.is_parry and opponent.current_sp >= 1:
 						score += 16.0
 					if sim_card.reversal:
-						score += 12.0
-					if sim_card.block_value >= 1 and sim_card.cost == 0:
+						score += 4.0
+					if sim_card.block_value >= 3:
 						score += 10.0
+					elif sim_card.block_value >= 1 and sim_card.recover_value >= 1 and character.current_sp <= 2:
+						score += 6.0
 
 		if is_very_hard:
 			score += _score_very_hard_tactics(
@@ -495,7 +497,8 @@ static func _score_sim_lookahead(
 		# Pseudo-2-ply setup state deltas
 		var opening_delta: int = post_opening - pre_opening
 		if opening_delta > 0:
-			sc += (10.0 if has_counter_in_deck else 4.5) * brain.sim_w_setup * float(opening_delta)
+			var open_w: float = (16.0 if (has_counter_in_deck and post_opening >= 2) else (10.0 if has_counter_in_deck else 2.5))
+			sc += open_w * brain.sim_w_setup * float(opening_delta)
 		var opp_stat_delta: int = post_opp_stat - pre_opp_stat
 		if opp_stat_delta > 0:
 			sc += 6.5 * brain.sim_w_setup * float(opp_stat_delta)

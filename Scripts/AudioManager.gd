@@ -34,6 +34,7 @@ var _ambience_player: AudioStreamPlayer = null
 var _ambience_streams: Dictionary = {}
 var _muffle_filter: AudioEffectLowPassFilter = null
 var _muffle_tween: Tween = null
+var _duck_tween: Tween = null
 var _was_paused: bool = false
 var _last_hover_sfx_ms: int = 0
 
@@ -78,6 +79,8 @@ func _exit_tree() -> void:
 		_ambience_player.stream = null
 	if is_instance_valid(music_player) and music_player.has_method("Stop"):
 		music_player.call("Stop")
+	if _duck_tween != null and _duck_tween.is_valid():
+		_duck_tween.kill()
 
 
 func _setup_global_button_hover_sfx() -> void:
@@ -212,6 +215,8 @@ func _on_combat_callout_sfx(target_id: int, text: String, _color: Color) -> void
 
 func _on_wall_crush_sfx(_player_id: int, _damage_amount: int) -> void:
 	play_sfx("hit_heavy", 0.0, 0.68)
+	play_sub_thump(0.50, -4.0)
+	duck_music(-5.5, 0.20, 0.35)
 	set_music_intensity(0.85, 1.0)
 
 
@@ -231,7 +236,56 @@ func _on_damage_intensity_check(_target_id: int, amount: int, is_blocked: bool) 
 
 func _on_game_over_sfx(_winner_id: int) -> void:
 	play_sfx("hit_heavy", 0.0, 0.58)
+	play_sub_thump(0.46, -3.5)
+	duck_music(-7.0, 0.35, 0.55)
 	stop_ambience()
+
+
+func play_sub_thump(pitch: float = 0.54, vol_db: float = -5.0) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var stream: AudioStream = sounds.get("hit_heavy") as AudioStream
+	if stream == null:
+		return
+	for p: AudioStreamPlayer in sfx_players:
+		if is_instance_valid(p) and not p.playing:
+			p.stream = stream
+			p.pitch_scale = pitch
+			p.volume_db = vol_db
+			p.play()
+			return
+
+
+func play_whoosh(pitch: float = 1.25, vol_db: float = -10.0) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var stream: AudioStream = sounds.get("buff") as AudioStream
+	if stream == null:
+		return
+	for p: AudioStreamPlayer in sfx_players:
+		if is_instance_valid(p) and not p.playing:
+			p.stream = stream
+			p.pitch_scale = pitch
+			p.volume_db = vol_db
+			p.play()
+			return
+
+
+func duck_music(db_drop: float = -5.5, hold_sec: float = 0.20, recover_sec: float = 0.35) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var bus_idx: int = AudioServer.get_bus_index("Music")
+	if bus_idx < 0:
+		return
+	if _duck_tween != null and _duck_tween.is_valid():
+		_duck_tween.kill()
+	var base_db: float = SettingsManager.get_music_volume_db() if SettingsManager != null and SettingsManager.has_method("get_music_volume_db") else 0.0
+	AudioServer.set_bus_volume_db(bus_idx, base_db + db_drop)
+	_duck_tween = create_tween()
+	_duck_tween.tween_interval(hold_sec)
+	_duck_tween.tween_method(func(v: float) -> void:
+		AudioServer.set_bus_volume_db(bus_idx, v)
+	, base_db + db_drop, base_db, recover_sec).set_ease(Tween.EASE_OUT)
 
 
 func play_music(key: String, fade_duration: float = 2.0) -> void:

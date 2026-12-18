@@ -4,6 +4,7 @@ class_name BattleEffectsController
 const BattleStageControllerScript = preload("res://Scripts/Battle/BattleStageController.gd")
 const BattleClashAnimatorScript = preload("res://Scripts/Battle/BattleClashAnimator.gd")
 const BattleBannerOverlaysScript = preload("res://Scripts/Battle/BattleBannerOverlays.gd")
+const CHROMA_SHADER: Shader = preload("res://Data/Shaders/impact_chroma.gdshader")
 
 var host_layer: CanvasLayer
 var background: TextureRect
@@ -34,6 +35,10 @@ var _clutch_active: bool = false
 var _clutch_phase: float = 0.0
 var _clash_anim: Node = null
 var _banner_overlays: Node = null
+var _camera_punch: Vector2 = Vector2.ZERO
+var _bg_dim_tween: Tween = null
+var _chroma_rect: ColorRect = null
+var _chroma_tween: Tween = null
 
 
 class _ClutchVignetteOverlay extends Control:
@@ -124,6 +129,7 @@ func setup(
 
 	_create_speed_lines()
 	_create_clutch_vignette()
+	_create_chroma_overlay()
 
 
 func _create_clutch_vignette() -> void:
@@ -139,8 +145,8 @@ func _create_clutch_vignette() -> void:
 	_clutch_vignette = cv
 
 
-func update_clutch_state(p1_hp: int, p2_hp: int) -> void:
-	var low_hp: bool = (p1_hp > 0 and p1_hp <= 2) or (p2_hp > 0 and p2_hp <= 2)
+func update_clutch_state(p1_hp: int, p2_hp: int, p2_is_human: bool = false) -> void:
+	var low_hp: bool = (p1_hp > 0 and p1_hp <= 2) or (p2_is_human and p2_hp > 0 and p2_hp <= 2)
 	_clutch_active = low_hp
 	if _clutch_vignette != null and is_instance_valid(_clutch_vignette):
 		_clutch_vignette.visible = low_hp
@@ -228,14 +234,20 @@ func _process(delta: float) -> void:
 			if zoom_strength < 0.001:
 				zoom_strength = 0.0
 
+		if _camera_punch.length() > 0.1:
+			_camera_punch = _camera_punch.lerp(Vector2.ZERO, minf(1.0, 14.0 * delta))
+		else:
+			_camera_punch = Vector2.ZERO
+
 	if camera:
 		var current_zoom: float = 1.0 + zoom_strength
 		camera.zoom = Vector2(current_zoom, current_zoom)
-		if shake_strength > 0.0:
-			camera.offset = Vector2(
+		if shake_strength > 0.0 or _camera_punch != Vector2.ZERO:
+			var jitter: Vector2 = Vector2(
 				randf_range(-shake_strength, shake_strength),
 				randf_range(-shake_strength, shake_strength)
-			)
+			) if shake_strength > 0.0 else Vector2.ZERO
+			camera.offset = _camera_punch + jitter
 		else:
 			camera.offset = Vector2.ZERO
 
@@ -271,11 +283,64 @@ func init_background_parallax() -> void:
 	base_bg_pos = background.position
 
 
-func apply_camera_impact(zoom_amount: float, shake_amount: float) -> void:
+func apply_camera_impact(zoom_amount: float, shake_amount: float, punch_dir: Vector2 = Vector2.ZERO) -> void:
 	if SettingsManager != null and SettingsManager.is_reduce_motion():
 		return
 	zoom_strength = maxf(zoom_strength, zoom_amount)
 	shake_strength = maxf(shake_strength, shake_amount)
+	if punch_dir != Vector2.ZERO:
+		_camera_punch = punch_dir
+
+
+func _create_chroma_overlay() -> void:
+	if host_layer == null or DisplayServer.get_name() == "headless":
+		return
+	_chroma_rect = ColorRect.new()
+	_chroma_rect.name = "ImpactChromaOverlay"
+	_chroma_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_chroma_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_chroma_rect.z_index = 68
+	_chroma_rect.visible = false
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = CHROMA_SHADER
+	mat.set_shader_parameter("split_px", 0.0)
+	_chroma_rect.material = mat
+	host_layer.add_child(_chroma_rect)
+
+
+func play_chroma_pulse(strength_px: float = 6.0, duration_sec: float = 0.14) -> void:
+	if _chroma_rect == null or DisplayServer.get_name() == "headless":
+		return
+	if SettingsManager != null and SettingsManager.is_reduce_motion():
+		return
+	if _chroma_tween != null and _chroma_tween.is_valid():
+		_chroma_tween.kill()
+	var mat: ShaderMaterial = _chroma_rect.material as ShaderMaterial
+	if mat == null:
+		return
+	_chroma_rect.visible = true
+	mat.set_shader_parameter("split_px", strength_px)
+	_chroma_tween = create_tween()
+	_chroma_tween.tween_method(func(v: float) -> void:
+		if is_instance_valid(mat):
+			mat.set_shader_parameter("split_px", v)
+	, strength_px, 0.0, maxf(0.06, duration_sec)).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	_chroma_tween.tween_callback(func() -> void:
+		if is_instance_valid(_chroma_rect):
+			_chroma_rect.visible = false
+	)
+
+
+func dim_background(target_brightness: float = 0.46, hold_sec: float = 0.16, recover_sec: float = 0.24) -> void:
+	if background == null or DisplayServer.get_name() == "headless":
+		return
+	if _bg_dim_tween != null and _bg_dim_tween.is_valid():
+		_bg_dim_tween.kill()
+	var dim_col: Color = Color(target_brightness, target_brightness, target_brightness, 1.0)
+	_bg_dim_tween = create_tween()
+	_bg_dim_tween.tween_property(background, "modulate", dim_col, 0.05)
+	_bg_dim_tween.tween_interval(hold_sec)
+	_bg_dim_tween.tween_property(background, "modulate", Color.WHITE, recover_sec).set_ease(Tween.EASE_OUT)
 
 
 func play_match_intro_banner(env_name: String) -> void:

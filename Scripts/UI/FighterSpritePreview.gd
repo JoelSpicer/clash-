@@ -96,6 +96,19 @@ func set_class_sprite(
 	_layout_sprite()
 
 
+func set_pose(p_pose: StringName) -> void:
+	_ensure_nodes()
+	_anim_name = p_pose
+	_animate_idle = (p_pose == &"idle")
+	if _sprite == null or _current_frames == null:
+		return
+	if _current_frames.has_animation(p_pose) and _current_frames.get_frame_count(p_pose) > 0:
+		_sprite.play(p_pose)
+	elif _current_frames.has_animation(&"idle") and _current_frames.get_frame_count(&"idle") > 0:
+		_sprite.play(&"idle")
+	_layout_sprite()
+
+
 func _apply_aura_shader() -> void:
 	if _sprite == null:
 		return

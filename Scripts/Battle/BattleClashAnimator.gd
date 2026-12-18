@@ -193,56 +193,74 @@ func play_clash_animation(p1_card: ActionData, p2_card: ActionData, choreography
 				return
 
 		var settle_tw: Tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		var winner_id_c: int = int(choreography.get("winner_id", 0))
+		var left_won: bool = (winner_id_c == 1)
+		var right_won: bool = (winner_id_c == 2)
 		if _left_card.visible:
+			_left_card.modulate = Color(1.0, 1.0, 1.0, 1.0) if (left_won or winner_id_c == 0) else Color(0.76, 0.78, 0.84, 1.0)
+			if left_won:
+				_left_card.scale = Vector2(1.06, 1.06)
 			settle_tw.tween_property(_left_card, "scale", Vector2(0.88, 0.88), 0.16 * dt_scale)
 		if _right_card.visible:
+			_right_card.modulate = Color(1.0, 1.0, 1.0, 1.0) if (right_won or winner_id_c == 0) else Color(0.76, 0.78, 0.84, 1.0)
+			if right_won:
+				_right_card.scale = Vector2(1.06, 1.06)
 			settle_tw.tween_property(_right_card, "scale", Vector2(0.88, 0.88), 0.16 * dt_scale)
 
 		var outcome_kind: String = str(plan["outcome_kind"])
 		var max_dmg: int = maxi(int(choreography.get("p1_dmg", 0)), int(choreography.get("p2_dmg", 0)))
 		var is_super: bool = bool(plan["first_is_super"]) or bool(plan["second_is_super"])
+		var punch_x: float = 1.0 if first_id == 1 else -1.0
 		var beat3_elapsed: float = 0.0
 
 		match outcome_kind:
 			"parry", "reversal":
-				_effects_ctrl.call("apply_camera_impact", 0.10, 18.0)
+				_effects_ctrl.call("apply_camera_impact", 0.10, 18.0, Vector2(-punch_x * 16.0, 0.0))
 				_effects_ctrl.call("play_speed_lines", 0.36 * dt_scale, 0.42)
+				_effects_ctrl.call("dim_background", 0.50, 0.14 * dt_scale, 0.22 * dt_scale)
+				_effects_ctrl.call("play_chroma_pulse", 5.0, 0.12 * dt_scale)
 				flash_clash_screen(
 					Color(1.0, 0.88, 0.3) if outcome_kind == "parry" else Color(0.35, 1.0, 0.85),
 					0.26,
 					0.22 * dt_scale
 				)
 			"guard_break", "wall_crush":
-				_effects_ctrl.call("apply_camera_impact", 0.12, 26.0)
+				_effects_ctrl.call("apply_camera_impact", 0.13, 26.0, Vector2(punch_x * 22.0, 0.0))
 				_effects_ctrl.call("play_speed_lines", 0.40 * dt_scale, 0.46)
+				_effects_ctrl.call("dim_background", 0.42, 0.18 * dt_scale, 0.26 * dt_scale)
+				_effects_ctrl.call("play_chroma_pulse", 7.5, 0.15 * dt_scale)
 				flash_clash_screen(Color.WHITE, 0.46, 0.26 * dt_scale)
 			"flurry":
 				var flurry_hits: int = int(plan["flurry_hits"])
 				var step_dt: float = float(plan["flurry_step_dt"])
 				for i: int in range(flurry_hits):
 					if i < flurry_hits - 1:
-						_effects_ctrl.call("apply_camera_impact", 0.03, 7.0)
+						_effects_ctrl.call("apply_camera_impact", 0.03, 7.0, Vector2(punch_x * 7.0, 0.0))
 						await get_tree().create_timer(step_dt).timeout
 						if not is_inside_tree():
 							return
 						beat3_elapsed += step_dt
 					else:
 						if max_dmg >= 3 or is_super:
-							_effects_ctrl.call("apply_camera_impact", 0.10, 20.0)
+							_effects_ctrl.call("apply_camera_impact", 0.11, 20.0, Vector2(punch_x * 18.0, 0.0))
 							_effects_ctrl.call("play_speed_lines", 0.36 * dt_scale, 0.42)
+							_effects_ctrl.call("dim_background", 0.48, 0.14 * dt_scale, 0.22 * dt_scale)
+							_effects_ctrl.call("play_chroma_pulse", 6.0, 0.14 * dt_scale)
 							flash_clash_screen(Color.WHITE, 0.36, 0.24 * dt_scale)
 						else:
-							_effects_ctrl.call("apply_camera_impact", 0.05, 10.0)
+							_effects_ctrl.call("apply_camera_impact", 0.05, 10.0, Vector2(punch_x * 10.0, 0.0))
 			"hit", "trade":
 				if max_dmg >= 3 or is_super:
-					_effects_ctrl.call("apply_camera_impact", 0.12, 26.0)
+					_effects_ctrl.call("apply_camera_impact", 0.12, 26.0, Vector2(punch_x * 20.0, 0.0))
 					_effects_ctrl.call("play_speed_lines", 0.40 * dt_scale, 0.46)
+					_effects_ctrl.call("dim_background", 0.44, 0.16 * dt_scale, 0.24 * dt_scale)
+					_effects_ctrl.call("play_chroma_pulse", 6.5, 0.14 * dt_scale)
 					flash_clash_screen(Color.WHITE, 0.46, 0.26 * dt_scale)
 				else:
-					_effects_ctrl.call("apply_camera_impact", 0.07, 14.0)
+					_effects_ctrl.call("apply_camera_impact", 0.07, 14.0, Vector2(punch_x * 11.0, 0.0))
 					flash_clash_screen(Color.WHITE, 0.26, 0.20 * dt_scale)
 			"block":
-				_effects_ctrl.call("apply_camera_impact", 0.03, 7.0)
+				_effects_ctrl.call("apply_camera_impact", 0.03, 7.0, Vector2(punch_x * 6.0, 0.0))
 			"dodge":
 				_effects_ctrl.call("apply_camera_impact", 0.02, 0.0)
 			_:
@@ -256,6 +274,8 @@ func play_clash_animation(p1_card: ActionData, p2_card: ActionData, choreography
 
 	_left_card.rotation_degrees = 0.0
 	_right_card.rotation_degrees = 0.0
+	_left_card.modulate = Color.WHITE
+	_right_card.modulate = Color.WHITE
 	_clash_layer.visible = false
 	GameManager.clash_animation_finished.emit()
 
