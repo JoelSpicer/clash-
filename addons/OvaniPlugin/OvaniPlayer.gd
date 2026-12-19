@@ -1,271 +1,343 @@
 @tool
 @icon("res://addons/OvaniPlugin/OvaniPlayerIcon.png")
 class_name OvaniPlayer
-## The OvaniPlayer will let you easily Manage dynamic music in your game, via [OvaniSong]s.
-## 
-## This Node will let you: [br]
-## 1. Seamlessly loop the same song via "Reverb tails" [br]
-## 2. Seamlessly transition through different "Intensities" & Volumes [br]
-## 3. Easily fade or transition between different songs [br]
+## The OvaniPlayer manages dynamic music via [OvaniSong] resources using real
+## AudioStreamPlayer playback positions for reliable looping on Desktop and Web.
 extends Node
 
 
-## [OvaniSong]s in this array will play one by one, after eachother.
-## Add to this directly in code, or use [method OvaniPlayer.PlaySongNow]
-@export var QueuedSongs : Array[OvaniSong];
+## [OvaniSong]s queued for playback (kept for inspector/API compatibility).
+@export var QueuedSongs : Array[OvaniSong] = []
 
-## The volume of this player in Decibels
-@export_range(-80, 20) var Volume : float = 0:
+## The volume of this player in Decibels.
+@export_range(-80, 20) var Volume : float = 0.0:
 	get:
-		return Volume;
+		return Volume
 	set(value):
-		for psm in _soundManagers:
-			psm.Volume = value;
-		Volume = value;
-## The current intensity of the playing OvaniSong
-@export_range(0, 1) var Intensity : float = 0:
+		Volume = value
+		_apply_all_voice_volumes()
+
+## The current intensity of the playing OvaniSong (0.0 to 1.0).
+@export_range(0, 1) var Intensity : float = 0.0:
 	get:
-		return Intensity;
+		return Intensity
 	set(value):
-		for psm in _soundManagers:
-			psm.Intensity = value;
-		Intensity = value;
-## Check this to preview how your [OvaniPlayer] and [OvaniSong]s sounds in the editor. It will dequeue finished songs!
-@export var PlayInEditor : bool = false;
+		Intensity = clampf(value, 0.0, 1.0)
+		_apply_all_voice_volumes()
 
-## This is the Godot Audio Bus that your music will play through. Can be assigned dynamically.
-@export var Bus : StringName = "Master":
+## Check this to preview how your [OvaniPlayer] and [OvaniSong]s sound in the editor.
+@export var PlayInEditor : bool = false
+
+## Godot Audio Bus that music plays through. Can be assigned dynamically.
+@export var Bus : StringName = &"Master":
 	get:
-		if _audioPlayer != null && !Engine.is_editor_hint():
-			return _audioPlayer.bus;
-		else:
-			return Bus;
+		return Bus
 	set(value):
-		Bus = value;
-		if _audioPlayer != null:
-			_audioPlayer.bus = value;
+		Bus = value
+		for v: MusicVoice in _voices:
+			for p: AudioStreamPlayer in v.players:
+				if is_instance_valid(p):
+					p.bus = value
 
-var _audioPlayer : AudioStreamPlayer:
-	get:
-		return _audioPlayer;
-	set(value):
-		value.bus = Bus;
-		_audioPlayer = value
+## Kept for API compatibility.
+@export var LoopQueue : bool = false
 
-## Checking this will make the Queue send finished songs to the end of the queue, to infinitely loop music.
-@export var LoopQueue : bool
-		
 
-## Use PlaySongNow to Replace the current OvaniSong with a new one.[br]
-## Use transitionTime to govern how fast it fades to the next song.[br]
-## Setting transitionTime to -1 will use the current songs reverbTail to fade.
-func PlaySongNow(song : OvaniSong, transitionTime : float = -1):
-	if (len(QueuedSongs) == 0):
-		QueuedSongs.append(null)
-	
-	QueuedSongs.insert(1, song);
-	if (len(_soundManagers) != 0):
-		if (transitionTime == -1):
-			_soundManagers[0].StartTime = (_curTime - _soundManagers[0].SongLength) + _soundManagers[0].ReverbTail;
-			_soundManagers[0].FadeOut = _soundManagers[0].ReverbTail
-		else:
-			_soundManagers[0].StartTime = (_curTime - _soundManagers[0].SongLength) + transitionTime;
-			_soundManagers[0].FadeOut = transitionTime
+class MusicVoice:
+	var song: OvaniSong = null
+	var players: Array[AudioStreamPlayer] = []
+	var song_length: float = 0.0
+	var reverb_tail: float = 0.0
+	var fade_in_time: float = 0.0
+	var fade_in_elapsed: float = 0.0
+	var fading_out: bool = false
+	var fade_out_time: float = 0.0
+	var fade_out_elapsed: float = 0.0
+	var fade_out_start_gain: float = 1.0
+	var fade_gain: float = 1.0
+	var triggered_next: bool = false
+	var started_playing_seen: bool = false
 
-## Clears the song queue, and optionally fades to silence.
-func StopSongsNow(transition_time : float = 0.0):
-	if (len(QueuedSongs) > 0):
-		QueuedSongs = [QueuedSongs[0]]
-		PlaySongNow(null, transition_time)
 
-func QueueSong(song : OvaniSong):
-	QueuedSongs.append(song);
+var _current_song: OvaniSong = null
+var _voices: Array[MusicVoice] = []
+var _duck_db: float = 0.0
 
-var _audioStreamPlayback : AudioStreamPlaybackPolyphonic; 
-var _soundManagers : Array[PolySoundManager];
+var _int_fade_active: bool = false
+var _int_fade_elapsed: float = 0.0
+var _int_fade_duration: float = 0.0
+var _int_fade_start: float = 0.0
+var _int_fade_end: float = 0.0
 
-## [enum OvaniPlayer.NextState] is used internally by the [OvaniPlayer], don't mind it.
-enum NextState {
-	None = 0,
-	StartedLoop = 1,
-	StartedDifferent = 2
-}
-class PolySoundManager:
-	var MyStream : AudioStreamPlaybackPolyphonic;
-	var Ids : Array[int];
-	var Volume : float:
-		get:
-			return Volume;
-		set(value):
-			var realIntensity : float;
-			if (len(Ids) == 3):
-				realIntensity = Intensity;
-			else:
-				realIntensity = 0;
-			for i in range(len(Ids)):
-				# set volume based on intensity
-				# if only 1 audio id it'll just be full
-				#MyStream.set_stream_volume(Ids[i], linear_to_db(db_to_linear(value) * max((.5 - abs((i as float)/2 - realIntensity))/.5, 0)));
-				# --- FIX 1: Prevent -Infinity Audio Crash ---
-				var safe_linear = db_to_linear(value) * max((.5 - abs((i as float)/2 - realIntensity))/.5, 0)
-				if MyStream != null and MyStream.is_stream_playing(Ids[i]):
-					MyStream.set_stream_volume(Ids[i], linear_to_db(max(safe_linear, 0.00001)))
-# --------------------------------------------
-			Volume = value;
-	var Intensity : float:
-		get:
-			return Intensity;
-		set(value):
-			Intensity = value;
-			Volume = Volume;
-	var StartTime : float;
-	var SongLength : float;
-	var ReverbTail : float;
-	var FadeIn : float = -1;
-	var FadeOut : float = -1;
-	var StartedNextState : NextState = NextState.None;
+var _vol_fade_active: bool = false
+var _vol_fade_elapsed: float = 0.0
+var _vol_fade_duration: float = 0.0
+var _vol_fade_start: float = 0.0
+var _vol_fade_end: float = 0.0
 
-func _constructPolySoundManager(song : OvaniSong) -> PolySoundManager:
-	var o : PolySoundManager = PolySoundManager.new();
-	o.MyStream = _audioStreamPlayback;
 
-	if (song != null):
-		if (song.SongMode == OvaniSong.OvaniMode.Intensities):
-			o.Ids.append(_audioStreamPlayback.play_stream(song.Intensity1));
-			o.Ids.append(_audioStreamPlayback.play_stream(song.Intensity2));
-			o.Ids.append(_audioStreamPlayback.play_stream(song.Intensity3));
-			o.Intensity = Intensity;
-			o.SongLength = song.Intensity1.get_length();
-		elif (song.SongMode == OvaniSong.OvaniMode.Loop30):
-			o.Ids.append(_audioStreamPlayback.play_stream(song.Loop30));
-			o.Intensity = 0;
-			o.SongLength = song.Loop30.get_length();
-		else:
-			o.Ids.append(_audioStreamPlayback.play_stream(song.Loop60));
-			o.Intensity = 0;
-			o.SongLength = song.Loop60.get_length();
-		o.ReverbTail = song.ReverbTail;
-	
-	o.Volume = Volume;
-	o.StartTime = _curTime;
-	return o;
- 
- 
-func _ready():
-	_audioPlayer = AudioStreamPlayer.new();
-	# Force STREAM playback so Web exports don't route AudioStreamPolyphonic music
-	# through Web Audio Sample playback (which errors with null p_playback on stop_stream).
-	_audioPlayer.playback_type = AudioServer.PLAYBACK_TYPE_STREAM;
-	_audioPlayer.stream = AudioStreamPolyphonic.new();
-	add_child(_audioPlayer, INTERNAL_MODE_BACK);
-	_audioPlayer.owner = null;
-	_audioPlayer.play();
-	_audioStreamPlayback = _audioPlayer.get_stream_playback();
-
-var _startIntFadeVal : float = 0;
-var _endIntFadeVal : float = 1;
-var _timeIntFadeStarted : float = 0;
-var _timeIntFadeEnded : float = 1;
-## Use this to transition the current Intensity over time. [br]
-## It's a simple alternative to setting the Intensity manually yourself each frame.
-func FadeIntensity(intensity : float, transitionTime : float):
-	_timeIntFadeStarted = _curTime
-	_timeIntFadeEnded  = _curTime + transitionTime;
-	_startIntFadeVal = Intensity;
-	_endIntFadeVal = intensity;
-
-var _startVolFadeVal : float = 0;
-var _endVolFadeVal : float = 1;
-var _timeVolFadeStarted : float = 0;
-var _timeVolFadeEnded : float = 1;
-## Use this to transition the current Decibel Volume over time. [br]
-## It's a simple alternative to setting the Volume manually yourself each frame.
-func FadeVolume(volume : float, transitionTime : float):
-	_timeVolFadeStarted = _curTime
-	_timeVolFadeEnded  = _curTime + transitionTime;
-	_startVolFadeVal = Volume;
-	_endVolFadeVal = volume;
-
-## The Current time In the Current Song.
+## Current playback position (seconds) in the active song.
 var CurrentSongTime : float:
 	get:
-		if (len(_soundManagers) > 0):
-			return _curTime - _soundManagers[0].StartTime;
-		else:
-			return 0;
-## The Current Length Of the Current Song.
+		for v: MusicVoice in _voices:
+			if not v.fading_out and not v.players.is_empty() and is_instance_valid(v.players[0]):
+				return v.players[0].get_playback_position()
+		return 0.0
+
+## Total length (seconds) of the active song.
 var CurrentSongLength : float:
 	get:
-		if (len(_soundManagers) > 0):
-			return _soundManagers[0].SongLength;
+		for v: MusicVoice in _voices:
+			if not v.fading_out:
+				return v.song_length
+		return 0.0
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	if not QueuedSongs.is_empty() and QueuedSongs[0] != null and (not Engine.is_editor_hint() or PlayInEditor):
+		PlaySongNow(QueuedSongs[0], 0.0)
+
+
+func _exit_tree() -> void:
+	for v: MusicVoice in _voices:
+		_destroy_voice(v)
+	_voices.clear()
+
+
+## Replace the currently playing OvaniSong with a new one.
+## Setting transitionTime to -1 uses the current song's ReverbTail.
+func PlaySongNow(song: OvaniSong, transitionTime: float = -1.0) -> void:
+	_current_song = song
+	if song != null:
+		QueuedSongs = [song]
+	else:
+		QueuedSongs = []
+
+	var fade_dur: float = 1.5
+	if transitionTime < 0.0:
+		for v: MusicVoice in _voices:
+			if not v.fading_out:
+				fade_dur = maxf(0.0, v.reverb_tail)
+				break
+	else:
+		fade_dur = maxf(0.0, transitionTime)
+
+	var had_voices: bool = not _voices.is_empty()
+	for v: MusicVoice in _voices.duplicate():
+		if fade_dur <= 0.001:
+			_destroy_voice(v)
+			_voices.erase(v)
 		else:
-			return 0;
+			v.fading_out = true
+			v.triggered_next = true
+			v.fade_out_start_gain = v.fade_gain
+			v.fade_out_time = fade_dur
+			v.fade_out_elapsed = 0.0
 
-var _curTime : float = 500;
-func _process(delta):
-	if (Engine.is_editor_hint() && !PlayInEditor):
-		for psm in _soundManagers:
-			if (psm.StartedNextState != NextState.StartedLoop):
-				psm.StartTime = (_curTime - psm.SongLength) + 1;
-				psm.FadeOut = 1;
-				psm.StartedNextState = NextState.StartedLoop;
+	if song != null and (not Engine.is_editor_hint() or PlayInEditor):
+		var fade_in: float = fade_dur if (had_voices and fade_dur > 0.001) else 0.0
+		var new_voice: MusicVoice = _spawn_voice(song, fade_in)
+		if new_voice != null:
+			_voices.append(new_voice)
 
-	_curTime += delta / Engine.time_scale;
 
-	
-	# Intensity Fade Logic
-	if (_timeIntFadeStarted < _curTime && _timeIntFadeEnded > _curTime):
-		Intensity = lerp(_startIntFadeVal, _endIntFadeVal, (_curTime - _timeIntFadeStarted)/(_timeIntFadeEnded - _timeIntFadeStarted))
-	# Volume Fade Logic
-	if (_timeVolFadeStarted < _curTime && _timeVolFadeEnded > _curTime):
-		Volume = lerp(_startVolFadeVal, _endVolFadeVal, (_curTime - _timeVolFadeStarted)/(_timeVolFadeEnded - _timeVolFadeStarted))
+## Stops all music, optionally fading out over transition_time seconds.
+func StopSongsNow(transition_time: float = 0.0) -> void:
+	PlaySongNow(null, transition_time)
 
-	# Play queued songs logic
-	if (len(QueuedSongs) > 0):
-		if (len(_soundManagers) == 0 && (!Engine.is_editor_hint() || PlayInEditor)):
-			_soundManagers.append(_constructPolySoundManager(QueuedSongs[0]));
-		for psm in _soundManagers:
-			# handle fade in
-			var timePlayed : float = _curTime - psm.StartTime;
-			if (psm.FadeIn != -1 && timePlayed < psm.FadeIn):
-				#psm.Volume = linear_to_db((timePlayed / psm.FadeIn) * db_to_linear(Volume));
-				# --- FIX 2: Prevent -Infinity Fade In ---
-				psm.Volume = linear_to_db(max((timePlayed / psm.FadeIn) * db_to_linear(Volume), 0.00001))
-# ----------------------------------------
-				
-				
-			# handle fade out
-			var remainingTime : float = -(_curTime - (psm.StartTime + psm.SongLength));
-			if (psm.FadeOut != -1 && remainingTime < psm.FadeOut):
-				#psm.Volume = linear_to_db((remainingTime / psm.FadeOut) * db_to_linear(Volume));
-				# --- FIX 3: Prevent -Infinity Fade Out ---
-				psm.Volume = linear_to_db(max((remainingTime / psm.FadeOut) * db_to_linear(Volume), 0.00001))
-# -----------------------------------------
-			
-			if (remainingTime < psm.ReverbTail || remainingTime < psm.FadeOut):
-				if (psm.StartedNextState == NextState.None):
-					
-					if (!Engine.is_editor_hint() || PlayInEditor):
-						var nextSong : OvaniSong;
-						if (len(QueuedSongs) == 1):
-							nextSong = QueuedSongs[0];
-							psm.StartedNextState = NextState.StartedLoop;
-						else:
-							nextSong = QueuedSongs[1];
-							psm.StartedNextState = NextState.StartedDifferent;
-						var newPSM : PolySoundManager = _constructPolySoundManager(nextSong)
-						_soundManagers.append(newPSM);
-						if remainingTime < psm.FadeOut:
-							newPSM.FadeIn = psm.FadeOut;
-				if (remainingTime < 0):
-					_soundManagers.erase(psm);
-					for id in psm.Ids:
-						if psm.MyStream != null and psm.MyStream.is_stream_playing(id):
-							psm.MyStream.stop_stream(id);
-					if (psm.StartedNextState == NextState.StartedDifferent):
-						var leavingSong : OvaniSong = QueuedSongs.pop_front()
-						if LoopQueue:
-							QueuedSongs.append(leavingSong);
-						notify_property_list_changed();
-				
-		return;
+
+## Kept for API compatibility.
+func QueueSong(song: OvaniSong) -> void:
+	if song != null:
+		QueuedSongs.append(song)
+
+
+## Transitions Intensity smoothly over transitionTime seconds.
+func FadeIntensity(intensity: float, transitionTime: float) -> void:
+	var target: float = clampf(intensity, 0.0, 1.0)
+	if transitionTime <= 0.001:
+		_int_fade_active = false
+		Intensity = target
+		return
+	_int_fade_active = true
+	_int_fade_elapsed = 0.0
+	_int_fade_duration = transitionTime
+	_int_fade_start = Intensity
+	_int_fade_end = target
+
+
+## Transitions Volume (dB) smoothly over transitionTime seconds.
+func FadeVolume(volume: float, transitionTime: float) -> void:
+	if transitionTime <= 0.001:
+		_vol_fade_active = false
+		Volume = volume
+		return
+	_vol_fade_active = true
+	_vol_fade_elapsed = 0.0
+	_vol_fade_duration = transitionTime
+	_vol_fade_start = Volume
+	_vol_fade_end = volume
+
+
+## Applies temporary ducking offset (dB) without touching the AudioServer Music bus.
+func set_duck_db(db: float) -> void:
+	_duck_db = db
+	_apply_all_voice_volumes()
+
+
+## Re-starts the active song after Web AudioContext unlock if it is not yet advancing.
+func restart_current_song() -> void:
+	if _current_song == null:
+		return
+	for v: MusicVoice in _voices:
+		if not v.fading_out and v.song == _current_song and not v.players.is_empty():
+			var lead: AudioStreamPlayer = v.players[0]
+			if is_instance_valid(lead) and lead.playing and lead.get_playback_position() > 0.1:
+				return
+	for v: MusicVoice in _voices:
+		_destroy_voice(v)
+	_voices.clear()
+	var fresh: MusicVoice = _spawn_voice(_current_song, 0.0)
+	if fresh != null:
+		_voices.append(fresh)
+
+
+func _spawn_voice(song: OvaniSong, fade_in_sec: float) -> MusicVoice:
+	if song == null:
+		return null
+	var streams: Array[AudioStream] = []
+	if song.SongMode == OvaniSong.OvaniMode.Intensities:
+		if song.Intensity1 != null and song.Intensity2 != null and song.Intensity3 != null:
+			streams = [song.Intensity1, song.Intensity2, song.Intensity3]
+	elif song.SongMode == OvaniSong.OvaniMode.Loop30:
+		if song.Loop30 != null:
+			streams = [song.Loop30]
+	else:
+		if song.Loop60 != null:
+			streams = [song.Loop60]
+
+	if streams.is_empty():
+		return null
+
+	var v: MusicVoice = MusicVoice.new()
+	v.song = song
+	v.song_length = streams[0].get_length()
+	v.reverb_tail = maxf(0.0, song.ReverbTail)
+	v.fade_in_time = maxf(0.0, fade_in_sec)
+	v.fade_in_elapsed = 0.0
+	v.fade_gain = 0.0 if v.fade_in_time > 0.001 else 1.0
+
+	for st: AudioStream in streams:
+		var p: AudioStreamPlayer = AudioStreamPlayer.new()
+		p.bus = Bus
+		p.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
+		p.process_mode = Node.PROCESS_MODE_ALWAYS
+		p.stream = st
+		add_child(p, INTERNAL_MODE_BACK)
+		p.owner = null
+		v.players.append(p)
+
+	# Apply initial volume BEFORE calling play() to avoid a 1-frame full-volume pop.
+	_apply_voice_volumes(v)
+	for p: AudioStreamPlayer in v.players:
+		p.play(0.0)
+
+	return v
+
+
+func _destroy_voice(v: MusicVoice) -> void:
+	for p: AudioStreamPlayer in v.players:
+		if is_instance_valid(p):
+			p.stop()
+			p.stream = null
+			p.queue_free()
+	v.players.clear()
+
+
+func _apply_all_voice_volumes() -> void:
+	for v: MusicVoice in _voices:
+		_apply_voice_volumes(v)
+
+
+func _apply_voice_volumes(v: MusicVoice) -> void:
+	var count: int = v.players.size()
+	var base_lin: float = db_to_linear(Volume + _duck_db) * v.fade_gain
+	for i: int in range(count):
+		var p: AudioStreamPlayer = v.players[i]
+		if not is_instance_valid(p):
+			continue
+		var stem_weight: float = 1.0
+		if count == 3:
+			stem_weight = clampf((0.5 - absf(float(i) / 2.0 - Intensity)) / 0.5, 0.0, 1.0)
+		var total_lin: float = base_lin * stem_weight
+		p.volume_db = -80.0 if total_lin <= 0.0001 else clampf(linear_to_db(total_lin), -80.0, 20.0)
+
+
+func _process(delta: float) -> void:
+	if Engine.is_editor_hint() and not PlayInEditor:
+		return
+
+	var dt: float = minf(delta, 0.1)
+
+	if _int_fade_active:
+		_int_fade_elapsed += dt
+		var t_int: float = clampf(_int_fade_elapsed / maxf(0.001, _int_fade_duration), 0.0, 1.0)
+		Intensity = lerpf(_int_fade_start, _int_fade_end, t_int)
+		if t_int >= 1.0:
+			_int_fade_active = false
+
+	if _vol_fade_active:
+		_vol_fade_elapsed += dt
+		var t_vol: float = clampf(_vol_fade_elapsed / maxf(0.001, _vol_fade_duration), 0.0, 1.0)
+		Volume = lerpf(_vol_fade_start, _vol_fade_end, t_vol)
+		if t_vol >= 1.0:
+			_vol_fade_active = false
+
+	for v: MusicVoice in _voices.duplicate():
+		if v.players.is_empty():
+			_voices.erase(v)
+			continue
+
+		if v.fading_out:
+			v.fade_out_elapsed += dt
+			var t_out: float = clampf(v.fade_out_elapsed / maxf(0.001, v.fade_out_time), 0.0, 1.0)
+			v.fade_gain = lerpf(v.fade_out_start_gain, 0.0, t_out)
+			_apply_voice_volumes(v)
+			if t_out >= 1.0:
+				_destroy_voice(v)
+				_voices.erase(v)
+			continue
+
+		if v.fade_in_time > 0.001 and v.fade_gain < 1.0:
+			v.fade_in_elapsed += dt
+			var t_in: float = clampf(v.fade_in_elapsed / v.fade_in_time, 0.0, 1.0)
+			v.fade_gain = t_in
+			if t_in >= 1.0:
+				v.fade_in_time = 0.0
+
+		_apply_voice_volumes(v)
+
+		var lead: AudioStreamPlayer = v.players[0]
+		if not is_instance_valid(lead):
+			_destroy_voice(v)
+			_voices.erase(v)
+			continue
+
+		var is_playing: bool = lead.playing
+		var pos: float = lead.get_playback_position() if is_playing else v.song_length
+		if is_playing and pos > 0.05:
+			v.started_playing_seen = true
+
+		if not v.triggered_next and _current_song != null and v.song == _current_song:
+			var loop_point: float = maxf(0.5, v.song_length - v.reverb_tail)
+			if (is_playing and pos >= loop_point) or (not is_playing and v.started_playing_seen):
+				v.triggered_next = true
+				var next_v: MusicVoice = _spawn_voice(_current_song, 0.0)
+				if next_v != null:
+					_voices.append(next_v)
+
+		if v.triggered_next:
+			if not is_playing or pos >= v.song_length - 0.01:
+				_destroy_voice(v)
+				_voices.erase(v)

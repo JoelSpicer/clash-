@@ -48,6 +48,7 @@ var _recipe_craft_btn: Button = null
 var _sparring_opp_opt: OptionButton = null
 var _sparring_presets: Array[PresetCharacter] = []
 var _share_modal: Control = null
+var _share_code_output: LineEdit = null
 
 
 func _ready() -> void:
@@ -310,6 +311,13 @@ func _build_ui() -> void:
 	_status_lbl.add_theme_font_size_override("font_size", 13)
 	_status_lbl.add_theme_color_override("font_color", Color(0.45, 0.95, 0.6))
 	mid_vb.add_child(_status_lbl)
+
+	_share_code_output = LineEdit.new()
+	_share_code_output.visible = false
+	_share_code_output.editable = false
+	_share_code_output.custom_minimum_size = Vector2(0, 28)
+	_share_code_output.placeholder_text = "Share code..."
+	mid_vb.add_child(_share_code_output)
 
 	# 3. RIGHT COLUMN: CARD POOL GRID
 	var right_panel: PanelContainer = _make_panel(Color(0.038, 0.050, 0.095, 0.94), Color(0.0, 0.76, 0.90, 0.72))
@@ -860,7 +868,14 @@ func _on_copy_share_code_pressed() -> void:
 	if DisplayServer.get_name() != "headless":
 		DisplayServer.clipboard_set(code)
 	AudioManager.play_sfx("ui_confirm")
-	if _status_lbl != null:
+	if OS.has_feature("web") and _share_code_output != null:
+		_share_code_output.text = code
+		_share_code_output.visible = true
+		_share_code_output.select_all()
+		if _status_lbl != null:
+			_status_lbl.text = "Share code ready! Copied (or press Ctrl+C below)"
+			_status_lbl.add_theme_color_override("font_color", Color(0.55, 1.0, 0.7))
+	elif _status_lbl != null:
 		_status_lbl.text = "Share code copied! (%d chars — paste to share)" % code.length()
 		_status_lbl.add_theme_color_override("font_color", Color(0.55, 1.0, 0.7))
 

@@ -214,7 +214,7 @@ func _update_keyword_tooltip(card: ActionData, diff_bbcode: String = "") -> void
 	if diff_bbcode != "":
 		full_text += diff_bbcode + "\n"
 		if not active_keys.is_empty():
-			full_text += "[color=#667788]────────────────────[/color]\n"
+			full_text += "[color=#667788]————————————————[/color]\n"
 
 	for k: String in active_keys:
 		if k in GameManager.KEYWORD_DEFS:

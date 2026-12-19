@@ -2,7 +2,9 @@
 
 [ext_resource type="FontFile" uid="uid://cy3y3vbrqldop" path="res://Art/Fonts/Oswald-VariableFont_wght.ttf" id="1_lk3j6"]
 [ext_resource type="FontFile" uid="uid://coptme6mfg4vr" path="res://Art/Fonts/NotoEmoji-VariableFont_wght.ttf" id="2_eqvpi"]
+[ext_resource type="FontFile" uid="uid://i6gyqg4bvlhh" path="res://Art/Fonts/NotoSansSymbols2-Regular.ttf" id="3_sym2"]
+[ext_resource type="FontFile" uid="uid://dawcjiformr2b" path="res://Art/Fonts/NotoSansSymbols-VariableFont_wght.ttf" id="4_sym1"]
 
 [resource]
-fallbacks = Array[Font]([ExtResource("2_eqvpi")])
+fallbacks = Array[Font]([ExtResource("2_eqvpi"), ExtResource("3_sym2"), ExtResource("4_sym1")])
 base_font = ExtResource("1_lk3j6")

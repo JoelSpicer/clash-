@@ -1,6 +1,6 @@
 [gd_resource type="Theme" format=3 uid="uid://cxfkfcacai74k"]
 
-[ext_resource type="FontFile" uid="uid://cy3y3vbrqldop" path="res://Art/Fonts/Oswald-VariableFont_wght.ttf" id="1_jbj0n"]
+[ext_resource type="FontVariation" uid="uid://b4b45itcyq6a6" path="res://Art/Fonts/MainGameFont.tres" id="1_jbj0n"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_jbj0n"]
 

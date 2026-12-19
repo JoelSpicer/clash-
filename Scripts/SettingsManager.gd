@@ -30,6 +30,7 @@ var settings_data: Dictionary = {
 }
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	load_settings()
 
 func load_settings() -> void:
@@ -103,7 +104,7 @@ func _apply_visuals() -> void:
 					DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 			var vs_on: bool = bool(settings_data.video.get("vsync", true))
 			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vs_on else DisplayServer.VSYNC_DISABLED)
-		Engine.max_fps = clampi(int(settings_data.video.get("fps_cap", 0)), 0, 240)
+			Engine.max_fps = clampi(int(settings_data.video.get("fps_cap", 0)), 0, 240)
 	if GlobalCinematics:
 		GlobalCinematics.set_brightness(float(settings_data.video.brightness))
 		GlobalCinematics.set_contrast(float(settings_data.video.contrast))
@@ -153,12 +154,18 @@ func update_vsync(enabled: bool) -> void:
 
 func update_fps_cap(cap: int) -> void:
 	settings_data.video.fps_cap = clampi(cap, 0, 240)
-	if DisplayServer.get_name() != "headless":
+	if DisplayServer.get_name() != "headless" and not OS.has_feature("web"):
 		Engine.max_fps = int(settings_data.video.fps_cap)
 	save_settings()
 
 func get_saved_volume(bus_name: String) -> float:
 	return float(settings_data.audio.get(bus_name, 1.0))
+
+func get_music_volume_db() -> float:
+	var lin: float = get_saved_volume("Music")
+	if lin < 0.05:
+		return -80.0
+	return linear_to_db(maxf(lin, 0.0001))
 
 func get_saved_visual(key: String, default_val: float) -> float:
 	return float(settings_data.video.get(key, default_val))
@@ -214,5 +221,5 @@ func get_pinned_battle_music() -> String:
 func _apply_volume(bus_name: String, linear_val: float) -> void:
 	var bus_idx: int = AudioServer.get_bus_index(bus_name)
 	if bus_idx != -1:
-		AudioServer.set_bus_volume_db(bus_idx, linear_to_db(linear_val))
+		AudioServer.set_bus_volume_db(bus_idx, linear_to_db(maxf(linear_val, 0.0001)))
 		AudioServer.set_bus_mute(bus_idx, linear_val < 0.05)

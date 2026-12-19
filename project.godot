@@ -49,7 +49,7 @@ enabled=PackedStringArray()
 [gui]
 
 theme/custom="uid://yld1cb5xtsn4"
-theme/custom_font="uid://duq28l4oqkf3r"
+theme/custom_font="uid://b4b45itcyq6a6"
 
 [input]
 

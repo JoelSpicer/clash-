@@ -13,6 +13,7 @@ var card_display_scene: PackedScene
 var compendium_scene: PackedScene
 var overlay_parent: Node
 var _active_compendium: Node = null
+var _compendium_layer: CanvasLayer = null
 
 
 func setup(
@@ -98,9 +99,21 @@ func open_compendium() -> void:
 		return
 	if is_instance_valid(_active_compendium):
 		return
+	_compendium_layer = CanvasLayer.new()
+	_compendium_layer.name = "HelpCompendiumLayer"
+	_compendium_layer.layer = 115
+	overlay_parent.add_child(_compendium_layer)
 	_active_compendium = compendium_scene.instantiate()
 	_active_compendium.set("is_overlay", true)
-	overlay_parent.add_child(_active_compendium)
+	var layer_ref: CanvasLayer = _compendium_layer
+	_active_compendium.tree_exited.connect(func() -> void:
+		if is_instance_valid(layer_ref):
+			layer_ref.queue_free()
+		if _compendium_layer == layer_ref:
+			_compendium_layer = null
+		_active_compendium = null
+	)
+	_compendium_layer.add_child(_active_compendium)
 
 
 func populate_enemy_deck() -> void:

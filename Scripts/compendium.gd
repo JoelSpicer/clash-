@@ -68,8 +68,10 @@ func _ready() -> void:
 	_populate_card_library()
 
 	if is_overlay:
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		back_button.text = "Close Help"
 		$Background.visible = true
+		$Background.mouse_filter = Control.MOUSE_FILTER_STOP
 	else:
 		back_button.visible = false
 	_apply_modern_panel_chrome()

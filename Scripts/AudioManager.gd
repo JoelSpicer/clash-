@@ -37,6 +37,7 @@ var _muffle_tween: Tween = null
 var _duck_tween: Tween = null
 var _was_paused: bool = false
 var _last_hover_sfx_ms: int = 0
+var _web_audio_unlocked: bool = not OS.has_feature("web")
 
 
 func _ready() -> void:
@@ -56,6 +57,7 @@ func _ready() -> void:
 	add_child(heartbeat_player)
 
 	_ambience_player = AudioStreamPlayer.new()
+	_ambience_player.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 	_ambience_player.bus = "SFX"
 	_ambience_player.volume_db = -24.0
 	add_child(_ambience_player)
@@ -77,10 +79,20 @@ func _exit_tree() -> void:
 	if is_instance_valid(_ambience_player):
 		_ambience_player.stop()
 		_ambience_player.stream = null
-	if is_instance_valid(music_player) and music_player.has_method("Stop"):
-		music_player.call("Stop")
+	if is_instance_valid(music_player) and music_player.has_method("StopSongsNow"):
+		music_player.StopSongsNow(0.0)
 	if _duck_tween != null and _duck_tween.is_valid():
 		_duck_tween.kill()
+
+
+func _input(event: InputEvent) -> void:
+	if _web_audio_unlocked:
+		return
+	var is_gesture: bool = (event is InputEventMouseButton or event is InputEventKey or event is InputEventScreenTouch)
+	if is_gesture and event.is_pressed():
+		_web_audio_unlocked = true
+		if is_instance_valid(music_player) and current_music_key != "" and music_player.has_method("restart_current_song"):
+			music_player.call_deferred("restart_current_song")
 
 
 func _setup_global_button_hover_sfx() -> void:
@@ -139,22 +151,41 @@ func _setup_pause_lowpass_filter() -> void:
 	var bus_idx: int = AudioServer.get_bus_index("Music")
 	if bus_idx == -1:
 		bus_idx = 0
+	if AudioServer.get_bus_effect_count(bus_idx) > 0:
+		var existing: AudioEffect = AudioServer.get_bus_effect(bus_idx, 0)
+		if existing is AudioEffectLowPassFilter:
+			_muffle_filter = existing as AudioEffectLowPassFilter
+			_muffle_filter.cutoff_hz = 20000.0
+			_muffle_filter.resonance = 0.5
+			AudioServer.set_bus_effect_enabled(bus_idx, 0, false)
+			return
 	var lpf: AudioEffectLowPassFilter = AudioEffectLowPassFilter.new()
 	lpf.cutoff_hz = 20000.0
 	lpf.resonance = 0.5
-	AudioServer.add_bus_effect(bus_idx, lpf)
+	AudioServer.add_bus_effect(bus_idx, lpf, 0)
+	AudioServer.set_bus_effect_enabled(bus_idx, 0, false)
 	_muffle_filter = lpf
 
 
 func set_pause_muffle(paused: bool) -> void:
 	if _muffle_filter == null:
 		return
+	var bus_idx: int = AudioServer.get_bus_index("Music")
+	if bus_idx == -1:
+		bus_idx = 0
 	if _muffle_tween != null and _muffle_tween.is_valid():
 		_muffle_tween.kill()
+	if paused and AudioServer.get_bus_effect_count(bus_idx) > 0:
+		AudioServer.set_bus_effect_enabled(bus_idx, 0, true)
 	var target_hz: float = 950.0 if paused else 20000.0
 	_muffle_tween = create_tween()
 	_muffle_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	_muffle_tween.tween_property(_muffle_filter, "cutoff_hz", target_hz, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if not paused:
+		_muffle_tween.tween_callback(func() -> void:
+			if AudioServer.get_bus_effect_count(bus_idx) > 0 and not get_tree().paused:
+				AudioServer.set_bus_effect_enabled(bus_idx, 0, false)
+		)
 
 
 func _connect_combat_audio_hooks() -> void:
@@ -272,20 +303,18 @@ func play_whoosh(pitch: float = 1.25, vol_db: float = -10.0) -> void:
 
 
 func duck_music(db_drop: float = -5.5, hold_sec: float = 0.20, recover_sec: float = 0.35) -> void:
-	if DisplayServer.get_name() == "headless":
-		return
-	var bus_idx: int = AudioServer.get_bus_index("Music")
-	if bus_idx < 0:
+	if DisplayServer.get_name() == "headless" or music_player == null:
 		return
 	if _duck_tween != null and _duck_tween.is_valid():
 		_duck_tween.kill()
-	var base_db: float = SettingsManager.get_music_volume_db() if SettingsManager != null and SettingsManager.has_method("get_music_volume_db") else 0.0
-	AudioServer.set_bus_volume_db(bus_idx, base_db + db_drop)
+	music_player.set_duck_db(db_drop)
 	_duck_tween = create_tween()
+	_duck_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	_duck_tween.tween_interval(hold_sec)
 	_duck_tween.tween_method(func(v: float) -> void:
-		AudioServer.set_bus_volume_db(bus_idx, v)
-	, base_db + db_drop, base_db, recover_sec).set_ease(Tween.EASE_OUT)
+		if is_instance_valid(music_player):
+			music_player.set_duck_db(v)
+	, db_drop, 0.0, recover_sec).set_ease(Tween.EASE_OUT)
 
 
 func play_music(key: String, fade_duration: float = 2.0) -> void:
@@ -497,7 +526,11 @@ func reset_audio_state() -> void:
 	if GlobalCinematics.has_method("set_danger_vignette"):
 		GlobalCinematics.set_danger_vignette(false)
 
+	if _duck_tween != null and _duck_tween.is_valid():
+		_duck_tween.kill()
+		_duck_tween = null
 	if music_player:
+		music_player.set_duck_db(0.0)
 		music_player.StopSongsNow(0.5)
 	current_music_key = ""
 

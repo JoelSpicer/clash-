@@ -191,6 +191,7 @@ func _setup_combat_speed_and_dev_drawer() -> void:
 
 	var disp_hb: HBoxContainer = HBoxContainer.new()
 	disp_hb.name = "DesktopVideoRow"
+	disp_hb.visible = not OS.has_feature("web")
 	disp_hb.add_theme_constant_override("separation", 4)
 	video_vb.add_child(disp_hb)
 
@@ -229,6 +230,7 @@ func _setup_combat_speed_and_dev_drawer() -> void:
 	var fmt_fps: Callable = func(c: int) -> String:
 		return "FPS: Max" if c <= 0 else "FPS: %d" % c
 	fps_btn.text = fmt_fps.call(int(SettingsManager.settings_data.video.get("fps_cap", 0)))
+	fps_btn.visible = not OS.has_feature("web")
 	fps_btn.pressed.connect(func() -> void:
 		var cur_c: int = int(SettingsManager.settings_data.video.get("fps_cap", 0))
 		var next_c: int = 60 if cur_c == 0 else (120 if cur_c == 60 else 0)

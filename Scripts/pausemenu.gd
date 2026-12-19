@@ -12,6 +12,7 @@ const BLOCKED_SCENES: Array[String] = [
 var _master_slider: HSlider = null
 var _music_slider: HSlider = null
 var _sfx_slider: HSlider = null
+var _slider_labels: Dictionary = {}
 var _speed_btn: Button = null
 
 
@@ -78,23 +79,47 @@ func _add_volume_row(parent: VBoxContainer, label_text: String, bus_name: String
 	sl.min_value = 0.0
 	sl.max_value = 1.0
 	sl.step = 0.05
+	sl.custom_minimum_size = Vector2(150, 24)
 	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hb.add_child(sl)
+
+	var val_lbl: Label = Label.new()
+	val_lbl.custom_minimum_size = Vector2(38, 0)
+	val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	val_lbl.add_theme_font_size_override("font_size", 12)
+	val_lbl.add_theme_color_override("font_color", Color(0.75, 0.85, 0.95))
+	hb.add_child(val_lbl)
+	_slider_labels[bus_name] = val_lbl
+
 	var cap_bus: String = bus_name
 	sl.value_changed.connect(func(v: float) -> void:
 		SettingsManager.update_volume(cap_bus, v)
+		val_lbl.text = _format_volume_pct(v)
 	)
-	hb.add_child(sl)
 	parent.add_child(hb)
 	return sl
 
 
+func _format_volume_pct(v: float) -> String:
+	return "OFF" if v < 0.05 else "%d%%" % roundi(v * 100.0)
+
+
 func _sync_quick_settings() -> void:
 	if _master_slider:
-		_master_slider.set_value_no_signal(SettingsManager.get_saved_volume("Master"))
+		var m_val: float = SettingsManager.get_saved_volume("Master")
+		_master_slider.set_value_no_signal(m_val)
+		if _slider_labels.has("Master"):
+			(_slider_labels["Master"] as Label).text = _format_volume_pct(m_val)
 	if _music_slider:
-		_music_slider.set_value_no_signal(SettingsManager.get_saved_volume("Music"))
+		var mu_val: float = SettingsManager.get_saved_volume("Music")
+		_music_slider.set_value_no_signal(mu_val)
+		if _slider_labels.has("Music"):
+			(_slider_labels["Music"] as Label).text = _format_volume_pct(mu_val)
 	if _sfx_slider:
-		_sfx_slider.set_value_no_signal(SettingsManager.get_saved_volume("SFX"))
+		var s_val: float = SettingsManager.get_saved_volume("SFX")
+		_sfx_slider.set_value_no_signal(s_val)
+		if _slider_labels.has("SFX"):
+			(_slider_labels["SFX"] as Label).text = _format_volume_pct(s_val)
 	if _speed_btn:
 		_speed_btn.text = "COMBAT SPEED: %.1f×" % SettingsManager.get_combat_speed()
 
@@ -124,6 +149,14 @@ func _input(event: InputEvent) -> void:
 	# Let CarouselHub dismiss its tutorial popup on Esc instead of opening PauseMenu
 	if current_scene.has_method("is_tutorial_popup_visible") and bool(current_scene.call("is_tutorial_popup_visible")):
 		return
+
+	# Close in-combat Help Compendium overlay cleanly on Esc before opening PauseMenu
+	if not visible:
+		var help_layer: Node = current_scene.find_child("HelpCompendiumLayer", true, false)
+		if help_layer != null:
+			help_layer.queue_free()
+			get_viewport().set_input_as_handled()
+			return
 
 	# Do not open PauseMenu over an active GameOverScreen overlay or paused TutorialLayer prompt
 	if not visible and _has_blocking_overlay(current_scene):

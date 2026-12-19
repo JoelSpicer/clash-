@@ -523,6 +523,16 @@ func _setup_version_and_credits() -> void:
 	hb.add_theme_constant_override("separation", 10)
 	add_child(hb)
 
+	if OS.has_feature("web") and not OS.is_userfs_persistent():
+		var storage_warn: Label = Label.new()
+		storage_warn.name = "WebStorageWarning"
+		storage_warn.text = "Storage blocked — progress won't save across reloads"
+		storage_warn.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		storage_warn.add_theme_font_size_override("font_size", 11)
+		storage_warn.add_theme_color_override("font_color", Color(1.0, 0.78, 0.3))
+		hb.offset_left = -560.0
+		hb.add_child(storage_warn)
+
 	var credits_btn: Button = Button.new()
 	credits_btn.name = "CreditsButton"
 	credits_btn.text = "CREDITS"
