@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://dgudpv6o2r2so"
+path="res://.godot/imported/Cards Scrolling 001.wav-f804a3312b080f8fea660750a62f541f.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Decks and Cards Sound FX Pack/Cards/Cards Scrolling 001.wav"
+dest_files=["res://.godot/imported/Cards Scrolling 001.wav-f804a3312b080f8fea660750a62f541f.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

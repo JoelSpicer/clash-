@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://ce778lvr6o74i"
+path="res://.godot/imported/Glass Shatter Light C.wav-eb0b6b8f340a0d20e61b1ff2c087a874.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Destruction Sound FX Pack/Glass/Glass Shatter Light C.wav"
+dest_files=["res://.godot/imported/Glass Shatter Light C.wav-eb0b6b8f340a0d20e61b1ff2c087a874.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

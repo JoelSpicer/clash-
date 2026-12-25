@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://djx4ugahmjp4a"
+path="res://.godot/imported/Tsunami Destroy Stone.wav-a0754cf1b3f23d6e170998dd6b8bc40f.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Destruction Sound FX Pack/Buildings/Tsunami Destroy Stone.wav"
+dest_files=["res://.godot/imported/Tsunami Destroy Stone.wav-a0754cf1b3f23d6e170998dd6b8bc40f.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

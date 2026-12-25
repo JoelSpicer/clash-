@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://dnx18n4580nt7"
+path="res://.godot/imported/Magic Crit C.wav-ad8d5b7383d7713ca2079b4c294a0787.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Magic/Magic Crit C.wav"
+dest_files=["res://.godot/imported/Magic Crit C.wav-ad8d5b7383d7713ca2079b4c294a0787.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

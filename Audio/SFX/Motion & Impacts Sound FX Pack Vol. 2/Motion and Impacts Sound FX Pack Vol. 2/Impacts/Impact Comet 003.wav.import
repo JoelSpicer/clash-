@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://bxppg02uv8qic"
+path="res://.godot/imported/Impact Comet 003.wav-526ec956b0d99dbc65b99dced3a53e0f.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Motion & Impacts Sound FX Pack Vol. 2/Motion and Impacts Sound FX Pack Vol. 2/Impacts/Impact Comet 003.wav"
+dest_files=["res://.godot/imported/Impact Comet 003.wav-526ec956b0d99dbc65b99dced3a53e0f.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

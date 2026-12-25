@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://d137jr6ei2qhj"
+path="res://.godot/imported/Musical Bless 004.wav-8e660ce9ace538c0cbd33e9cdb6412ab.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Player Status Sound FX Pack/Player Status Sound FX Pack/Musical/Musical Bless 004.wav"
+dest_files=["res://.godot/imported/Musical Bless 004.wav-8e660ce9ace538c0cbd33e9cdb6412ab.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

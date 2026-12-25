@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://bqehyb368v0wm"
+path="res://.godot/imported/Metal Button.wav-ae5e3b0534b5e4038ab771c560e150f4.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Noises and Static Sound FX Pack/Non-Loop/Switches and Buttons/Metal Button.wav"
+dest_files=["res://.godot/imported/Metal Button.wav-ae5e3b0534b5e4038ab771c560e150f4.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

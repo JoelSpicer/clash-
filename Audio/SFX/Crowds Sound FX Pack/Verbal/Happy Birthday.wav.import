@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://cl3fwn1sitmdx"
+path="res://.godot/imported/Happy Birthday.wav-ff1c87b485ccdaf5a9d3d59766825758.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Crowds Sound FX Pack/Verbal/Happy Birthday.wav"
+dest_files=["res://.godot/imported/Happy Birthday.wav-ff1c87b485ccdaf5a9d3d59766825758.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

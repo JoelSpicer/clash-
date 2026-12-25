@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://beuq2xng6j1bx"
+path="res://.godot/imported/Whoosh Metal Wind 002.wav-a20a550fb99a77e5a4a2607a19d1db95.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Motion & Impacts Sound FX Pack Vol. 2/Motion and Impacts Sound FX Pack Vol. 2/Whoosh/Whoosh Metal Wind 002.wav"
+dest_files=["res://.godot/imported/Whoosh Metal Wind 002.wav-a20a550fb99a77e5a4a2607a19d1db95.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

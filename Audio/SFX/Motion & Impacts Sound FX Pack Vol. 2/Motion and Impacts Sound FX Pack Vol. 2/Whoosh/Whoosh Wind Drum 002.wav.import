@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://cfsey3pe30xsn"
+path="res://.godot/imported/Whoosh Wind Drum 002.wav-1c33e52f88e509d6c31968de9f2f9fbc.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Motion & Impacts Sound FX Pack Vol. 2/Motion and Impacts Sound FX Pack Vol. 2/Whoosh/Whoosh Wind Drum 002.wav"
+dest_files=["res://.godot/imported/Whoosh Wind Drum 002.wav-1c33e52f88e509d6c31968de9f2f9fbc.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

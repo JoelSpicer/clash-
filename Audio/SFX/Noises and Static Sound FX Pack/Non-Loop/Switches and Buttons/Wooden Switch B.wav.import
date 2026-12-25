@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://4g1ofu3qws7v"
+path="res://.godot/imported/Wooden Switch B.wav-e7bf8e02b56217cd61a62d06d1e3daef.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Noises and Static Sound FX Pack/Non-Loop/Switches and Buttons/Wooden Switch B.wav"
+dest_files=["res://.godot/imported/Wooden Switch B.wav-e7bf8e02b56217cd61a62d06d1e3daef.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

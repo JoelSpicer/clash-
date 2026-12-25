@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://dm3ccdyu8o8ba"
+path="res://.godot/imported/Ability Compression A.wav-3ff6c5164e5de25ee16e24509067a62b.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Abilities/Ability Compression A.wav"
+dest_files=["res://.godot/imported/Ability Compression A.wav-3ff6c5164e5de25ee16e24509067a62b.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

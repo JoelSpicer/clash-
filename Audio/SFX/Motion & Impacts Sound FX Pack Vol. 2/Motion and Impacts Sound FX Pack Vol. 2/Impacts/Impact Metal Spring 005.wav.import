@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://d000jo4rjdwyh"
+path="res://.godot/imported/Impact Metal Spring 005.wav-24a6cb326ecae2be187bc0e0879afe14.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Motion & Impacts Sound FX Pack Vol. 2/Motion and Impacts Sound FX Pack Vol. 2/Impacts/Impact Metal Spring 005.wav"
+dest_files=["res://.godot/imported/Impact Metal Spring 005.wav-24a6cb326ecae2be187bc0e0879afe14.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

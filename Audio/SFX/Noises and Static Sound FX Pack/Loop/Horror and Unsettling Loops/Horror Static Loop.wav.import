@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://ce3twxmbkou6g"
+path="res://.godot/imported/Horror Static Loop.wav-c37ad9e1682170445db56dd13cf18109.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Noises and Static Sound FX Pack/Loop/Horror and Unsettling Loops/Horror Static Loop.wav"
+dest_files=["res://.godot/imported/Horror Static Loop.wav-c37ad9e1682170445db56dd13cf18109.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

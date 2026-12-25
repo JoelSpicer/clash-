@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://dfdgf4kqo26dm"
+path="res://.godot/imported/Pandemonium.wav-645c35a33436022de55a2d28a130a6d7.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Crowds Sound FX Pack/Non-Loops/Pandemonium.wav"
+dest_files=["res://.godot/imported/Pandemonium.wav-645c35a33436022de55a2d28a130a6d7.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

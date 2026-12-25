@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://bgasvlhihluol"
+path="res://.godot/imported/Big Coin Drop 004.wav-f05184e8442ea4938564516b30d06403.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Decks and Cards Sound FX Pack/Coins/Big Coin Drop 004.wav"
+dest_files=["res://.godot/imported/Big Coin Drop 004.wav-f05184e8442ea4938564516b30d06403.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

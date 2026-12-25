@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://c4nw7yg381sdb"
+path="res://.godot/imported/Token Place Hard 005.wav-0aa74ac5aadbb8b833d0db9a60972139.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Decks and Cards Sound FX Pack/Token and Piece/Token Place Hard 005.wav"
+dest_files=["res://.godot/imported/Token Place Hard 005.wav-0aa74ac5aadbb8b833d0db9a60972139.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

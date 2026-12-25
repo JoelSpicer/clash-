@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://cjewhlxuttxvq"
+path="res://.godot/imported/Winding Lever A.wav-2826b4a0ac38418b8b7eaa0ec42c67f5.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Noises and Static Sound FX Pack/Non-Loop/Mechanical Movements/Winding Lever A.wav"
+dest_files=["res://.godot/imported/Winding Lever A.wav-2826b4a0ac38418b8b7eaa0ec42c67f5.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

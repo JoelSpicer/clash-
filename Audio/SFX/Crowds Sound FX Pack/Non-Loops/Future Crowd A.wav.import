@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://x0cm6uuq16uc"
+path="res://.godot/imported/Future Crowd A.wav-8bbec11293bb6a396bf8eb4cef211134.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Crowds Sound FX Pack/Non-Loops/Future Crowd A.wav"
+dest_files=["res://.godot/imported/Future Crowd A.wav-8bbec11293bb6a396bf8eb4cef211134.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://cvpnwfv5dt5o6"
+path="res://.godot/imported/White Noise Loop.wav-2b5849e8dbe4c78d80adeb561664b279.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Noises and Static Sound FX Pack/Loop/Noise Loops/White Noise Loop.wav"
+dest_files=["res://.godot/imported/White Noise Loop.wav-2b5849e8dbe4c78d80adeb561664b279.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

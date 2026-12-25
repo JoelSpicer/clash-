@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://uy04mejnfoir"
+path="res://.godot/imported/Small Reward 005.wav-fa33b03963e16052ec6cbbc1240fd57a.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Decks and Cards Sound FX Pack/Coins/Small Reward 005.wav"
+dest_files=["res://.godot/imported/Small Reward 005.wav-fa33b03963e16052ec6cbbc1240fd57a.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

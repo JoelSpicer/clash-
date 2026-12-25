@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://bibst7dqalx0e"
+path="res://.godot/imported/Combo Complete B.wav-f923c65a201fc2c290e44fa6d8599a90.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Combo Template/Combo Complete B.wav"
+dest_files=["res://.godot/imported/Combo Complete B.wav-f923c65a201fc2c290e44fa6d8599a90.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

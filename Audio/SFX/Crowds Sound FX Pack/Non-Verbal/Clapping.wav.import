@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://bvxby1wu60rqw"
+path="res://.godot/imported/Clapping.wav-f673ac10538813269135ed69c2b91b30.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Crowds Sound FX Pack/Non-Verbal/Clapping.wav"
+dest_files=["res://.godot/imported/Clapping.wav-f673ac10538813269135ed69c2b91b30.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

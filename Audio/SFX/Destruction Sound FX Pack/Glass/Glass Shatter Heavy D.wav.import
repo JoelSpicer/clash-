@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://b1jv7kyu00eqs"
+path="res://.godot/imported/Glass Shatter Heavy D.wav-5076b16caadcac160c9c67cebb57b38f.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Destruction Sound FX Pack/Glass/Glass Shatter Heavy D.wav"
+dest_files=["res://.godot/imported/Glass Shatter Heavy D.wav-5076b16caadcac160c9c67cebb57b38f.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

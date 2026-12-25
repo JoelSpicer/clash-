@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://mwmeyvkfs8tm"
+path="res://.godot/imported/Riser Stone Plate 003.wav-dd9df7c5031503ff661af541e9496e56.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Motion & Impacts Sound FX Pack Vol. 2/Motion and Impacts Sound FX Pack Vol. 2/Riser/Riser Stone Plate 003.wav"
+dest_files=["res://.godot/imported/Riser Stone Plate 003.wav-dd9df7c5031503ff661af541e9496e56.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

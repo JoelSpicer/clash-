@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://bc5nvyjuqupj1"
+path="res://.godot/imported/Sci-Fi Scroll B.wav-7092deebf61a0f441bfdae2073a67eb2.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Noises and Static Sound FX Pack/Non-Loop/Glitches and Distortions/Sci-Fi Scroll B.wav"
+dest_files=["res://.godot/imported/Sci-Fi Scroll B.wav-7092deebf61a0f441bfdae2073a67eb2.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

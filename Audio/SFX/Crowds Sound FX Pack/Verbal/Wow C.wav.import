@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://d0fpmtyjxw80b"
+path="res://.godot/imported/Wow C.wav-c419452f67651e2d4155493269e09104.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Crowds Sound FX Pack/Verbal/Wow C.wav"
+dest_files=["res://.godot/imported/Wow C.wav-c419452f67651e2d4155493269e09104.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

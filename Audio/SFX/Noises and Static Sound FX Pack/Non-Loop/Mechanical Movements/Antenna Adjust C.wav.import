@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://yp4rj3icggb4"
+path="res://.godot/imported/Antenna Adjust C.wav-88ee9d5482a9458588b4698a55c47efa.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Noises and Static Sound FX Pack/Non-Loop/Mechanical Movements/Antenna Adjust C.wav"
+dest_files=["res://.godot/imported/Antenna Adjust C.wav-88ee9d5482a9458588b4698a55c47efa.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://cejji448nm218"
+path="res://.godot/imported/Eww B.wav-0a6909fb38cec1089d156b338ac56e33.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Crowds Sound FX Pack/Verbal/Eww B.wav"
+dest_files=["res://.godot/imported/Eww B.wav-0a6909fb38cec1089d156b338ac56e33.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

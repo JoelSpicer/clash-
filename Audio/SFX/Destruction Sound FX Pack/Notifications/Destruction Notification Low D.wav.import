@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://mur1srp8e7a"
+path="res://.godot/imported/Destruction Notification Low D.wav-63066569410b30d20b46c2696713b595.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Destruction Sound FX Pack/Notifications/Destruction Notification Low D.wav"
+dest_files=["res://.godot/imported/Destruction Notification Low D.wav-63066569410b30d20b46c2696713b595.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

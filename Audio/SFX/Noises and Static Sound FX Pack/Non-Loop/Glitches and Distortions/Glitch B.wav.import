@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://doid0l876c1yk"
+path="res://.godot/imported/Glitch B.wav-3fdd7ab9ca6ff9beded32fb011fad467.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Noises and Static Sound FX Pack/Non-Loop/Glitches and Distortions/Glitch B.wav"
+dest_files=["res://.godot/imported/Glitch B.wav-3fdd7ab9ca6ff9beded32fb011fad467.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

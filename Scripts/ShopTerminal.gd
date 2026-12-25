@@ -369,7 +369,7 @@ func _on_buy_pressed() -> void:
 		if not PaletteCatalog.is_unlocked(pid):
 			if PaletteCatalog.unlock_palette(pid, RunManager.meta_data):
 				PaletteCatalog.equip_palette(_palette_class, pid)
-				AudioManager.play_sfx("ui_confirm")
+				AudioManager.play_sfx("coin_spend", 0.04)
 		else:
 			PaletteCatalog.equip_palette(_palette_class, pid)
 			AudioManager.play_sfx("ui_confirm")
@@ -384,7 +384,7 @@ func _on_buy_pressed() -> void:
 	var id: String = _get_res_name(res)
 
 	if RunManager.meta_data.circuit_tokens >= cost:
-		AudioManager.play_sfx("ui_confirm")
+		AudioManager.play_sfx("coin_spend", 0.04)
 		RunManager.meta_data.circuit_tokens -= cost
 
 		if res is SponsorData:

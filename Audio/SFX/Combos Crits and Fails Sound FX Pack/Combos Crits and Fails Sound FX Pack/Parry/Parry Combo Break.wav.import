@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://dbkbg18ostmtw"
+path="res://.godot/imported/Parry Combo Break.wav-9ca93953ff3f3b7c570242b9a7b5610b.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Parry/Parry Combo Break.wav"
+dest_files=["res://.godot/imported/Parry Combo Break.wav-9ca93953ff3f3b7c570242b9a7b5610b.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

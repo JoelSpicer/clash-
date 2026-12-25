@@ -144,7 +144,7 @@ func _setup_combat_speed_and_dev_drawer() -> void:
 	juk_hb.add_theme_constant_override("separation", 6)
 	audio_vb.add_child(juk_hb)
 
-	var tracks: Array[String] = ["Auto", "Ring", "Dojo", "Street", "Menus"]
+	var tracks: Array[String] = ["Auto", "Ring", "Cage", "Colosseum", "Dojo", "Street", "Subway", "Rooftop", "Menus"]
 	var juk_opt: OptionButton = OptionButton.new()
 	juk_opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	juk_opt.custom_minimum_size = Vector2(120, 28)

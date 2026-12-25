@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://t3vkdr8rup0w"
+path="res://.godot/imported/Building Collapse A.wav-1fbd2309f64e1723760737a8b6552945.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Destruction Sound FX Pack/Buildings/Building Collapse A.wav"
+dest_files=["res://.godot/imported/Building Collapse A.wav-1fbd2309f64e1723760737a8b6552945.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

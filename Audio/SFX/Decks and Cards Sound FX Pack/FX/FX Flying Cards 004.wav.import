@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://dg7ocrdtjsfkm"
+path="res://.godot/imported/FX Flying Cards 004.wav-c761599a1c4de391d3ae2b0972d91596.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Decks and Cards Sound FX Pack/FX/FX Flying Cards 004.wav"
+dest_files=["res://.godot/imported/FX Flying Cards 004.wav-c761599a1c4de391d3ae2b0972d91596.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

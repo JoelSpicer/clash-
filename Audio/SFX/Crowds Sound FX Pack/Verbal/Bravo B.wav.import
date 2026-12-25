@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://d4hvf1iu4cyrs"
+path="res://.godot/imported/Bravo B.wav-752a0dc207d901c5f2017416567b924b.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Crowds Sound FX Pack/Verbal/Bravo B.wav"
+dest_files=["res://.godot/imported/Bravo B.wav-752a0dc207d901c5f2017416567b924b.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

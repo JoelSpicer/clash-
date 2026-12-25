@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://e341o2s8wdjj"
+path="res://.godot/imported/Impact Magic Lock 002.wav-4add3dd07c5f7e0071621b9fdfe6fd9a.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Motion & Impacts Sound FX Pack Vol. 2/Motion and Impacts Sound FX Pack Vol. 2/Impacts/Impact Magic Lock 002.wav"
+dest_files=["res://.godot/imported/Impact Magic Lock 002.wav-4add3dd07c5f7e0071621b9fdfe6fd9a.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://c5ltpin6yda3w"
+path="res://.godot/imported/Single Die Roll 001.wav-3a0418243c1af1a8c789e471876280df.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Decks and Cards Sound FX Pack/Dice/Single Die Roll 001.wav"
+dest_files=["res://.godot/imported/Single Die Roll 001.wav-3a0418243c1af1a8c789e471876280df.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

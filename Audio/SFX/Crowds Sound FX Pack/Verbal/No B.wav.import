@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://dv4x2c7q56hwt"
+path="res://.godot/imported/No B.wav-5acdf74285f29cfa4764e0c1110ef962.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Crowds Sound FX Pack/Verbal/No B.wav"
+dest_files=["res://.godot/imported/No B.wav-5acdf74285f29cfa4764e0c1110ef962.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

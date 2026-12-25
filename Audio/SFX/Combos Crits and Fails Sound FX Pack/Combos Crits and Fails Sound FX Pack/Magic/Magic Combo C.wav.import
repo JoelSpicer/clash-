@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://w148d13rdj4b"
+path="res://.godot/imported/Magic Combo C.wav-365f2608341c4b04121bd02bc0a5f8c0.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Magic/Magic Combo C.wav"
+dest_files=["res://.godot/imported/Magic Combo C.wav-365f2608341c4b04121bd02bc0a5f8c0.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

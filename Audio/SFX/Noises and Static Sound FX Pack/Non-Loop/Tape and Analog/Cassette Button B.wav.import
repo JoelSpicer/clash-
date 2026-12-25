@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://dbeyjipvf4idn"
+path="res://.godot/imported/Cassette Button B.wav-3927c4831d2b8502445c37275ed6d1e5.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Noises and Static Sound FX Pack/Non-Loop/Tape and Analog/Cassette Button B.wav"
+dest_files=["res://.godot/imported/Cassette Button B.wav-3927c4831d2b8502445c37275ed6d1e5.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

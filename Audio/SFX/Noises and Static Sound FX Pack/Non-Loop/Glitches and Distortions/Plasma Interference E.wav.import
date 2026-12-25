@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://cngu1ytr3mkwq"
+path="res://.godot/imported/Plasma Interference E.wav-c345b400df59252530004aca62a25576.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Noises and Static Sound FX Pack/Non-Loop/Glitches and Distortions/Plasma Interference E.wav"
+dest_files=["res://.godot/imported/Plasma Interference E.wav-c345b400df59252530004aca62a25576.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

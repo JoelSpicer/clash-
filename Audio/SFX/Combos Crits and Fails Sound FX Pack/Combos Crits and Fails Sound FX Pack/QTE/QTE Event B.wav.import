@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://bik01vuten2uj"
+path="res://.godot/imported/QTE Event B.wav-48cb71e1f3bdab8cca007efde10890ee.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/QTE/QTE Event B.wav"
+dest_files=["res://.godot/imported/QTE Event B.wav-48cb71e1f3bdab8cca007efde10890ee.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

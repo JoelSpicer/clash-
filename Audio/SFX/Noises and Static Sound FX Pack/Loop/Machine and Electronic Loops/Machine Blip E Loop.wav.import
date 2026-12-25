@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://us7304tuh4m3"
+path="res://.godot/imported/Machine Blip E Loop.wav-5757134ee3a1d9b981f4e8ca05f22d06.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Noises and Static Sound FX Pack/Loop/Machine and Electronic Loops/Machine Blip E Loop.wav"
+dest_files=["res://.godot/imported/Machine Blip E Loop.wav-5757134ee3a1d9b981f4e8ca05f22d06.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

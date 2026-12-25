@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://cbmvr6kwphnhd"
+path="res://.godot/imported/Go Team C.wav-0a98e294b4af34f621cdb3a515284e3e.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Crowds Sound FX Pack/Verbal/Go Team C.wav"
+dest_files=["res://.godot/imported/Go Team C.wav-0a98e294b4af34f621cdb3a515284e3e.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

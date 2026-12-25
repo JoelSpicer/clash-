@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://c7gti7w8jvvt0"
+path="res://.godot/imported/Parry Combo D.wav-ef3e04087353e550a7ed0d22a20a55d0.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Parry/Parry Combo D.wav"
+dest_files=["res://.godot/imported/Parry Combo D.wav-ef3e04087353e550a7ed0d22a20a55d0.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

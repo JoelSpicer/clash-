@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://ofv1lx5f321g"
+path="res://.godot/imported/Rock Dirt Impact Dull E.wav-d4d0ab55a7cea9f41995585a49664dcd.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Destruction Sound FX Pack/Concrete/Rock Dirt Impact Dull E.wav"
+dest_files=["res://.godot/imported/Rock Dirt Impact Dull E.wav-d4d0ab55a7cea9f41995585a49664dcd.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

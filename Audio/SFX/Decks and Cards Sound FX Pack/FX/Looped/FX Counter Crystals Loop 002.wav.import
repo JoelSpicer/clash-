@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://bwpn855l8gxvc"
+path="res://.godot/imported/FX Counter Crystals Loop 002.wav-1ef26ca98e0bbd0c733c2704d22b7875.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Decks and Cards Sound FX Pack/FX/Looped/FX Counter Crystals Loop 002.wav"
+dest_files=["res://.godot/imported/FX Counter Crystals Loop 002.wav-1ef26ca98e0bbd0c733c2704d22b7875.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

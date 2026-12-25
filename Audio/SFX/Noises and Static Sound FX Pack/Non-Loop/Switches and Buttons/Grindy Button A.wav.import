@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://csa58xeptmk4r"
+path="res://.godot/imported/Grindy Button A.wav-ee552f352f24cad038935e7cf90ca607.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Noises and Static Sound FX Pack/Non-Loop/Switches and Buttons/Grindy Button A.wav"
+dest_files=["res://.godot/imported/Grindy Button A.wav-ee552f352f24cad038935e7cf90ca607.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

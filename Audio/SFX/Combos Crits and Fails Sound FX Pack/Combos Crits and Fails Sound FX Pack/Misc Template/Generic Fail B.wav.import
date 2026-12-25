@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://c88xp0v5mafi"
+path="res://.godot/imported/Generic Fail B.wav-681b62b039f37dfa446563f061e60320.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Misc Template/Generic Fail B.wav"
+dest_files=["res://.godot/imported/Generic Fail B.wav-681b62b039f37dfa446563f061e60320.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

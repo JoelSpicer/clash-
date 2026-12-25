@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://cphe146q4kmef"
+path="res://.godot/imported/Ole B.wav-efa19d513b4b82a003323b7d3e6ffca8.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Crowds Sound FX Pack/Verbal/Ole B.wav"
+dest_files=["res://.godot/imported/Ole B.wav-efa19d513b4b82a003323b7d3e6ffca8.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

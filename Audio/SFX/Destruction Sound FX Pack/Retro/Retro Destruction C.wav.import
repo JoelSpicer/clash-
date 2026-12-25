@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://ldojajnd2p7v"
+path="res://.godot/imported/Retro Destruction C.wav-b3d1a52046e2e0ca689d924b8d83704f.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Destruction Sound FX Pack/Retro/Retro Destruction C.wav"
+dest_files=["res://.godot/imported/Retro Destruction C.wav-b3d1a52046e2e0ca689d924b8d83704f.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

@@ -253,6 +253,8 @@ func play_clash_choreography(p1_card: ActionData, p2_card: ActionData, choreogra
 
 	# --- BEAT 1: ATTACK / FIRST REVEAL ---
 	var beat1_pre_wait: float = first_super_sec + (second_super_sec if simultaneous_reveal else 0.0)
+	if first_super_sec > 0.0 or (simultaneous_reveal and second_super_sec > 0.0):
+		AudioManager.play_sfx("super_unleash", 0.03)
 	if beat1_pre_wait > 0.0:
 		_choreo_tween.tween_interval(beat1_pre_wait)
 	var beat1_action_dur: float = t_card_in + t_beat1_hold
@@ -285,6 +287,7 @@ func play_clash_choreography(p1_card: ActionData, p2_card: ActionData, choreogra
 	# --- BEAT 2: DEFENCE / SECOND REVEAL ---
 	if not simultaneous_reveal:
 		if second_super_sec > 0.0:
+			_choreo_tween.tween_callback(func() -> void: AudioManager.play_sfx("super_unleash", 0.03))
 			_choreo_tween.tween_interval(second_super_sec)
 		var beat2_action_dur: float = t_card_in + t_beat2_hold
 		_choreo_tween.tween_callback(func() -> void:
@@ -440,8 +443,7 @@ func _play_beat2_outcome(
 			_spawn_geometric_burst(mid_pos, 6, Color(1.0, 0.85, 0.2), 130.0, 6.5, 0.36)
 			_spawn_hit_sparks(mid_pos, parrier_dir, Color(1.0, 0.9, 0.35), 16, 320.0)
 			trigger_hitstop(0.075, att_id)
-			AudioManager.play_sfx("clash", 0.0, 1.48 * pitch)
-			AudioManager.play_sfx("block", 0.0, 1.32 * pitch)
+			AudioManager.play_sfx("parry", 0.03, pitch)
 			AudioManager.play_sub_thump(0.62, -6.5)
 		"reversal":
 			var rev_id: int = 1 if p1_rev else 2
@@ -462,7 +464,7 @@ func _play_beat2_outcome(
 			_spawn_geometric_burst(mid_r, 6, Color(0.35, 1.0, 0.85), 125.0, 6.0, 0.34)
 			_spawn_hit_sparks(mid_r, rev_dir, Color(0.45, 1.0, 0.88), 15, 320.0)
 			trigger_hitstop(0.07, opp_id)
-			AudioManager.play_sfx("clash", 0.0, 1.35 * pitch)
+			AudioManager.play_sfx("reversal", 0.04, pitch)
 		"dodge":
 			var dodger_id: int = 2 if p1_dodged else 1
 			var att_id_d: int = 3 - dodger_id
@@ -476,7 +478,7 @@ func _play_beat2_outcome(
 				_spawn_whiff_slash(dodger_actor.get_torso_global_position() + Vector2(-dodger_dir * 28.0, -8.0), -dodger_dir)
 			if att_actor_d != null:
 				att_actor_d.play_recoil(att_dir_d, 20.0, 0.20 * dt)
-			AudioManager.play_sfx("buff", 0.02, 1.25)
+			AudioManager.play_sfx("dodge", 0.06, _get_class_pitch(dodger_id))
 		"guard_break":
 			var att_id_g: int = initiator_id if initiator_id != 0 else (1 if p1_dmg >= p2_dmg else 2)
 			var def_id_g: int = 3 - att_id_g
@@ -492,8 +494,7 @@ func _play_beat2_outcome(
 				_spawn_foot_dust(def_actor_g.position, -def_knock_g)
 			trigger_hitstop(0.08, def_id_g)
 			_trigger_ring_crowd_flash()
-			AudioManager.play_sfx("hit_heavy", 0.0, 1.18 * pitch_g)
-			AudioManager.play_sfx("clash", 0.0, 0.78 * pitch_g)
+			AudioManager.play_sfx("guard_break", 0.03, pitch_g)
 			AudioManager.play_sub_thump(0.52, -4.5)
 			AudioManager.duck_music(-5.0, 0.18, 0.30)
 		"wall_crush":
@@ -509,7 +510,7 @@ func _play_beat2_outcome(
 				_spawn_foot_dust(v_actor.position, -v_knock)
 			trigger_hitstop(0.085, victim_id)
 			_trigger_ring_crowd_flash()
-			AudioManager.play_sfx("hit_heavy", 0.0, 0.68)
+			AudioManager.play_sfx("wall_crush", 0.04)
 			AudioManager.play_sub_thump(0.50, -4.0)
 			AudioManager.duck_music(-5.5, 0.20, 0.35)
 		"block":

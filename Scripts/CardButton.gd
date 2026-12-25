@@ -291,7 +291,7 @@ func set_passive_highlight(active: bool) -> void:
 
 func _pressed() -> void:
 	if not disabled:
-		AudioManager.play_sfx("ui_click")
+		AudioManager.play_sfx("card_place", 0.05)
 		if current_ghost:
 			var tween: Tween = create_tween()
 			tween.tween_property(current_ghost, "scale", Vector2(0.92, 0.92), 0.04)

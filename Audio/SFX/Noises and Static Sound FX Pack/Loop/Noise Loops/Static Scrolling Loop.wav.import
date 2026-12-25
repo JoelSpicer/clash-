@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://dsng6ylwoh4a0"
+path="res://.godot/imported/Static Scrolling Loop.wav-2fb3ab42ddcf7e6af7aabddc43368bd0.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Noises and Static Sound FX Pack/Loop/Noise Loops/Static Scrolling Loop.wav"
+dest_files=["res://.godot/imported/Static Scrolling Loop.wav-2fb3ab42ddcf7e6af7aabddc43368bd0.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

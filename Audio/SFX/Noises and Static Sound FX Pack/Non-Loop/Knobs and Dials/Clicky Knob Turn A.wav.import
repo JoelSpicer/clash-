@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://hca16hoyypy6"
+path="res://.godot/imported/Clicky Knob Turn A.wav-b13f5fa073bf7db4718ec273899f42b6.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Noises and Static Sound FX Pack/Non-Loop/Knobs and Dials/Clicky Knob Turn A.wav"
+dest_files=["res://.godot/imported/Clicky Knob Turn A.wav-b13f5fa073bf7db4718ec273899f42b6.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

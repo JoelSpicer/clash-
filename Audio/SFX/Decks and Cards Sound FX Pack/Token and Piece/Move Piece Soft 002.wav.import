@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://y3eok8dlar8n"
+path="res://.godot/imported/Move Piece Soft 002.wav-30184096e9c47b3ce9b4301610ae9a5c.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Decks and Cards Sound FX Pack/Token and Piece/Move Piece Soft 002.wav"
+dest_files=["res://.godot/imported/Move Piece Soft 002.wav-30184096e9c47b3ce9b4301610ae9a5c.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

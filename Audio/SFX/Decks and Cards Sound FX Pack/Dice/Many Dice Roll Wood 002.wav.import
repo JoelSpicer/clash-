@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://co6wquc1g2yki"
+path="res://.godot/imported/Many Dice Roll Wood 002.wav-14d50bdab23880326a43efd8caf05db4.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Decks and Cards Sound FX Pack/Dice/Many Dice Roll Wood 002.wav"
+dest_files=["res://.godot/imported/Many Dice Roll Wood 002.wav-14d50bdab23880326a43efd8caf05db4.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

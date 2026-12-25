@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://cvlkfuspuoqrn"
+path="res://.godot/imported/Combo Level C3.wav-340786e08fdaae03969bffa59b59683f.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Combo Template/Combo Level C3.wav"
+dest_files=["res://.godot/imported/Combo Level C3.wav-340786e08fdaae03969bffa59b59683f.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

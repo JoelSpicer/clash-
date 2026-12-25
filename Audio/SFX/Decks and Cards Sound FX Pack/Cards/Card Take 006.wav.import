@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://ntkjwniulgjc"
+path="res://.godot/imported/Card Take 006.wav-275685fd15457255c8ddc0d389905c59.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Decks and Cards Sound FX Pack/Cards/Card Take 006.wav"
+dest_files=["res://.godot/imported/Card Take 006.wav-275685fd15457255c8ddc0d389905c59.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

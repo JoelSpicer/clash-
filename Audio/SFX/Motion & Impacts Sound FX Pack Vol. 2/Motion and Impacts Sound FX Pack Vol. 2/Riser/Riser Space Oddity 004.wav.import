@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://c1a3rvnjpwmxk"
+path="res://.godot/imported/Riser Space Oddity 004.wav-eace5163096390f9b7ba689f744b750a.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Motion & Impacts Sound FX Pack Vol. 2/Motion and Impacts Sound FX Pack Vol. 2/Riser/Riser Space Oddity 004.wav"
+dest_files=["res://.godot/imported/Riser Space Oddity 004.wav-eace5163096390f9b7ba689f744b750a.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

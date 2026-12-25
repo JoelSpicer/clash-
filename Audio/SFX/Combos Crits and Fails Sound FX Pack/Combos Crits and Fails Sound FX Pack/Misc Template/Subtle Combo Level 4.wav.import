@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://txtk84ab3w2h"
+path="res://.godot/imported/Subtle Combo Level 4.wav-0855ea8346aca67bfe1447f1efd7ba6a.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Misc Template/Subtle Combo Level 4.wav"
+dest_files=["res://.godot/imported/Subtle Combo Level 4.wav-0855ea8346aca67bfe1447f1efd7ba6a.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

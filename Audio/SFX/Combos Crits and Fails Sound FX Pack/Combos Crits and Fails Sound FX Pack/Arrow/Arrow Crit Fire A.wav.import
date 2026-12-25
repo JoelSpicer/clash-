@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://dk1toqxu5kny"
+path="res://.godot/imported/Arrow Crit Fire A.wav-7a1169ced928bc36c51a653f0e3cf1cc.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Arrow/Arrow Crit Fire A.wav"
+dest_files=["res://.godot/imported/Arrow Crit Fire A.wav-7a1169ced928bc36c51a653f0e3cf1cc.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

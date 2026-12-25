@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://dqsgweseenwv6"
+path="res://.godot/imported/Medium Crowd Clap Loop.wav-4ab5bf666d0d35aad509d54bb9827bb7.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Crowds Sound FX Pack/Loops/Medium Crowd Clap Loop.wav"
+dest_files=["res://.godot/imported/Medium Crowd Clap Loop.wav-4ab5bf666d0d35aad509d54bb9827bb7.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

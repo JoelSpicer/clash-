@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://xdu0hwohf3b5"
+path="res://.godot/imported/Airport.wav-119614c14d095a7e1a3f55a585a5f9c7.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Crowds Sound FX Pack/Non-Loops/Airport.wav"
+dest_files=["res://.godot/imported/Airport.wav-119614c14d095a7e1a3f55a585a5f9c7.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://nd76p2uctsvw"
+path="res://.godot/imported/Cybernetic Whirl Loop.wav-937c7b213fb46cc9dc9eef5a5b310908.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Noises and Static Sound FX Pack/Loop/Ambience Loops/Cybernetic Whirl Loop.wav"
+dest_files=["res://.godot/imported/Cybernetic Whirl Loop.wav-937c7b213fb46cc9dc9eef5a5b310908.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

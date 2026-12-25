@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://dm6xbykyy78yo"
+path="res://.godot/imported/Electronic Jitter Loop.wav-5fffd5e48100eb800b92c7bb3780a790.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Noises and Static Sound FX Pack/Loop/Machine and Electronic Loops/Electronic Jitter Loop.wav"
+dest_files=["res://.godot/imported/Electronic Jitter Loop.wav-5fffd5e48100eb800b92c7bb3780a790.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://c12vq6a401ugt"
+path="res://.godot/imported/Ability Ultimate A.wav-29df866936805d2a4f73c88ffdc147ce.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Abilities/Ability Ultimate A.wav"
+dest_files=["res://.godot/imported/Ability Ultimate A.wav-29df866936805d2a4f73c88ffdc147ce.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

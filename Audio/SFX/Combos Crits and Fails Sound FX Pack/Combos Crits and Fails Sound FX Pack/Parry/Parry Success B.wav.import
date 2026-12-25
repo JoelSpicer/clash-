@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://c1jbj1pbcg5ah"
+path="res://.godot/imported/Parry Success B.wav-e3060f127d0ac2b746278d4b8fa4e64a.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Parry/Parry Success B.wav"
+dest_files=["res://.godot/imported/Parry Success B.wav-e3060f127d0ac2b746278d4b8fa4e64a.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

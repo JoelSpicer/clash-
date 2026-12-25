@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://cuqjnglamkw76"
+path="res://.godot/imported/Aha.wav-07bb831829fd9ceda3587bf29c6146e0.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Crowds Sound FX Pack/Non-Verbal/Aha.wav"
+dest_files=["res://.godot/imported/Aha.wav-07bb831829fd9ceda3587bf29c6146e0.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

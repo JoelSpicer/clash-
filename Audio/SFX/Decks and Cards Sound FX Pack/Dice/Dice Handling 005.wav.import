@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://dtq4gwx4qm304"
+path="res://.godot/imported/Dice Handling 005.wav-a48a9ad3237a1ce6aa8b305ce68c0f03.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Decks and Cards Sound FX Pack/Dice/Dice Handling 005.wav"
+dest_files=["res://.godot/imported/Dice Handling 005.wav-a48a9ad3237a1ce6aa8b305ce68c0f03.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

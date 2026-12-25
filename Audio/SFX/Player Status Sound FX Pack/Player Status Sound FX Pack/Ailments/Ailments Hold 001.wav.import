@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://b3vmdomtxfs3f"
+path="res://.godot/imported/Ailments Hold 001.wav-f57a662b81bb8c8beb81a2d6cdc8b59c.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Player Status Sound FX Pack/Player Status Sound FX Pack/Ailments/Ailments Hold 001.wav"
+dest_files=["res://.godot/imported/Ailments Hold 001.wav-f57a662b81bb8c8beb81a2d6cdc8b59c.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://dt5rut77je1aw"
+path="res://.godot/imported/Whoosh Magnet 001.wav-f3482b189dfc2fb5d9ba42151306f691.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Motion & Impacts Sound FX Pack Vol. 2/Motion and Impacts Sound FX Pack Vol. 2/Whoosh/Whoosh Magnet 001.wav"
+dest_files=["res://.godot/imported/Whoosh Magnet 001.wav-f3482b189dfc2fb5d9ba42151306f691.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

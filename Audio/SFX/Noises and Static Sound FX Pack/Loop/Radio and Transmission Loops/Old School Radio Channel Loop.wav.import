@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://db0dd11xtx5g4"
+path="res://.godot/imported/Old School Radio Channel Loop.wav-5af8e3b63da7e6344b84e6236e797ac4.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Noises and Static Sound FX Pack/Loop/Radio and Transmission Loops/Old School Radio Channel Loop.wav"
+dest_files=["res://.godot/imported/Old School Radio Channel Loop.wav-5af8e3b63da7e6344b84e6236e797ac4.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

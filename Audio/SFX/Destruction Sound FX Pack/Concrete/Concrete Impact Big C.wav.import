@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://v54ntvdwab6u"
+path="res://.godot/imported/Concrete Impact Big C.wav-80c2b0cb7ba4f76cd5c68ef7f6b58fc9.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Destruction Sound FX Pack/Concrete/Concrete Impact Big C.wav"
+dest_files=["res://.godot/imported/Concrete Impact Big C.wav-80c2b0cb7ba4f76cd5c68ef7f6b58fc9.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

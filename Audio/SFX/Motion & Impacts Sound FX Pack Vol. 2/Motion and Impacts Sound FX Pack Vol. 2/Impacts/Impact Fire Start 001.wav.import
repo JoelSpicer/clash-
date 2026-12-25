@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://c0o1msi7lmuui"
+path="res://.godot/imported/Impact Fire Start 001.wav-d64da418af69098128657ff5d0b17613.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Motion & Impacts Sound FX Pack Vol. 2/Motion and Impacts Sound FX Pack Vol. 2/Impacts/Impact Fire Start 001.wav"
+dest_files=["res://.godot/imported/Impact Fire Start 001.wav-d64da418af69098128657ff5d0b17613.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

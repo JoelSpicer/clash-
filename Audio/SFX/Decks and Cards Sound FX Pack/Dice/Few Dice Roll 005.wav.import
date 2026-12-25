@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://c6wy8oq14kdhf"
+path="res://.godot/imported/Few Dice Roll 005.wav-1079096483c81d562bd93e03fc2e90e9.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Decks and Cards Sound FX Pack/Dice/Few Dice Roll 005.wav"
+dest_files=["res://.godot/imported/Few Dice Roll 005.wav-1079096483c81d562bd93e03fc2e90e9.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://clgxyd1x3uyg4"
+path="res://.godot/imported/Concrete Impact Big A.wav-57ff7fd30996e7dee73a9bb2f2ec2ff3.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Destruction Sound FX Pack/Concrete/Concrete Impact Big A.wav"
+dest_files=["res://.godot/imported/Concrete Impact Big A.wav-57ff7fd30996e7dee73a9bb2f2ec2ff3.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

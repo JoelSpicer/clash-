@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://d25jpso8k8rk0"
+path="res://.godot/imported/Musical Light 001.wav-2d55386f05a989fdfc2e7662fa904b54.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Player Status Sound FX Pack/Player Status Sound FX Pack/Musical/Musical Light 001.wav"
+dest_files=["res://.godot/imported/Musical Light 001.wav-2d55386f05a989fdfc2e7662fa904b54.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

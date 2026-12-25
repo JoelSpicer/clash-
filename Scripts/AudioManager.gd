@@ -15,11 +15,141 @@ var sounds: Dictionary = {
 	"clash_win": preload("res://Audio/Combat/clash_win.wav"),
 	"menu_theme": preload("res://Audio/Music/SongMenus.tres"),
 	"music_ring": preload("res://Audio/Music/SongRing.tres"),
+	"music_cage": preload("res://Audio/Music/SongCage.tres"),
+	"music_colosseum": preload("res://Audio/Music/SongColosseum.tres"),
 	"music_dojo": preload("res://Audio/Music/SongDojo.tres"),
 	"music_street": preload("res://Audio/Music/SongStreet.tres"),
+	"music_subway": preload("res://Audio/Music/SongSubway.tres"),
+	"music_rooftop": preload("res://Audio/Music/SongRooftop.tres"),
 	"battle_theme": preload("res://Audio/Music/SongRing.tres"),
 }
 
+var sound_variants: Dictionary = {
+	"hit_light": [
+		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Punch/Punch Combo A.wav",
+		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Punch/Punch Combo B.wav",
+		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Punch/Punch Combo C.wav",
+	],
+	"hit_heavy": [
+		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Punch/Punch Crit A.wav",
+		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Punch/Punch Crit B.wav",
+		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Punch/Punch Crit C.wav",
+	],
+	"parry": [
+		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Parry/Parry Success A.wav",
+		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Parry/Parry Success B.wav",
+		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Parry/Parry Success C.wav",
+	],
+	"guard_break": [
+		"res://Audio/SFX/Destruction Sound FX Pack/Glass/Glass Shatter Heavy A.wav",
+		"res://Audio/SFX/Destruction Sound FX Pack/Glass/Glass Shatter Heavy B.wav",
+		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Abilities/Disruption A.wav",
+	],
+	"dodge": [
+		"res://Audio/SFX/Motion & Impacts Sound FX Pack Vol. 2/Motion and Impacts Sound FX Pack Vol. 2/Whoosh/Whoosh Air Vibe 001.wav",
+		"res://Audio/SFX/Motion & Impacts Sound FX Pack Vol. 2/Motion and Impacts Sound FX Pack Vol. 2/Whoosh/Whoosh Air Vibe 002.wav",
+		"res://Audio/SFX/Motion & Impacts Sound FX Pack Vol. 2/Motion and Impacts Sound FX Pack Vol. 2/Whoosh/Whoosh Air Vibe 003.wav",
+	],
+	"reversal": [
+		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Abilities/Ability Expansion A.wav",
+		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Abilities/Ability Expansion B.wav",
+	],
+	"retaliate": [
+		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Parry/Parry Combo A.wav",
+		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Parry/Parry Combo B.wav",
+	],
+	"wall_crush": [
+		"res://Audio/SFX/Destruction Sound FX Pack/Concrete/Concrete Impact Big A.wav",
+		"res://Audio/SFX/Destruction Sound FX Pack/Concrete/Concrete Impact Big B.wav",
+		"res://Audio/SFX/Destruction Sound FX Pack/Concrete/Concrete Impact Big C.wav",
+	],
+	"super_unlock": [
+		"res://Audio/SFX/Player Status Sound FX Pack/Player Status Sound FX Pack/Sci-Fi/Sci-Fi Power Up-001.wav",
+		"res://Audio/SFX/Player Status Sound FX Pack/Player Status Sound FX Pack/Sci-Fi/Sci-Fi Power Up-002.wav",
+	],
+	"super_unleash": [
+		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Punch/Punch Ultimate A.wav",
+		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Punch/Punch Ultimate B.wav",
+	],
+	"tiring": [
+		"res://Audio/SFX/Player Status Sound FX Pack/Player Status Sound FX Pack/Ailments/Ailments Slow 001.wav",
+		"res://Audio/SFX/Player Status Sound FX Pack/Player Status Sound FX Pack/Ailments/Ailments Slow 002.wav",
+	],
+	"status_injure": [
+		"res://Audio/SFX/Player Status Sound FX Pack/Player Status Sound FX Pack/Ailments/Ailments Bleed 001.wav",
+		"res://Audio/SFX/Player Status Sound FX Pack/Player Status Sound FX Pack/Ailments/Ailments Bleed 002.wav",
+	],
+	"status_poison": [
+		"res://Audio/SFX/Player Status Sound FX Pack/Player Status Sound FX Pack/Ailments/Ailments Poison 001.wav",
+		"res://Audio/SFX/Player Status Sound FX Pack/Player Status Sound FX Pack/Ailments/Ailments Poison 002.wav",
+	],
+	"status_cured": [
+		"res://Audio/SFX/Decks and Cards Sound FX Pack/FX/FX Dispel 001.wav",
+		"res://Audio/SFX/Decks and Cards Sound FX Pack/FX/FX Dispel 002.wav",
+	],
+	"bide": [
+		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Abilities/Ability Compression A.wav",
+		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Abilities/Ability Compression B.wav",
+	],
+	"relentless": [
+		"res://Audio/SFX/Player Status Sound FX Pack/Player Status Sound FX Pack/Sci-Fi/Sci-Fi Meters Refill 001.wav",
+		"res://Audio/SFX/Player Status Sound FX Pack/Player Status Sound FX Pack/Sci-Fi/Sci-Fi Meters Refill 002.wav",
+	],
+	"heal": [
+		"res://Audio/SFX/Player Status Sound FX Pack/Player Status Sound FX Pack/Ailments/Ailments Regen 001.wav",
+		"res://Audio/SFX/Player Status Sound FX Pack/Player Status Sound FX Pack/Ailments/Ailments Regen 002.wav",
+	],
+	"ko": [
+		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Punch/Punch Ultimate C.wav",
+		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Punch/Punch Ultimate D.wav",
+	],
+	"crowd_cheer": [
+		"res://Audio/SFX/Crowds Sound FX Pack/Non-Loops/Cheer.wav",
+	],
+	"error": [
+		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Misc Template/Generic Fail A.wav",
+		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Misc Template/Generic Fail B.wav",
+		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Misc Template/Generic Fail C.wav",
+	],
+	"whoosh": [
+		"res://Audio/SFX/Motion & Impacts Sound FX Pack Vol. 2/Motion and Impacts Sound FX Pack Vol. 2/Whoosh/Whoosh Air Vibe 001.wav",
+		"res://Audio/SFX/Motion & Impacts Sound FX Pack Vol. 2/Motion and Impacts Sound FX Pack Vol. 2/Whoosh/Whoosh Air Vibe 002.wav",
+		"res://Audio/SFX/Motion & Impacts Sound FX Pack Vol. 2/Motion and Impacts Sound FX Pack Vol. 2/Whoosh/Whoosh Air Vibe 003.wav",
+	],
+	"card_place": [
+		"res://Audio/SFX/Decks and Cards Sound FX Pack/Cards/Card Placing 001.wav",
+		"res://Audio/SFX/Decks and Cards Sound FX Pack/Cards/Card Placing 002.wav",
+		"res://Audio/SFX/Decks and Cards Sound FX Pack/Cards/Card Placing 003.wav",
+	],
+	"card_take": [
+		"res://Audio/SFX/Decks and Cards Sound FX Pack/Cards/Card Take 001.wav",
+		"res://Audio/SFX/Decks and Cards Sound FX Pack/Cards/Card Take 002.wav",
+		"res://Audio/SFX/Decks and Cards Sound FX Pack/Cards/Card Take 003.wav",
+	],
+	"card_shuffle": [
+		"res://Audio/SFX/Decks and Cards Sound FX Pack/Cards/Cards Shuffle Oneshot 001.wav",
+		"res://Audio/SFX/Decks and Cards Sound FX Pack/Cards/Cards Shuffle Oneshot 002.wav",
+		"res://Audio/SFX/Decks and Cards Sound FX Pack/Cards/Cards Shuffle Oneshot 003.wav",
+	],
+	"foil_reveal": [
+		"res://Audio/SFX/Decks and Cards Sound FX Pack/FX/FX Magic Deck 001.wav",
+		"res://Audio/SFX/Decks and Cards Sound FX Pack/FX/FX Magic Deck 002.wav",
+	],
+	"coin_gain": [
+		"res://Audio/SFX/Decks and Cards Sound FX Pack/Coins/Small Reward 001.wav",
+		"res://Audio/SFX/Decks and Cards Sound FX Pack/Coins/Small Reward 002.wav",
+	],
+	"coin_spend": [
+		"res://Audio/SFX/Decks and Cards Sound FX Pack/Coins/Bet Placed 001.wav",
+		"res://Audio/SFX/Decks and Cards Sound FX Pack/Coins/Bet Placed 002.wav",
+	],
+	"token_shift": [
+		"res://Audio/SFX/Decks and Cards Sound FX Pack/Token and Piece/Token Place Soft 001.wav",
+		"res://Audio/SFX/Decks and Cards Sound FX Pack/Token and Piece/Token Place Soft 002.wav",
+	],
+}
+
+var _variant_cache: Dictionary = {}
 var is_danger_mode: bool = false
 var heartbeat_player: AudioStreamPlayer
 var _vignette_tween: Tween = null
@@ -197,6 +327,8 @@ func _connect_combat_audio_hooks() -> void:
 		GameManager.damage_dealt.connect(_on_damage_intensity_check)
 	if not GameManager.healing_received.is_connected(_on_healing_sfx):
 		GameManager.healing_received.connect(_on_healing_sfx)
+	if not GameManager.status_applied.is_connected(_on_status_applied_sfx):
+		GameManager.status_applied.connect(_on_status_applied_sfx)
 	if not GameManager.clash_resolved.is_connected(_on_clash_resolved_sfx):
 		GameManager.clash_resolved.connect(_on_clash_resolved_sfx)
 	if not GameManager.game_over.is_connected(_on_game_over_sfx):
@@ -205,7 +337,17 @@ func _connect_combat_audio_hooks() -> void:
 
 func _on_healing_sfx(_target_id: int, amount: int) -> void:
 	if amount > 0:
-		play_sfx("buff", 0.04)
+		play_sfx("heal", 0.04)
+
+
+func _on_status_applied_sfx(_target_id: int, status_name: String) -> void:
+	match status_name:
+		"Injured":
+			play_sfx("status_injure", 0.04)
+		"Poison":
+			play_sfx("status_poison", 0.04)
+		"CURED":
+			play_sfx("status_cured", 0.04)
 
 
 func get_class_pitch_scale(class_type: CharacterData.ClassType) -> float:
@@ -237,15 +379,27 @@ func _on_combat_callout_sfx(target_id: int, text: String, _color: Color) -> void
 	var upper: String = text.to_upper()
 	var pitch: float = _get_fighter_pitch(target_id)
 	if "PARR" in upper:
-		play_sfx("clash", 0.0, 1.48 * pitch)
-		play_sfx("block", 0.0, 1.32 * pitch)
+		play_sfx("parry", 0.03, pitch)
 	elif "GUARD BREAK" in upper:
-		play_sfx("hit_heavy", 0.0, 1.18 * pitch)
-		play_sfx("clash", 0.0, 0.78 * pitch)
+		play_sfx("guard_break", 0.03, pitch)
+	elif "DODG" in upper:
+		play_sfx("dodge", 0.06, pitch)
+	elif "REVERSAL" in upper:
+		play_sfx("reversal", 0.04, pitch)
+	elif "RETALIAT" in upper:
+		play_sfx("retaliate", 0.04, pitch)
+	elif "SUPER UNLOCKED" in upper:
+		play_sfx("super_unlock", 0.02)
+	elif "TIRING" in upper:
+		play_sfx("tiring", 0.04)
+	elif "BIDE" in upper:
+		play_sfx("bide", 0.04)
+	elif "RELENTLESS" in upper:
+		play_sfx("relentless", 0.04)
 
 
 func _on_wall_crush_sfx(_player_id: int, _damage_amount: int) -> void:
-	play_sfx("hit_heavy", 0.0, 0.68)
+	play_sfx("wall_crush", 0.04)
 	play_sub_thump(0.50, -4.0)
 	duck_music(-5.5, 0.20, 0.35)
 	set_music_intensity(0.85, 1.0)
@@ -266,7 +420,8 @@ func _on_damage_intensity_check(_target_id: int, amount: int, is_blocked: bool) 
 
 
 func _on_game_over_sfx(_winner_id: int) -> void:
-	play_sfx("hit_heavy", 0.0, 0.58)
+	play_sfx("ko", 0.03)
+	play_sfx("crowd_cheer", 0.04)
 	play_sub_thump(0.46, -3.5)
 	duck_music(-7.0, 0.35, 0.55)
 	stop_ambience()
@@ -290,7 +445,9 @@ func play_sub_thump(pitch: float = 0.54, vol_db: float = -5.0) -> void:
 func play_whoosh(pitch: float = 1.25, vol_db: float = -10.0) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
-	var stream: AudioStream = sounds.get("buff") as AudioStream
+	var stream: AudioStream = _resolve_sfx_stream("whoosh")
+	if stream == null:
+		stream = sounds.get("buff") as AudioStream
 	if stream == null:
 		return
 	for p: AudioStreamPlayer in sfx_players:
@@ -353,14 +510,22 @@ func play_location_music(env_name: String) -> void:
 	if pinned != "Auto" and pinned != "":
 		match pinned.to_lower():
 			"ring": target_key = "music_ring"
+			"cage": target_key = "music_cage"
+			"colosseum": target_key = "music_colosseum"
 			"dojo": target_key = "music_dojo"
 			"street": target_key = "music_street"
+			"subway": target_key = "music_subway"
+			"rooftop": target_key = "music_rooftop"
 			"menus": target_key = "menu_theme"
 	else:
 		match env_key:
-			"ring", "cage", "colosseum": target_key = "music_ring"
+			"ring": target_key = "music_ring"
+			"cage": target_key = "music_cage"
+			"colosseum": target_key = "music_colosseum"
 			"dojo": target_key = "music_dojo"
-			"street", "subway", "rooftop": target_key = "music_street"
+			"street": target_key = "music_street"
+			"subway": target_key = "music_subway"
+			"rooftop": target_key = "music_rooftop"
 	play_music(target_key, 2.0)
 	play_arena_ambience(env_key)
 
@@ -453,15 +618,30 @@ const DEFAULT_PITCH_BY_KEY: Dictionary = {
 }
 
 
+func _resolve_sfx_stream(key: String) -> AudioStream:
+	if sound_variants.has(key):
+		var list: Array = sound_variants[key] as Array
+		if not list.is_empty():
+			var path: String = str(list[randi_range(0, list.size() - 1)])
+			if _variant_cache.has(path):
+				return _variant_cache[path] as AudioStream
+			if ResourceLoader.exists(path):
+				var loaded: AudioStream = load(path) as AudioStream
+				if loaded != null:
+					_variant_cache[path] = loaded
+					return loaded
+	return sounds.get(key) as AudioStream
+
+
 func play_sfx(key: String, pitch_variance: float = 0.0, pitch_override: float = -1.0) -> void:
-	if not sounds.has(key):
+	if not sounds.has(key) and not sound_variants.has(key):
 		return
 	if key == "ui_hover":
 		var now_ms: int = Time.get_ticks_msec()
 		if now_ms - _last_hover_sfx_ms < 35:
 			return
 		_last_hover_sfx_ms = now_ms
-	var stream: AudioStream = sounds[key] as AudioStream
+	var stream: AudioStream = _resolve_sfx_stream(key)
 	if stream == null:
 		return
 	var player: AudioStreamPlayer = _get_available_player(stream)

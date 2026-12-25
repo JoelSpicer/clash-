@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://daue6xhdvmbat"
+path="res://.godot/imported/Troll Chatter Loop.wav-fc8b6772986c11948ad0258077aade02.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Crowds Sound FX Pack/Loops/Troll Chatter Loop.wav"
+dest_files=["res://.godot/imported/Troll Chatter Loop.wav-fc8b6772986c11948ad0258077aade02.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

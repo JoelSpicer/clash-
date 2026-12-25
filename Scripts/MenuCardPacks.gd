@@ -241,7 +241,7 @@ func _on_buy_pack(pack_type: String) -> void:
 			_reveal_status_lbl.modulate = Color(1.0, 0.45, 0.45)
 		return
 
-	AudioManager.play_sfx("ui_confirm")
+	AudioManager.play_sfx("card_shuffle", 0.04)
 	var milestones: Array[Dictionary] = CardCollectionStore.evaluate_milestones()
 	_show_revealed_cards(res, milestones)
 	_refresh_all()
@@ -255,7 +255,7 @@ func _on_buy_daily_deal() -> void:
 			_reveal_status_lbl.text = str(res.get("error", "Cannot claim deal."))
 			_reveal_status_lbl.modulate = Color(1.0, 0.45, 0.45)
 		return
-	AudioManager.play_sfx("ui_confirm")
+	AudioManager.play_sfx("coin_spend", 0.04)
 	var milestones: Array[Dictionary] = CardCollectionStore.evaluate_milestones()
 	if _reveal_status_lbl != null:
 		var msg: String = "Claimed Daily Deal: %s!" % str(res.get("name", ""))
@@ -321,9 +321,9 @@ func _show_revealed_cards(res: Dictionary, milestones: Array[Dictionary]) -> voi
 					_reveal_all_btn.visible = false
 				_update_pack_buttons_locked()
 			if is_foil or is_super:
-				AudioManager.play_sfx("clash_win", 0.05)
+				AudioManager.play_sfx("foil_reveal", 0.04)
 			else:
-				AudioManager.play_sfx("ui_click", 0.06)
+				AudioManager.play_sfx("card_take", 0.05)
 			var bcol: Color = Color(1.0, 0.85, 0.25) if is_foil else (Color(1.0, 0.45, 0.45) if is_off else Color(0.45, 0.7, 1.0))
 			var tw: Tween = card_btn.create_tween()
 			card_btn.pivot_offset = card_btn.size / 2.0

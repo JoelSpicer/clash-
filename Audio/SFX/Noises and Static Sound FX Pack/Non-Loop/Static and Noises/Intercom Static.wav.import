@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://cdgath37nwtct"
+path="res://.godot/imported/Intercom Static.wav-de2e44f5bc0f746312a552f62e95a246.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Noises and Static Sound FX Pack/Non-Loop/Static and Noises/Intercom Static.wav"
+dest_files=["res://.godot/imported/Intercom Static.wav-de2e44f5bc0f746312a552f62e95a246.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://ctyo6liv6aa55"
+path="res://.godot/imported/Dice Roll Velvet 003.wav-39b4700c32f3633beed9e5acaf99f921.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Decks and Cards Sound FX Pack/Dice/Dice Roll Velvet 003.wav"
+dest_files=["res://.godot/imported/Dice Roll Velvet 003.wav-39b4700c32f3633beed9e5acaf99f921.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

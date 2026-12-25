@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://iqga5dr0lmy6"
+path="res://.godot/imported/Static Burst F.wav-0f5bb6e47d4d61e12ffdfd259eca4f60.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Noises and Static Sound FX Pack/Non-Loop/Static and Noises/Static Burst F.wav"
+dest_files=["res://.godot/imported/Static Burst F.wav-0f5bb6e47d4d61e12ffdfd259eca4f60.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

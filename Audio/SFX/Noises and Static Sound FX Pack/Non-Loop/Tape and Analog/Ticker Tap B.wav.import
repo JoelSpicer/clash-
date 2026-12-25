@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://cunun51kw5dtg"
+path="res://.godot/imported/Ticker Tap B.wav-901a3b8306f092916f325d51c5aec304.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Noises and Static Sound FX Pack/Non-Loop/Tape and Analog/Ticker Tap B.wav"
+dest_files=["res://.godot/imported/Ticker Tap B.wav-901a3b8306f092916f325d51c5aec304.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

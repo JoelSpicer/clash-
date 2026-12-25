@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://cn1syqel5e8is"
+path="res://.godot/imported/Riser Sanctuary 001.wav-141f7a45ac1e9421b15413e31da99d5c.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Motion & Impacts Sound FX Pack Vol. 2/Motion and Impacts Sound FX Pack Vol. 2/Riser/Riser Sanctuary 001.wav"
+dest_files=["res://.godot/imported/Riser Sanctuary 001.wav-141f7a45ac1e9421b15413e31da99d5c.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

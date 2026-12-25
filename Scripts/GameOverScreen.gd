@@ -18,6 +18,7 @@ var winner_data: CharacterData = null
 var _winner_sprite_preview: FighterSpritePreview = null
 var match_log_text: String = ""
 var _action_committed: bool = false
+var _fitting_panel: bool = false
 
 var log_popup: Panel = null
 var log_label: RichTextLabel = null
@@ -31,10 +32,10 @@ func _ready() -> void:
 	if main_panel:
 		main_panel.clip_contents = true
 	if main_margin:
-		main_margin.add_theme_constant_override("margin_left", 18)
-		main_margin.add_theme_constant_override("margin_right", 18)
-		main_margin.add_theme_constant_override("margin_top", 16)
-		main_margin.add_theme_constant_override("margin_bottom", 16)
+		main_margin.add_theme_constant_override("margin_left", 24)
+		main_margin.add_theme_constant_override("margin_right", 24)
+		main_margin.add_theme_constant_override("margin_top", 28)
+		main_margin.add_theme_constant_override("margin_bottom", 22)
 		if not main_margin.minimum_size_changed.is_connected(_fit_panel_to_content):
 			main_margin.minimum_size_changed.connect(_fit_panel_to_content)
 
@@ -167,15 +168,30 @@ func setup(data: CharacterData, log_text: String = "") -> void:
 
 
 func _fit_panel_to_content() -> void:
-	if main_panel == null or main_margin == null:
+	if _fitting_panel or main_panel == null or main_margin == null:
 		return
+	_fitting_panel = true
+	if summary_label != null:
+		summary_label.fit_content = true
+		summary_label.scroll_active = false
+		summary_label.custom_minimum_size = Vector2(560.0, 0.0)
+	var vp_h: float = get_viewport_rect().size.y
+	var max_h: float = maxf(420.0, vp_h - 32.0) if vp_h > 0.0 else 616.0
 	var min_sz: Vector2 = main_margin.get_combined_minimum_size()
-	var target_w: float = clampf(maxf(540.0, min_sz.x + 16.0), 540.0, 760.0)
-	var target_h: float = clampf(maxf(320.0, min_sz.y + 16.0), 320.0, 590.0)
+	if min_sz.y > max_h and summary_panel != null and summary_panel.visible and summary_label != null:
+		var overflow: float = min_sz.y - max_h
+		var cur_sum_h: float = summary_label.get_combined_minimum_size().y
+		summary_label.fit_content = false
+		summary_label.scroll_active = true
+		summary_label.custom_minimum_size = Vector2(560.0, maxf(80.0, cur_sum_h - overflow))
+		min_sz = main_margin.get_combined_minimum_size()
+	var target_w: float = clampf(maxf(620.0, min_sz.x + 8.0), 620.0, 760.0)
+	var target_h: float = clampf(maxf(340.0, min_sz.y + 8.0), 340.0, max_h)
 	main_panel.offset_left = -target_w * 0.5
 	main_panel.offset_right = target_w * 0.5
 	main_panel.offset_top = -target_h * 0.5
 	main_panel.offset_bottom = target_h * 0.5
+	_fitting_panel = false
 
 
 func _build_summary_panel() -> void:
@@ -199,7 +215,10 @@ func _build_summary_panel() -> void:
 	summary_label.bbcode_enabled = true
 	summary_label.fit_content = true
 	summary_label.scroll_active = false
+	summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	summary_label.custom_minimum_size = Vector2(560.0, 0.0)
 	summary_label.add_theme_font_size_override("normal_font_size", 13)
+	summary_label.minimum_size_changed.connect(_fit_panel_to_content)
 	summary_panel.add_child(summary_label)
 
 	vbox.add_child(summary_panel)
@@ -207,7 +226,7 @@ func _build_summary_panel() -> void:
 
 	_winner_sprite_preview = FighterSpritePreviewScript.new()
 	_winner_sprite_preview.name = "WinnerSpritePreview"
-	_winner_sprite_preview.custom_minimum_size = Vector2(120, 128)
+	_winner_sprite_preview.custom_minimum_size = Vector2(104, 108)
 	_winner_sprite_preview.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_winner_sprite_preview.visible = false
 	vbox.add_child(_winner_sprite_preview)

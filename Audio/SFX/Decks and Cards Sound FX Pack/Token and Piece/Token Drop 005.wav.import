@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://cyd4l6splovju"
+path="res://.godot/imported/Token Drop 005.wav-8688dc6e8bd8e469602c5810c0bd5585.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Decks and Cards Sound FX Pack/Token and Piece/Token Drop 005.wav"
+dest_files=["res://.godot/imported/Token Drop 005.wav-8688dc6e8bd8e469602c5810c0bd5585.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

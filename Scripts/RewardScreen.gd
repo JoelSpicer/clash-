@@ -151,7 +151,7 @@ func _generate_rewards() -> void:
 func _trigger_reroll() -> void:
 	if _reward_claimed or RunManager.current_rerolls <= 0:
 		return
-	AudioManager.play_sfx("ui_click")
+	AudioManager.play_sfx("card_shuffle", 0.04)
 	RunManager.current_rerolls -= 1
 	RunManager.save_run()
 	_generate_rewards()
@@ -346,7 +346,7 @@ func _on_selected(reward: Variant) -> void:
 			(child as BaseButton).disabled = true
 	if is_instance_valid(_reroll_btn):
 		_reroll_btn.disabled = true
-	AudioManager.play_sfx("ui_click")
+	AudioManager.play_sfx("card_take", 0.04)
 	RunManager.apply_reward(reward)
 
 

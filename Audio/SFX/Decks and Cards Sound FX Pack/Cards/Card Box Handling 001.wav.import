@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://sxutus5jb7qt"
+path="res://.godot/imported/Card Box Handling 001.wav-5b8f7619b7952303be1aa116e9d9efef.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Decks and Cards Sound FX Pack/Cards/Card Box Handling 001.wav"
+dest_files=["res://.godot/imported/Card Box Handling 001.wav-5b8f7619b7952303be1aa116e9d9efef.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

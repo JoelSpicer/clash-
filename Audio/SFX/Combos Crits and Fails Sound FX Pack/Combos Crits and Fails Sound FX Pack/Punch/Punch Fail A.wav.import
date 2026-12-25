@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://5354waeubpdj"
+path="res://.godot/imported/Punch Fail A.wav-6bcac7da187ca8da82708ad33aa0b83f.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Punch/Punch Fail A.wav"
+dest_files=["res://.godot/imported/Punch Fail A.wav-6bcac7da187ca8da82708ad33aa0b83f.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

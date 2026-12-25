@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://b1np2a7cf01lp"
+path="res://.godot/imported/Riser Choir Tail 003.wav-2efff9d54cd6492f14cdddae16a1a28b.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Motion & Impacts Sound FX Pack Vol. 2/Motion and Impacts Sound FX Pack Vol. 2/Riser/Riser Choir Tail 003.wav"
+dest_files=["res://.godot/imported/Riser Choir Tail 003.wav-2efff9d54cd6492f14cdddae16a1a28b.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

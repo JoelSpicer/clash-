@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://d1xfbj1hba66o"
+path="res://.godot/imported/Impact Turbine 003.wav-58dd454522cb7967e48cf69492bec1ff.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Motion & Impacts Sound FX Pack Vol. 2/Motion and Impacts Sound FX Pack Vol. 2/Impacts/Impact Turbine 003.wav"
+dest_files=["res://.godot/imported/Impact Turbine 003.wav-58dd454522cb7967e48cf69492bec1ff.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

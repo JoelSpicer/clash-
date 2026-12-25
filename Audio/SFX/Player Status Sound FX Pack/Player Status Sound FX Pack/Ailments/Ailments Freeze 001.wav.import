@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://cbh0dkrkpqg4n"
+path="res://.godot/imported/Ailments Freeze 001.wav-7ad078fb3369912e1ae47963953ef13e.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Player Status Sound FX Pack/Player Status Sound FX Pack/Ailments/Ailments Freeze 001.wav"
+dest_files=["res://.godot/imported/Ailments Freeze 001.wav-7ad078fb3369912e1ae47963953ef13e.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://l1qsk0k6v5y8"
+path="res://.godot/imported/Fuzz Switch.wav-37b8a73cab32b105a0291fde64997a09.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Noises and Static Sound FX Pack/Non-Loop/Switches and Buttons/Fuzz Switch.wav"
+dest_files=["res://.godot/imported/Fuzz Switch.wav-37b8a73cab32b105a0291fde64997a09.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

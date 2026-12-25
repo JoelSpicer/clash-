@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://bdpwugilvh4iq"
+path="res://.godot/imported/Whoosh Air Vibe 005.wav-2c5973f3ea7199266f3088a01e3a13c6.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Motion & Impacts Sound FX Pack Vol. 2/Motion and Impacts Sound FX Pack Vol. 2/Whoosh/Whoosh Air Vibe 005.wav"
+dest_files=["res://.godot/imported/Whoosh Air Vibe 005.wav-2c5973f3ea7199266f3088a01e3a13c6.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

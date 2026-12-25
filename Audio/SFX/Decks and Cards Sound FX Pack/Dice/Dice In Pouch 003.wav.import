@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://duiemke086rhx"
+path="res://.godot/imported/Dice In Pouch 003.wav-0ba5dfbf7d26db4ef81301aec0a70c12.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Decks and Cards Sound FX Pack/Dice/Dice In Pouch 003.wav"
+dest_files=["res://.godot/imported/Dice In Pouch 003.wav-0ba5dfbf7d26db4ef81301aec0a70c12.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

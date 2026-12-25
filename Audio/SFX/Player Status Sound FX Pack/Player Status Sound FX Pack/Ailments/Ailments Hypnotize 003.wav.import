@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://naqw6g0h1nes"
+path="res://.godot/imported/Ailments Hypnotize 003.wav-a8602895cd8dab92d9887aaf69f2bd2c.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Player Status Sound FX Pack/Player Status Sound FX Pack/Ailments/Ailments Hypnotize 003.wav"
+dest_files=["res://.godot/imported/Ailments Hypnotize 003.wav-a8602895cd8dab92d9887aaf69f2bd2c.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

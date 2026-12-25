@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://ber2rjt7t7bbl"
+path="res://.godot/imported/Retro Glass Destruction B.wav-654ac1931999b3bfac886db3aac01539.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Destruction Sound FX Pack/Retro/Retro Glass Destruction B.wav"
+dest_files=["res://.godot/imported/Retro Glass Destruction B.wav-654ac1931999b3bfac886db3aac01539.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://bg2xk01vguya5"
+path="res://.godot/imported/Riser Mist Horror 003.wav-aef9a2ce9c986aa7514674f8bf1f60f0.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Motion & Impacts Sound FX Pack Vol. 2/Motion and Impacts Sound FX Pack Vol. 2/Riser/Riser Mist Horror 003.wav"
+dest_files=["res://.godot/imported/Riser Mist Horror 003.wav-aef9a2ce9c986aa7514674f8bf1f60f0.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

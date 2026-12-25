@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://bhttog25a48xe"
+path="res://.godot/imported/Building Falling Debris C.wav-679e37fbf2ce856faaad969e1a7de330.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Destruction Sound FX Pack/Buildings/Building Falling Debris C.wav"
+dest_files=["res://.godot/imported/Building Falling Debris C.wav-679e37fbf2ce856faaad969e1a7de330.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

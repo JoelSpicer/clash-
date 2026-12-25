@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://buqtmicr2h2u4"
+path="res://.godot/imported/Tree Fall B.wav-42c9eff71805aed701f829dff24e009f.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Destruction Sound FX Pack/Wood/Tree Fall B.wav"
+dest_files=["res://.godot/imported/Tree Fall B.wav-42c9eff71805aed701f829dff24e009f.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

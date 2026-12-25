@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://dnbvqvo352vt8"
+path="res://.godot/imported/HipHop Vol3 Limo Cut 60.wav-984c95b54db4d28b0d67e183295e1e26.sample"
+
+[deps]
+
+source_file="res://Audio/Music/Ovani Packs/Limo (RT 1.903)/HipHop Vol3 Limo Cut 60.wav"
+dest_files=["res://.godot/imported/HipHop Vol3 Limo Cut 60.wav-984c95b54db4d28b0d67e183295e1e26.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

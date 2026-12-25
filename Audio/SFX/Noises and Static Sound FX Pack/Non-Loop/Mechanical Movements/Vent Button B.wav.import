@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://brnwegqo0l5xm"
+path="res://.godot/imported/Vent Button B.wav-e95fbed79f0d935ef6addb571285b853.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Noises and Static Sound FX Pack/Non-Loop/Mechanical Movements/Vent Button B.wav"
+dest_files=["res://.godot/imported/Vent Button B.wav-e95fbed79f0d935ef6addb571285b853.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

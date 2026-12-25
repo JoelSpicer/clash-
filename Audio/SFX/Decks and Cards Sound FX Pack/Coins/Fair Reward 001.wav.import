@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://chmadm2xr4mds"
+path="res://.godot/imported/Fair Reward 001.wav-fe684959086ed2c64011c5229d474fbb.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Decks and Cards Sound FX Pack/Coins/Fair Reward 001.wav"
+dest_files=["res://.godot/imported/Fair Reward 001.wav-fe684959086ed2c64011c5229d474fbb.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

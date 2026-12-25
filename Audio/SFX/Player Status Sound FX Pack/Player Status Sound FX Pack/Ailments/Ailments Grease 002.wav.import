@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://cxno03ym6ixm"
+path="res://.godot/imported/Ailments Grease 002.wav-d741e6444975cbc07e4a8f60dbdc9f43.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Player Status Sound FX Pack/Player Status Sound FX Pack/Ailments/Ailments Grease 002.wav"
+dest_files=["res://.godot/imported/Ailments Grease 002.wav-d741e6444975cbc07e4a8f60dbdc9f43.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

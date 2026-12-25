@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://c1bktxlp22squ"
+path="res://.godot/imported/Impact Moor 003.wav-b96ce7303a1d49ae6c881f5c93ce4ea3.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Motion & Impacts Sound FX Pack Vol. 2/Motion and Impacts Sound FX Pack Vol. 2/Impacts/Impact Moor 003.wav"
+dest_files=["res://.godot/imported/Impact Moor 003.wav-b96ce7303a1d49ae6c881f5c93ce4ea3.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://bofik66t6xvd8"
+path="res://.godot/imported/Gun Ultimate A.wav-31dbddcc20190f882ba6711ae3b14160.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Gun/Gun Ultimate A.wav"
+dest_files=["res://.godot/imported/Gun Ultimate A.wav-31dbddcc20190f882ba6711ae3b14160.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

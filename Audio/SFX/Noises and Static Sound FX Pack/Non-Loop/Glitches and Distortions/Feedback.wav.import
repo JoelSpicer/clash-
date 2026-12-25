@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://byy2i51s5u8ky"
+path="res://.godot/imported/Feedback.wav-446af53f421bdbbeccd952df47803c22.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Noises and Static Sound FX Pack/Non-Loop/Glitches and Distortions/Feedback.wav"
+dest_files=["res://.godot/imported/Feedback.wav-446af53f421bdbbeccd952df47803c22.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

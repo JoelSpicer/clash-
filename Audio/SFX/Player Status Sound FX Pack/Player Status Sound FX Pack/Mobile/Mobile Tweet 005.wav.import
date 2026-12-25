@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://dc5samh7bj0ou"
+path="res://.godot/imported/Mobile Tweet 005.wav-dd2e14f5cdd8545416781861fb235a2f.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Player Status Sound FX Pack/Player Status Sound FX Pack/Mobile/Mobile Tweet 005.wav"
+dest_files=["res://.godot/imported/Mobile Tweet 005.wav-dd2e14f5cdd8545416781861fb235a2f.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

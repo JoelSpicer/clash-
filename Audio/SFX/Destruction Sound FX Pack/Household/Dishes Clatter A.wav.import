@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://dbo8j0wyoaim8"
+path="res://.godot/imported/Dishes Clatter A.wav-cc8797a1c2adfe6d57cda756c0f59f85.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Destruction Sound FX Pack/Household/Dishes Clatter A.wav"
+dest_files=["res://.godot/imported/Dishes Clatter A.wav-cc8797a1c2adfe6d57cda756c0f59f85.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://dukhjix6ad22r"
+path="res://.godot/imported/Lego Fall D.wav-77b1e52d12b7aef8313cd91757525a62.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Destruction Sound FX Pack/Household/Lego Fall D.wav"
+dest_files=["res://.godot/imported/Lego Fall D.wav-77b1e52d12b7aef8313cd91757525a62.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

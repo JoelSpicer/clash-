@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://b2l0kujxsyac7"
+path="res://.godot/imported/Fantasy Dark Castle 002.wav-543dc0c0f908bbc0fc5db38c0dfc7289.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Player Status Sound FX Pack/Player Status Sound FX Pack/Fantasy/Fantasy Dark Castle 002.wav"
+dest_files=["res://.godot/imported/Fantasy Dark Castle 002.wav-543dc0c0f908bbc0fc5db38c0dfc7289.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

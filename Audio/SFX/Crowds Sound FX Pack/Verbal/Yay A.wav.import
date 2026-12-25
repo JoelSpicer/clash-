@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://doxccrne6atis"
+path="res://.godot/imported/Yay A.wav-f8620f4f2aba4f7b06bce404b1943f42.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Crowds Sound FX Pack/Verbal/Yay A.wav"
+dest_files=["res://.godot/imported/Yay A.wav-f8620f4f2aba4f7b06bce404b1943f42.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

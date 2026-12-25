@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://c2tcvogygm761"
+path="res://.godot/imported/Plastic Button A.wav-1f6b4af9bdf223fbd46cc6eeeb8b5f71.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Noises and Static Sound FX Pack/Non-Loop/Switches and Buttons/Plastic Button A.wav"
+dest_files=["res://.godot/imported/Plastic Button A.wav-1f6b4af9bdf223fbd46cc6eeeb8b5f71.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

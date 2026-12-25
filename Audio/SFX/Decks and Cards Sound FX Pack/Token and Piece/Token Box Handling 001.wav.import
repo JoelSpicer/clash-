@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://7yl7wiyi74ys"
+path="res://.godot/imported/Token Box Handling 001.wav-20ed731cc5488612b2f7b6511d11eda1.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Decks and Cards Sound FX Pack/Token and Piece/Token Box Handling 001.wav"
+dest_files=["res://.godot/imported/Token Box Handling 001.wav-20ed731cc5488612b2f7b6511d11eda1.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2
