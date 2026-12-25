@@ -117,11 +117,23 @@ func _generate_rewards() -> void:
 			if not already_in:
 				choices.insert(0, rival_item)
 
-	var slot_num: int = 1
+	var valid_choices: Array = []
 	for reward: Variant in choices:
 		if reward != null:
-			_create_reward_card(reward, slot_num)
-			slot_num += 1
+			valid_choices.append(reward)
+
+	var layout: Dictionary = _compute_card_layout(valid_choices.size())
+	var card_size: Vector2 = layout["size"] as Vector2
+	var sep: int = int(layout["separation"])
+	container.add_theme_constant_override("separation", sep)
+
+	var slot_num: int = 1
+	for reward: Variant in valid_choices:
+		_create_reward_card(reward, slot_num, card_size)
+		slot_num += 1
+
+	container.reset_size()
+	container.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 
 	if RunManager.current_rerolls > 0:
 		_reroll_btn = Button.new()
@@ -227,9 +239,21 @@ func _pop_weighted_action(pool: Array[ActionData]) -> ActionData:
 	return last
 
 
-func _create_reward_card(reward: Variant, slot_num: int = 0) -> void:
+func _compute_card_layout(choice_count: int) -> Dictionary:
+	var viewport_w: float = get_viewport_rect().size.x
+	if viewport_w <= 0.0:
+		viewport_w = 1152.0
+	var avail_w: float = maxf(600.0, viewport_w - 64.0)
+	var sep: int = 40 if choice_count <= 3 else (24 if choice_count == 4 else (16 if choice_count == 5 else 10))
+	var max_w: float = floorf((avail_w - float(maxi(0, choice_count - 1) * sep)) / float(maxi(1, choice_count)))
+	var card_w: float = clampf(max_w, 130.0, 220.0)
+	var card_h: float = roundf(card_w * (320.0 / 220.0))
+	return { "size": Vector2(card_w, card_h), "separation": sep }
+
+
+func _create_reward_card(reward: Variant, slot_num: int = 0, card_size: Vector2 = Vector2(220, 320)) -> void:
 	var btn: Button = Button.new()
-	btn.custom_minimum_size = Vector2(220, 320)
+	btn.custom_minimum_size = card_size
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	container.add_child(btn)
 	_reward_buttons.append(btn)
@@ -256,6 +280,7 @@ func _create_reward_card(reward: Variant, slot_num: int = 0) -> void:
 
 	if reward is ActionData:
 		var disp: Control = CARD_DISPLAY_SCENE.instantiate() as Control
+		disp.custom_minimum_size = Vector2.ZERO
 		disp.call("set_card_data", reward as ActionData)
 		disp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 

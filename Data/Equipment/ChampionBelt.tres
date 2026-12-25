@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_script")
 item_name = "Champion's Belt"
-description = "+1 Max HP, +1 Starting Momentum, and +1 Heal on Win."
+description = "+1 Max HP, +1 Speed, and +1 Heal on Win."
 bonus_max_hp = 1
-momentum_start_bonus = 1
+bonus_speed = 1
 heal_on_win = 1

@@ -22,7 +22,6 @@ class_name BaseModifierData
 @export_category("Combat Passives")
 @export var damage_modifier: int = 0
 @export var block_modifier: int = 0
-@export var momentum_start_bonus: int = 0
 @export var thorns: int = 0
 @export var wall_crush_damage_bonus: int = 0
 @export var heal_on_win: int = 0

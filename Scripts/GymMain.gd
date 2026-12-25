@@ -38,7 +38,7 @@ func _ready() -> void:
 func _apply_dark_theme_polish() -> void:
 	var bg: ColorRect = get_node_or_null("Background") as ColorRect
 	if bg != null:
-		bg.color = Color(0.045, 0.045, 0.045, 1.0)
+		bg.color = Color(UITheme.BG_ALT, 1.0)
 	for b: Button in [btn_heal, btn_block, btn_debuff]:
 		if b != null:
 			b.custom_minimum_size = Vector2(230, 160)

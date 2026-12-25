@@ -145,6 +145,15 @@ static func get_equipment_emoji(item: EquipmentData) -> String:
 	return "⚙️"
 
 
+func _clamp_tooltip_global_pos(desired: Vector2, panel_size: Vector2) -> Vector2:
+	var vp: Vector2 = tooltip_panel.get_viewport_rect().size if tooltip_panel != null else Vector2(1152.0, 648.0)
+	if vp.x <= 0.0 or vp.y <= 0.0:
+		vp = Vector2(1152.0, 648.0)
+	var clamped_x: float = clampf(desired.x, 12.0, maxf(12.0, vp.x - panel_size.x - 12.0))
+	var clamped_y: float = clampf(desired.y, 12.0, maxf(12.0, vp.y - panel_size.y - 12.0))
+	return Vector2(clamped_x, clamped_y)
+
+
 func show_equipment_tooltip(text: String, icon_node: Control) -> void:
 	if not tooltip_panel or not tooltip_label:
 		return
@@ -160,14 +169,14 @@ func show_equipment_tooltip(text: String, icon_node: Control) -> void:
 	tooltip_panel.modulate.a = 0.0
 
 	var icon_bottom: float = icon_node.global_position.y + icon_node.size.y
-	var final_y: float = icon_bottom + 15.0
-	var start_y: float = final_y - 15.0
+	var desired: Vector2 = Vector2(icon_node.global_position.x, icon_bottom + 15.0)
+	var clamped: Vector2 = _clamp_tooltip_global_pos(desired, target_size)
 
-	tooltip_panel.global_position = Vector2(icon_node.global_position.x, start_y)
+	tooltip_panel.global_position = Vector2(clamped.x, clamped.y - 12.0)
 
 	_tooltip_tween = create_tween().set_parallel(true).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	_tooltip_tween.tween_property(tooltip_panel, "modulate:a", 1.0, 0.15)
-	_tooltip_tween.tween_property(tooltip_panel, "global_position:y", final_y, 0.2)
+	_tooltip_tween.tween_property(tooltip_panel, "global_position:y", clamped.y, 0.2)
 
 
 func _update_keyword_tooltip(card: ActionData, diff_bbcode: String = "") -> void:
@@ -233,16 +242,17 @@ func _update_keyword_tooltip(card: ActionData, diff_bbcode: String = "") -> void
 	tooltip_panel.modulate.a = 0.0
 
 	var padding: float = 20.0
-	var preview_bottom: float = preview_base_pos.y + preview_card.size.y
-	var final_y: float = preview_bottom - target_size.y - padding
-	var start_y: float = final_y + 15.0
+	var desired: Vector2 = Vector2(
+		preview_card.global_position.x - target_size.x - padding,
+		preview_card.global_position.y + preview_card.size.y - target_size.y - padding
+	)
+	var clamped: Vector2 = _clamp_tooltip_global_pos(desired, target_size)
 
-	tooltip_panel.position.x = preview_card.position.x - target_size.x - padding
-	tooltip_panel.position.y = start_y
+	tooltip_panel.global_position = Vector2(clamped.x, clamped.y + 12.0)
 
 	_tooltip_tween = create_tween().set_parallel(true).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	_tooltip_tween.tween_property(tooltip_panel, "modulate:a", 1.0, 0.15)
-	_tooltip_tween.tween_property(tooltip_panel, "position:y", final_y, 0.2)
+	_tooltip_tween.tween_property(tooltip_panel, "global_position:y", clamped.y, 0.2)
 
 
 func _build_equipment_tooltip_text(item: EquipmentData) -> String:
@@ -269,8 +279,6 @@ func _build_equipment_tooltip_text(item: EquipmentData) -> String:
 		stat_lines.append("Block: %s%d" % ["+" if item.block_modifier > 0 else "", item.block_modifier])
 	if item.thorns != 0:
 		stat_lines.append("Thorns: +%d" % item.thorns)
-	if item.momentum_start_bonus != 0:
-		stat_lines.append("Starting Momentum: +%d" % item.momentum_start_bonus)
 	if item.wall_crush_damage_bonus != 0:
 		stat_lines.append("Wall Crush Dmg: +%d" % item.wall_crush_damage_bonus)
 	if item.combo_sp_regen_bonus != 0:

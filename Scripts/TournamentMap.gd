@@ -13,6 +13,11 @@ var _scroll_tween: Tween = null
 
 
 func _ready() -> void:
+	var bg: ColorRect = get_node_or_null("ColorRect") as ColorRect
+	if bg != null:
+		bg.color = Color(UITheme.BG_ALT, 1.0)
+	if scroll_container != null:
+		scroll_container.clip_contents = true
 	_add_run_status_bar()
 	_add_nav_hint()
 	_generate_map_visuals()

@@ -103,7 +103,6 @@ func _build_item_tooltip(item: EquipmentData) -> String:
 	if item.damage_modifier != 0: stats.append("Damage: %s%d" % ["+" if item.damage_modifier > 0 else "", item.damage_modifier])
 	if item.block_modifier != 0: stats.append("Block: %s%d" % ["+" if item.block_modifier > 0 else "", item.block_modifier])
 	if item.thorns != 0: stats.append("Thorns: +%d" % item.thorns)
-	if item.momentum_start_bonus != 0: stats.append("Start Momentum: +%d" % item.momentum_start_bonus)
 	if item.wall_crush_damage_bonus != 0: stats.append("Wall Crush Dmg: +%d" % item.wall_crush_damage_bonus)
 	if item.combo_sp_regen_bonus != 0: stats.append("Combo SP Regen: +%d" % item.combo_sp_regen_bonus)
 	if item.heal_on_win != 0: stats.append("Heal on Win: +%d" % item.heal_on_win)

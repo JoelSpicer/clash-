@@ -24,6 +24,9 @@ const FOIL_SHADER: Shader = preload("res://Data/Shaders/foil_sheen.gdshader")
 func _ready() -> void:
 	super._ready()
 	pivot_offset = size / 2.0
+	if title_label != null:
+		title_label.clip_text = true
+		title_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	if not focus_entered.is_connected(_on_focus_entered):
 		focus_entered.connect(_on_focus_entered)
 	if not focus_exited.is_connected(_on_focus_exited):
@@ -48,6 +51,7 @@ func _exit_tree() -> void:
 func setup(action: ActionData) -> void:
 	my_action = action
 	title_label.text = action.display_name
+	title_label.add_theme_font_size_override("font_size", 12 if action.display_name.length() > 13 else 14)
 	update_cost_display(action.cost)
 
 	var style: StyleBoxFlat = card_border.get_theme_stylebox("panel").duplicate() as StyleBoxFlat

@@ -21,6 +21,10 @@ config/features=PackedStringArray("4.7", "Mobile")
 boot_splash/image="uid://uubvvpgfs52s"
 config/icon="res://Art/logo-no-background.png"
 
+[audio]
+
+buses/default_bus_layout="uid://by8dhki3npw6q"
+
 [autoload]
 
 GameManager="*res://Scripts/Resources/GameManager.gd"

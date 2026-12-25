@@ -6,9 +6,9 @@
 [resource]
 script = ExtResource("1_script")
 item_name = "Blitz Rush"
-description = "+2 Starting Momentum, +1 Speed, and +1 Combo SP Regen."
-bonus_speed = 1
-momentum_start_bonus = 2
+description = "+2 Speed, +1 Starting SP, and +1 Combo SP Regen."
+bonus_speed = 2
+starting_sp_bonus = 1
 combo_sp_regen_bonus = 1
 boss_epithet = "THE BLITZ CHAMPION"
 boss_intro_line = "Blink and you're on the canvas. Try to keep up!"

@@ -65,9 +65,14 @@ func _create_passive_toggles() -> void:
 	var container: HBoxContainer = HBoxContainer.new()
 	container.name = "PassiveToggles"
 	host_layer.add_child(container)
-	container.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	container.position.y -= 200.0
-	container.position.x -= 570.0
+	container.anchor_left = 0.0
+	container.anchor_right = 0.0
+	container.anchor_top = 1.0
+	container.anchor_bottom = 1.0
+	container.offset_left = 12.0
+	container.offset_top = -192.0
+	container.offset_right = 240.0
+	container.offset_bottom = -156.0
 
 	rage_toggle = CheckButton.new()
 	rage_toggle.text = "[R] RAGE (Pay HP)"

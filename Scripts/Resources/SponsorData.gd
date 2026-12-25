@@ -15,7 +15,6 @@ class_name SponsorData
 @export_group("Rival Buffs (Difficulty)")
 @export var rival_boss_hp_buff: int = 0
 @export var rival_boss_sp_buff: int = 0
-@export var rival_momentum_handicap: int = 0
 @export_group("Rival Rewards")
 @export var rival_reward_currency_bonus: int = 0
 @export var rival_reward_item: EquipmentData

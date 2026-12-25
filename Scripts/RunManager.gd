@@ -160,7 +160,7 @@ func start_new_run(source_class: ClassDefinition, run_name: String = "New Run", 
 	p_data.deck.clear()
 
 	# Note: Combat-only sponsor bonuses (starting_barrier, combo_sp_regen_bonus,
-	# starting_sp_bonus, momentum_start_bonus, wall_crush_damage_bonus, etc.) apply in GameManager.
+	# starting_sp_bonus, wall_crush_damage_bonus, etc.) apply in GameManager.
 	if active_sponsor != null:
 		p_data.max_hp += active_sponsor.bonus_max_hp
 		p_data.max_sp += active_sponsor.bonus_max_sp

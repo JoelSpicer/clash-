@@ -134,8 +134,8 @@ func ensure_online_strip_built() -> void:
 	_bo3_pill.anchor_bottom = 0.0
 	_bo3_pill.offset_left = -140.0
 	_bo3_pill.offset_right = 140.0
-	_bo3_pill.offset_top = 2.0
-	_bo3_pill.offset_bottom = 22.0
+	_bo3_pill.offset_top = 114.0
+	_bo3_pill.offset_bottom = 132.0
 	_bo3_pill.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_bo3_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bo3_pill.add_theme_font_size_override("font_size", 11)
@@ -152,6 +152,9 @@ func refresh_bo3_pill(is_online: bool) -> void:
 		_bo3_pill.text = "BO3 SET  ·  P1 %d – %d P2" % [
 			int(NetworkManager.bo3_scores.get(1, 0)), int(NetworkManager.bo3_scores.get(2, 0))
 		]
+	if _online_timer_panel != null:
+		_online_timer_panel.offset_top = 136.0 if _bo3_pill.visible else 116.0
+		_online_timer_panel.offset_bottom = 160.0 if _bo3_pill.visible else 140.0
 
 
 func update_turn_timer(remaining: float, max_time: float, show_bar: bool) -> void:

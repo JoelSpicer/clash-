@@ -203,6 +203,7 @@ func _ready() -> void:
 
 	await get_tree().process_frame
 	setup_toggles()
+	_apply_hud_layout_polish()
 	_build_hotkey_legend()
 	_build_hazard_badge()
 	_effects_ctrl.call("update_background")
@@ -351,10 +352,10 @@ func _update_constraint_strip(
 		_constraint_panel.anchor_right = 0.5
 		_constraint_panel.anchor_top = 1.0
 		_constraint_panel.anchor_bottom = 1.0
-		_constraint_panel.offset_left = -360.0
-		_constraint_panel.offset_right = 360.0
-		_constraint_panel.offset_top = -238.0
-		_constraint_panel.offset_bottom = -208.0
+		_constraint_panel.offset_left = -260.0
+		_constraint_panel.offset_right = 260.0
+		_constraint_panel.offset_top = -204.0
+		_constraint_panel.offset_bottom = -176.0
 		var st: StyleBoxFlat = UITheme.make_panel_style(UITheme.FOIL_GOLD, UITheme.BG_PANEL, 12, 3)
 		st.set_border_width_all(1)
 		_constraint_panel.add_theme_stylebox_override("panel", st)
@@ -427,6 +428,37 @@ func _build_and_apply_hover_preview(card: ActionData, effective_cost: int, ctx: 
 	return str(res.get("header", ""))
 
 
+func _apply_hud_layout_polish() -> void:
+	var menu_btn: Button = get_node_or_null("MenuButton") as Button
+	if menu_btn != null:
+		menu_btn.anchor_left = 1.0
+		menu_btn.anchor_right = 1.0
+		menu_btn.anchor_top = 1.0
+		menu_btn.anchor_bottom = 1.0
+		menu_btn.offset_left = -52.0
+		menu_btn.offset_right = -12.0
+		menu_btn.offset_top = -188.0
+		menu_btn.offset_bottom = -154.0
+	if inspect_btn != null:
+		inspect_btn.anchor_left = 1.0
+		inspect_btn.anchor_right = 1.0
+		inspect_btn.anchor_top = 0.0
+		inspect_btn.anchor_bottom = 0.0
+		inspect_btn.offset_left = -176.0
+		inspect_btn.offset_right = -11.0
+		inspect_btn.offset_top = 154.0
+		inspect_btn.offset_bottom = 185.0
+	if equipment_grid != null:
+		equipment_grid.offset_top = 154.0
+		equipment_grid.offset_bottom = 194.0
+	if p1_bark_label != null:
+		p1_bark_label.offset_top = 396.0
+		p1_bark_label.offset_bottom = 432.0
+	if p2_bark_label != null:
+		p2_bark_label.offset_top = 396.0
+		p2_bark_label.offset_bottom = 432.0
+
+
 func _build_hotkey_legend() -> void:
 	if DisplayServer.get_name() == "headless" or get_node_or_null("HotkeyLegend") != null:
 		return
@@ -434,14 +466,15 @@ func _build_hotkey_legend() -> void:
 	lbl.name = "HotkeyLegend"
 	lbl.text = "[1-9] Play   ·   [Tab] Off/Def   ·   [I] Inspect   ·   [L] Log"
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lbl.anchor_left = 0.0
-	lbl.anchor_right = 0.0
+	lbl.anchor_left = 0.5
+	lbl.anchor_right = 0.5
 	lbl.anchor_top = 1.0
 	lbl.anchor_bottom = 1.0
-	lbl.offset_left = 14.0
-	lbl.offset_top = -24.0
-	lbl.offset_right = 520.0
-	lbl.offset_bottom = -4.0
+	lbl.offset_left = -260.0
+	lbl.offset_top = -170.0
+	lbl.offset_right = 260.0
+	lbl.offset_bottom = -152.0
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.add_theme_font_size_override("font_size", 11)
 	lbl.add_theme_color_override("font_color", Color(0.72, 0.72, 0.72, 0.78))
 	lbl.add_theme_color_override("font_outline_color", Color.BLACK)

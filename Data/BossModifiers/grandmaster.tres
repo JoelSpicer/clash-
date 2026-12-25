@@ -6,11 +6,10 @@
 [resource]
 script = ExtResource("1_script")
 item_name = "Grandmaster's Focus"
-description = "+1 Max HP, +1 Max SP, +1 Starting SP, +1 Starting Momentum, and enters combat with a class Super."
+description = "+1 Max HP, +1 Max SP, +1 Starting SP, and enters combat with a class Super."
 bonus_max_hp = 1
 bonus_max_sp = 1
 starting_sp_bonus = 1
-momentum_start_bonus = 1
 boss_epithet = "THE GRANDMASTER"
 boss_intro_line = "Years of discipline against your raw ambition. Show me your technique."
 preferred_ai_profile = ExtResource("2_ai")

@@ -12,7 +12,6 @@ flavor_quote = "\"Peak performance isn't found; it's manufactured.\""
 starting_equipment = Array[ExtResource("3_equip")]([ExtResource("4_snacks")])
 rival_character_name = "The Natural"
 rival_custom_intro = "\"You can't buy talent, meathead!\""
-rival_momentum_handicap = 1
 rival_reward_item = ExtResource("5_armour")
 synergy_keywords = Array[String](["Utility", "Defence"])
 item_name = "Olympus Sports Med"

@@ -43,13 +43,9 @@ func _ready() -> void:
 
 
 func _apply_dark_theme_polish() -> void:
-	var bg: ColorRect = ColorRect.new()
-	bg.name = "DarkBackdrop"
-	bg.color = Color(0.045, 0.045, 0.045, 1.0)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bg)
-	move_child(bg, 0)
+	var bg: ColorRect = get_node_or_null("ColorRect") as ColorRect
+	if bg != null:
+		bg.color = Color(UITheme.BG_ALT, 1.0)
 
 	var vb: VBoxContainer = $VBoxContainer as VBoxContainer
 	if vb != null:

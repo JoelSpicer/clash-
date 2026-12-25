@@ -29,8 +29,8 @@ func setup(p_battle_ui: Node) -> void:
 	anchor_bottom = 0.0
 	offset_left = -286.0
 	offset_right = -10.0
-	offset_top = 128.0
-	offset_bottom = 472.0
+	offset_top = 192.0
+	offset_bottom = 486.0
 	z_index = 68
 
 	var st: StyleBoxFlat = StyleBoxFlat.new()

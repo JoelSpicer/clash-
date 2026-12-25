@@ -147,11 +147,13 @@ static func resolve_clash(snapshot: CombatSnapshotScript, p1_input: Dictionary, 
 
 	var total_slots: int = int(s.rules.get("total_momentum_slots", 8))
 	var wall_crush_target: int = 0
-	if p1_fb > 0 and st.momentum >= total_slots:
+	# On the initial clash momentum is 0 (unset) and gets overwritten afterwards,
+	# so there is no wall to be crushed against.
+	if not is_initial_clash and p1_fb > 0 and st.momentum >= total_slots:
 		_apply_wall_crush(s, 1, p1_fb, events)
 		wall_crush_target = 1
 		p1_fb = 0
-	if p2_fb > 0 and st.momentum <= 1:
+	if not is_initial_clash and p2_fb > 0 and st.momentum <= 1:
 		_apply_wall_crush(s, 2, p2_fb, events)
 		wall_crush_target = 2
 		p2_fb = 0

@@ -448,6 +448,9 @@ func _update_combo_badge(combo_count: int) -> void:
 		_combo_label = Label.new()
 		_combo_label.name = "ComboBadge"
 		_combo_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_combo_label.custom_minimum_size = Vector2(120.0, 28.0)
+		_combo_label.size = Vector2(120.0, 28.0)
+		_combo_label.z_index = 20
 		_combo_label.add_theme_font_size_override("font_size", 22)
 		_combo_label.add_theme_color_override("font_color", UITheme.FOIL_GOLD)
 		_combo_label.add_theme_color_override("font_outline_color", UITheme.BG_ALT)
@@ -461,17 +464,20 @@ func _update_combo_badge(combo_count: int) -> void:
 		return
 
 	_combo_label.text = "%d HIT!" % combo_count
-	_combo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if _is_player_2 else HORIZONTAL_ALIGNMENT_LEFT
-	_combo_label.position = Vector2(
-		background.position.x + (background.size.x - 110.0 if _is_player_2 else 8.0),
-		background.position.y + background.size.y + 6.0
-	)
+	# Place on the inner side facing the arena so it clears LogToggle (P1) and InspectButton (P2)
+	var badge_x: float = (background.position.x + 8.0) if _is_player_2 else (background.position.x + background.size.x - 120.0)
+	_combo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if _is_player_2 else HORIZONTAL_ALIGNMENT_RIGHT
+	var badge_y: float = background.position.y + background.size.y + 6.0
+	var p1_has_equip: bool = (not _is_player_2) and _cached_character != null and (not _cached_character.equipment.is_empty())
+	if p1_has_equip:
+		badge_y = maxf(badge_y, 195.0)
+	_combo_label.position = Vector2(badge_x, badge_y)
 	_combo_label.visible = true
 	if combo_count != _last_combo_count:
 		_last_combo_count = combo_count
 		if _combo_tween != null and _combo_tween.is_valid():
 			_combo_tween.kill()
-		_combo_label.pivot_offset = Vector2(55.0, 14.0)
+		_combo_label.pivot_offset = Vector2(60.0, 14.0)
 		_combo_label.scale = Vector2(1.32, 1.32)
 		_combo_tween = create_tween()
 		_combo_tween.tween_property(_combo_label, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)

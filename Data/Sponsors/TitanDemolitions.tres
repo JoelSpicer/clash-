@@ -10,7 +10,6 @@ flavor_quote = "\"We break ground, and we break bones.\""
 rival_character_name = "The Architect"
 rival_custom_intro = "\"Structural integrity holding. You can't break me!\""
 rival_boss_hp_buff = 5
-rival_momentum_handicap = 2
 rival_reward_currency_bonus = 20
 synergy_keywords = Array[String](["Heavy", "Offence"])
 item_name = "Titan Demolitions"

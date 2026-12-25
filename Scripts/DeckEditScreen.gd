@@ -16,8 +16,23 @@ var _deck_stats_bar: DeckStatsBar = null
 
 func _ready() -> void:
 	AudioManager.play_music("menu_theme")
+	var bg: ColorRect = get_node_or_null("Background") as ColorRect
+	if bg != null:
+		bg.color = Color(UITheme.BG_ALT, 1.0)
 	var overlay: Node = OVERLAY_SCENE.instantiate()
 	add_child(overlay)
+
+	if count_label != null:
+		count_label.anchor_left = 1.0
+		count_label.anchor_right = 1.0
+		count_label.anchor_top = 1.0
+		count_label.anchor_bottom = 1.0
+		count_label.offset_left = -280.0
+		count_label.offset_right = -136.0
+		count_label.offset_top = -38.0
+		count_label.offset_bottom = -12.0
+		count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		count_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
 	fight_btn.pressed.connect(_on_fight_pressed)
 	fight_btn.text = "CONTINUE"
@@ -29,6 +44,10 @@ func _build_filter_bar() -> void:
 	var scroll: ScrollContainer = get_node_or_null("ScrollContainer") as ScrollContainer
 	if scroll != null:
 		scroll.offset_top = 114.0
+		scroll.offset_left = 24.0
+		scroll.offset_right = -24.0
+	if card_grid != null:
+		card_grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 
 	var bar: HBoxContainer = HBoxContainer.new()
 	bar.name = "DeckFilterBar"

@@ -9,7 +9,6 @@ script = ExtResource("1_jlvxh")
 flavor_quote = "\"Supply chains win championships.\""
 rival_character_name = "The Interference"
 rival_custom_intro = "'You know what they say about best laid plans...'"
-rival_momentum_handicap = 2
 rival_reward_currency_bonus = 5
 synergy_keywords = Array[String](["Technical", "Quick"])
 item_name = "Vanguard Logistics"

@@ -132,8 +132,6 @@ func reset_combat() -> void:
 	state = MatchState.new()
 	
 	# --- 4. APPLY PLAYER & ENEMY EQUIPMENT / SPONSOR BONUSES ---
-	var total_p1_momentum_bonus: int = 0
-	var total_p2_momentum_bonus: int = 0
 	var p1_speed_bonus: int = 0
 	var p2_speed_bonus: int = 0
 	var p1_starting_opportunity: int = 0
@@ -146,20 +144,14 @@ func reset_combat() -> void:
 			p1_data.current_hp += mod.starting_barrier
 			DebugLog.log("Modifier Barrier Applied: +%d HP" % mod.starting_barrier)
 			
-		total_p1_momentum_bonus += mod.momentum_start_bonus
 		p1_speed_bonus += mod.bonus_speed
 		p1_starting_opportunity += mod.starting_opportunity
-
-	if RunManager.is_arcade_mode and RunManager.is_rival_match and RunManager.active_sponsor:
-		total_p1_momentum_bonus -= RunManager.active_sponsor.rival_momentum_handicap
-		DebugLog.log("Rival Handicap Applied! Momentum shifted by " + str(RunManager.active_sponsor.rival_momentum_handicap))
 
 	var all_p2_modifiers: Array[BaseModifierData] = CombatRulesScript.get_all_modifiers_for(2)
 	for item: BaseModifierData in all_p2_modifiers:
 		p2_data.current_sp = maxi(0, p2_data.current_sp + item.starting_sp_bonus)
 		if item.starting_barrier > 0:
 			p2_data.current_hp += item.starting_barrier
-		total_p2_momentum_bonus += item.momentum_start_bonus
 		p2_speed_bonus += item.bonus_speed
 		p2_starting_opportunity += item.starting_opportunity
 
@@ -182,16 +174,8 @@ func reset_combat() -> void:
 			p1_data.current_hp += 1
 			p2_data.current_hp += 1
 
-	# --- 5. APPLY MOMENTUM STARTING POSITION ---
-	var net_momentum_bonus: int = total_p1_momentum_bonus - total_p2_momentum_bonus
-	if net_momentum_bonus > 0:
-		state.momentum = MOMENTUM_P1_MAX - (net_momentum_bonus - 1)
-		state.momentum = clampi(state.momentum, 1, MOMENTUM_P1_MAX)
-		DebugLog.log(">> P1 Head Start! Momentum set to: " + str(state.momentum))
-	elif net_momentum_bonus < 0:
-		state.momentum = MOMENTUM_P2_START + (absi(net_momentum_bonus) - 1)
-		state.momentum = clampi(state.momentum, MOMENTUM_P2_START, TOTAL_MOMENTUM_SLOTS)
-		DebugLog.log(">> P2 Head Start! Momentum set to: " + str(state.momentum))
+	# --- 5. NEUTRAL INITIAL CLASH ---
+	# Every match starts at momentum == 0 so the Initial Clash rules are always preserved.
 	_update_super_unlocks(false)
 		
 	# --- 6. APPLY GYM BUFFS ---

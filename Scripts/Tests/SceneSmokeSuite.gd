@@ -61,6 +61,8 @@ const FULL_LAYOUT_SCENES: Array[String] = [
 	"res://Scenes/LeagueVictoryScreen.tscn",
 	"res://Scenes/EventRoom.tscn",
 	"res://Scenes/DeckEditScreen.tscn",
+	"res://Scenes/RewardScreen.tscn",
+	"res://Scenes/Gym.tscn",
 ]
 
 var _passed: int = 0

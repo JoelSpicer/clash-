@@ -10,7 +10,6 @@ flavor_quote = "\"Every variable accounted for. Every outcome simulated.\""
 rival_character_name = "The Wildcard"
 rival_custom_intro = "\"Let's see your algorithm predict THIS!\""
 rival_boss_hp_buff = 2
-rival_momentum_handicap = 1
 rival_reward_currency_bonus = 15
 synergy_keywords = Array[String](["Patient", "Technical"])
 item_name = "OmniCorp Analytics"

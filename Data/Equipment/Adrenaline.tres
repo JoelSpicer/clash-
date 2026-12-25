@@ -6,7 +6,8 @@
 script = ExtResource("1_yr1f8")
 shop_cost = 25
 item_name = "Adrenaline"
-description = "Start combat with +2 Momentum and +1 Opportunity."
-momentum_start_bonus = 2
+description = "Start combat with +1 Starting SP, +1 Opportunity, and +1 Speed."
+bonus_speed = 1
+starting_sp_bonus = 1
 starting_opportunity = 1
 metadata/_custom_type_script = "uid://b3y0gojixwh16"
