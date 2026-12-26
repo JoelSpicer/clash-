@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://cm0edja32cm18"
+path="res://.godot/imported/HipHop Vol3 Crate Digger Main.ogg-7b765cccbc2d2544c13b2627166b123e.oggvorbisstr"
+
+[deps]
+
+source_file="res://Audio/Music/Tracks/Crate Digger/HipHop Vol3 Crate Digger Main.ogg"
+dest_files=["res://.godot/imported/HipHop Vol3 Crate Digger Main.ogg-7b765cccbc2d2544c13b2627166b123e.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

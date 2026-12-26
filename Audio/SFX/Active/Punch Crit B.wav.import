@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://bvlg1ts0ga5hj"
+path="res://.godot/imported/Punch Crit B.wav-45af0a0bc32d08e826a134fab4bbb136.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Active/Punch Crit B.wav"
+dest_files=["res://.godot/imported/Punch Crit B.wav-45af0a0bc32d08e826a134fab4bbb136.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=true
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://c5hondcqb0uv0"
+path="res://.godot/imported/HipHop Vol3 Bound Main.ogg-b3ace3940440eac2c58ecebd7afeb2fe.oggvorbisstr"
+
+[deps]
+
+source_file="res://Audio/Music/Tracks/Bound/HipHop Vol3 Bound Main.ogg"
+dest_files=["res://.godot/imported/HipHop Vol3 Bound Main.ogg-b3ace3940440eac2c58ecebd7afeb2fe.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

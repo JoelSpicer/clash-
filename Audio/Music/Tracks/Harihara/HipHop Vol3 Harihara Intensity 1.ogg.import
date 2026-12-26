@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://0ef8d0lrhnwh"
+path="res://.godot/imported/HipHop Vol3 Harihara Intensity 1.ogg-8b0f04487e86323821bce5ea2540369d.oggvorbisstr"
+
+[deps]
+
+source_file="res://Audio/Music/Tracks/Harihara/HipHop Vol3 Harihara Intensity 1.ogg"
+dest_files=["res://.godot/imported/HipHop Vol3 Harihara Intensity 1.ogg-8b0f04487e86323821bce5ea2540369d.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

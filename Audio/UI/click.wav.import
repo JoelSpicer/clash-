@@ -13,7 +13,7 @@ dest_files=["res://.godot/imported/click.wav-86a22f478f6c2787d5cccb16e5606663.sa
 [params]
 
 force/8_bit=false
-force/mono=false
+force/mono=true
 force/max_rate=false
 force/max_rate_hz=44100
 edit/trim=false

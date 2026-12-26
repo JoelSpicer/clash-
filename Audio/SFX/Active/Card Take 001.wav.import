@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://3n2470h4oxn8"
+path="res://.godot/imported/Card Take 001.wav-7b6af73911688686fe1308a2510707e2.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Active/Card Take 001.wav"
+dest_files=["res://.godot/imported/Card Take 001.wav-7b6af73911688686fe1308a2510707e2.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=true
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

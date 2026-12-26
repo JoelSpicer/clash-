@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://bjs8tmtx17lp4"
+path="res://.godot/imported/Generic Fail B.wav-ddb80c9244a27e58707e81046d1bc893.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Active/Generic Fail B.wav"
+dest_files=["res://.godot/imported/Generic Fail B.wav-ddb80c9244a27e58707e81046d1bc893.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=true
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

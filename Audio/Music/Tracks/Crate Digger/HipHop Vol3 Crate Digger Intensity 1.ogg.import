@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://cecy1ijk5isih"
+path="res://.godot/imported/HipHop Vol3 Crate Digger Intensity 1.ogg-b7bc31b9851c8212ec176723880625fd.oggvorbisstr"
+
+[deps]
+
+source_file="res://Audio/Music/Tracks/Crate Digger/HipHop Vol3 Crate Digger Intensity 1.ogg"
+dest_files=["res://.godot/imported/HipHop Vol3 Crate Digger Intensity 1.ogg-b7bc31b9851c8212ec176723880625fd.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

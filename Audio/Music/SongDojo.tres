@@ -1,9 +1,9 @@
 [gd_resource type="Resource" script_class="OvaniSong" format=3 uid="uid://v146iygng60j"]
 
-[ext_resource type="AudioStream" uid="uid://cniakhgqtqjw7" path="res://Audio/Music/Ovani Packs/Harihara (RT 1.938)/HipHop Vol3 Harihara Intensity 1.wav" id="1_fh1k1"]
+[ext_resource type="AudioStream" path="res://Audio/Music/Tracks/Harihara/HipHop Vol3 Harihara Intensity 1.ogg" id="1_fh1k1"]
 [ext_resource type="Script" uid="uid://bkblmr410vlsw" path="res://addons/OvaniPlugin/OvaniSong.gd" id="1_s6ua7"]
-[ext_resource type="AudioStream" uid="uid://i64rqnmdeokg" path="res://Audio/Music/Ovani Packs/Harihara (RT 1.938)/HipHop Vol3 Harihara Intensity 2.wav" id="2_sfyg4"]
-[ext_resource type="AudioStream" uid="uid://cubr0cc3rp80f" path="res://Audio/Music/Ovani Packs/Harihara (RT 1.938)/HipHop Vol3 Harihara Main.wav" id="3_q8uav"]
+[ext_resource type="AudioStream" path="res://Audio/Music/Tracks/Harihara/HipHop Vol3 Harihara Intensity 2.ogg" id="2_sfyg4"]
+[ext_resource type="AudioStream" path="res://Audio/Music/Tracks/Harihara/HipHop Vol3 Harihara Main.ogg" id="3_q8uav"]
 
 [resource]
 script = ExtResource("1_s6ua7")

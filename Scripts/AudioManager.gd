@@ -13,139 +13,144 @@ var sounds: Dictionary = {
 	"buff": preload("res://Audio/Combat/buff.wav"),
 	"clash": preload("res://Audio/Combat/clash.wav"),
 	"clash_win": preload("res://Audio/Combat/clash_win.wav"),
-	"menu_theme": preload("res://Audio/Music/SongMenus.tres"),
-	"music_ring": preload("res://Audio/Music/SongRing.tres"),
-	"music_cage": preload("res://Audio/Music/SongCage.tres"),
-	"music_colosseum": preload("res://Audio/Music/SongColosseum.tres"),
-	"music_dojo": preload("res://Audio/Music/SongDojo.tres"),
-	"music_street": preload("res://Audio/Music/SongStreet.tres"),
-	"music_subway": preload("res://Audio/Music/SongSubway.tres"),
-	"music_rooftop": preload("res://Audio/Music/SongRooftop.tres"),
-	"battle_theme": preload("res://Audio/Music/SongRing.tres"),
 }
+
+const MUSIC_PATHS: Dictionary = {
+	"menu_theme": "res://Audio/Music/SongMenus.tres",
+	"music_ring": "res://Audio/Music/SongRing.tres",
+	"music_cage": "res://Audio/Music/SongCage.tres",
+	"music_colosseum": "res://Audio/Music/SongColosseum.tres",
+	"music_dojo": "res://Audio/Music/SongDojo.tres",
+	"music_street": "res://Audio/Music/SongStreet.tres",
+	"music_subway": "res://Audio/Music/SongSubway.tres",
+	"music_rooftop": "res://Audio/Music/SongRooftop.tres",
+	"battle_theme": "res://Audio/Music/SongRing.tres",
+}
+
+var _music_cache: Dictionary = {}
 
 var sound_variants: Dictionary = {
 	"hit_light": [
-		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Punch/Punch Combo A.wav",
-		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Punch/Punch Combo B.wav",
-		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Punch/Punch Combo C.wav",
+		"res://Audio/SFX/Active/Punch Combo A.wav",
+		"res://Audio/SFX/Active/Punch Combo B.wav",
+		"res://Audio/SFX/Active/Punch Combo C.wav",
 	],
 	"hit_heavy": [
-		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Punch/Punch Crit A.wav",
-		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Punch/Punch Crit B.wav",
-		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Punch/Punch Crit C.wav",
+		"res://Audio/SFX/Active/Punch Crit A.wav",
+		"res://Audio/SFX/Active/Punch Crit B.wav",
+		"res://Audio/SFX/Active/Punch Crit C.wav",
 	],
 	"parry": [
-		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Parry/Parry Success A.wav",
-		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Parry/Parry Success B.wav",
-		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Parry/Parry Success C.wav",
+		"res://Audio/SFX/Active/Parry Success A.wav",
+		"res://Audio/SFX/Active/Parry Success B.wav",
+		"res://Audio/SFX/Active/Parry Success C.wav",
 	],
 	"guard_break": [
-		"res://Audio/SFX/Destruction Sound FX Pack/Glass/Glass Shatter Heavy A.wav",
-		"res://Audio/SFX/Destruction Sound FX Pack/Glass/Glass Shatter Heavy B.wav",
-		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Abilities/Disruption A.wav",
+		"res://Audio/SFX/Active/Glass Shatter Heavy A.wav",
+		"res://Audio/SFX/Active/Glass Shatter Heavy B.wav",
+		"res://Audio/SFX/Active/Disruption A.wav",
 	],
 	"dodge": [
-		"res://Audio/SFX/Motion & Impacts Sound FX Pack Vol. 2/Motion and Impacts Sound FX Pack Vol. 2/Whoosh/Whoosh Air Vibe 001.wav",
-		"res://Audio/SFX/Motion & Impacts Sound FX Pack Vol. 2/Motion and Impacts Sound FX Pack Vol. 2/Whoosh/Whoosh Air Vibe 002.wav",
-		"res://Audio/SFX/Motion & Impacts Sound FX Pack Vol. 2/Motion and Impacts Sound FX Pack Vol. 2/Whoosh/Whoosh Air Vibe 003.wav",
+		"res://Audio/SFX/Active/Whoosh Air Vibe 001.wav",
+		"res://Audio/SFX/Active/Whoosh Air Vibe 002.wav",
+		"res://Audio/SFX/Active/Whoosh Air Vibe 003.wav",
 	],
 	"reversal": [
-		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Abilities/Ability Expansion A.wav",
-		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Abilities/Ability Expansion B.wav",
+		"res://Audio/SFX/Active/Ability Expansion A.wav",
+		"res://Audio/SFX/Active/Ability Expansion B.wav",
 	],
 	"retaliate": [
-		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Parry/Parry Combo A.wav",
-		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Parry/Parry Combo B.wav",
+		"res://Audio/SFX/Active/Parry Combo A.wav",
+		"res://Audio/SFX/Active/Parry Combo B.wav",
 	],
 	"wall_crush": [
-		"res://Audio/SFX/Destruction Sound FX Pack/Concrete/Concrete Impact Big A.wav",
-		"res://Audio/SFX/Destruction Sound FX Pack/Concrete/Concrete Impact Big B.wav",
-		"res://Audio/SFX/Destruction Sound FX Pack/Concrete/Concrete Impact Big C.wav",
+		"res://Audio/SFX/Active/Concrete Impact Big A.wav",
+		"res://Audio/SFX/Active/Concrete Impact Big B.wav",
+		"res://Audio/SFX/Active/Concrete Impact Big C.wav",
 	],
 	"super_unlock": [
-		"res://Audio/SFX/Player Status Sound FX Pack/Player Status Sound FX Pack/Sci-Fi/Sci-Fi Power Up-001.wav",
-		"res://Audio/SFX/Player Status Sound FX Pack/Player Status Sound FX Pack/Sci-Fi/Sci-Fi Power Up-002.wav",
+		"res://Audio/SFX/Active/Sci-Fi Power Up-001.wav",
+		"res://Audio/SFX/Active/Sci-Fi Power Up-002.wav",
 	],
 	"super_unleash": [
-		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Punch/Punch Ultimate A.wav",
-		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Punch/Punch Ultimate B.wav",
+		"res://Audio/SFX/Active/Punch Ultimate A.wav",
+		"res://Audio/SFX/Active/Punch Ultimate B.wav",
 	],
 	"tiring": [
-		"res://Audio/SFX/Player Status Sound FX Pack/Player Status Sound FX Pack/Ailments/Ailments Slow 001.wav",
-		"res://Audio/SFX/Player Status Sound FX Pack/Player Status Sound FX Pack/Ailments/Ailments Slow 002.wav",
+		"res://Audio/SFX/Active/Ailments Slow 001.wav",
+		"res://Audio/SFX/Active/Ailments Slow 002.wav",
 	],
 	"status_injure": [
-		"res://Audio/SFX/Player Status Sound FX Pack/Player Status Sound FX Pack/Ailments/Ailments Bleed 001.wav",
-		"res://Audio/SFX/Player Status Sound FX Pack/Player Status Sound FX Pack/Ailments/Ailments Bleed 002.wav",
+		"res://Audio/SFX/Active/Ailments Bleed 001.wav",
+		"res://Audio/SFX/Active/Ailments Bleed 002.wav",
 	],
 	"status_poison": [
-		"res://Audio/SFX/Player Status Sound FX Pack/Player Status Sound FX Pack/Ailments/Ailments Poison 001.wav",
-		"res://Audio/SFX/Player Status Sound FX Pack/Player Status Sound FX Pack/Ailments/Ailments Poison 002.wav",
+		"res://Audio/SFX/Active/Ailments Poison 001.wav",
+		"res://Audio/SFX/Active/Ailments Poison 002.wav",
 	],
 	"status_cured": [
-		"res://Audio/SFX/Decks and Cards Sound FX Pack/FX/FX Dispel 001.wav",
-		"res://Audio/SFX/Decks and Cards Sound FX Pack/FX/FX Dispel 002.wav",
+		"res://Audio/SFX/Active/FX Dispel 001.wav",
+		"res://Audio/SFX/Active/FX Dispel 002.wav",
 	],
 	"bide": [
-		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Abilities/Ability Compression A.wav",
-		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Abilities/Ability Compression B.wav",
+		"res://Audio/SFX/Active/Ability Compression A.wav",
+		"res://Audio/SFX/Active/Ability Compression B.wav",
 	],
 	"relentless": [
-		"res://Audio/SFX/Player Status Sound FX Pack/Player Status Sound FX Pack/Sci-Fi/Sci-Fi Meters Refill 001.wav",
-		"res://Audio/SFX/Player Status Sound FX Pack/Player Status Sound FX Pack/Sci-Fi/Sci-Fi Meters Refill 002.wav",
+		"res://Audio/SFX/Active/Sci-Fi Meters Refill 001.wav",
+		"res://Audio/SFX/Active/Sci-Fi Meters Refill 002.wav",
 	],
 	"heal": [
-		"res://Audio/SFX/Player Status Sound FX Pack/Player Status Sound FX Pack/Ailments/Ailments Regen 001.wav",
-		"res://Audio/SFX/Player Status Sound FX Pack/Player Status Sound FX Pack/Ailments/Ailments Regen 002.wav",
+		"res://Audio/SFX/Active/Ailments Regen 001.wav",
+		"res://Audio/SFX/Active/Ailments Regen 002.wav",
 	],
 	"ko": [
-		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Punch/Punch Ultimate C.wav",
-		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Punch/Punch Ultimate D.wav",
+		"res://Audio/SFX/Active/Punch Ultimate C.wav",
+		"res://Audio/SFX/Active/Punch Ultimate D.wav",
 	],
 	"crowd_cheer": [
-		"res://Audio/SFX/Crowds Sound FX Pack/Non-Loops/Cheer.wav",
+		"res://Audio/SFX/Active/Cheer.wav",
 	],
 	"error": [
-		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Misc Template/Generic Fail A.wav",
-		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Misc Template/Generic Fail B.wav",
-		"res://Audio/SFX/Combos Crits and Fails Sound FX Pack/Combos Crits and Fails Sound FX Pack/Misc Template/Generic Fail C.wav",
+		"res://Audio/SFX/Active/Generic Fail A.wav",
+		"res://Audio/SFX/Active/Generic Fail B.wav",
+		"res://Audio/SFX/Active/Generic Fail C.wav",
 	],
 	"whoosh": [
-		"res://Audio/SFX/Motion & Impacts Sound FX Pack Vol. 2/Motion and Impacts Sound FX Pack Vol. 2/Whoosh/Whoosh Air Vibe 001.wav",
-		"res://Audio/SFX/Motion & Impacts Sound FX Pack Vol. 2/Motion and Impacts Sound FX Pack Vol. 2/Whoosh/Whoosh Air Vibe 002.wav",
-		"res://Audio/SFX/Motion & Impacts Sound FX Pack Vol. 2/Motion and Impacts Sound FX Pack Vol. 2/Whoosh/Whoosh Air Vibe 003.wav",
+		"res://Audio/SFX/Active/Whoosh Air Vibe 001.wav",
+		"res://Audio/SFX/Active/Whoosh Air Vibe 002.wav",
+		"res://Audio/SFX/Active/Whoosh Air Vibe 003.wav",
 	],
 	"card_place": [
-		"res://Audio/SFX/Decks and Cards Sound FX Pack/Cards/Card Placing 001.wav",
-		"res://Audio/SFX/Decks and Cards Sound FX Pack/Cards/Card Placing 002.wav",
-		"res://Audio/SFX/Decks and Cards Sound FX Pack/Cards/Card Placing 003.wav",
+		"res://Audio/SFX/Active/Card Placing 001.wav",
+		"res://Audio/SFX/Active/Card Placing 002.wav",
+		"res://Audio/SFX/Active/Card Placing 003.wav",
 	],
 	"card_take": [
-		"res://Audio/SFX/Decks and Cards Sound FX Pack/Cards/Card Take 001.wav",
-		"res://Audio/SFX/Decks and Cards Sound FX Pack/Cards/Card Take 002.wav",
-		"res://Audio/SFX/Decks and Cards Sound FX Pack/Cards/Card Take 003.wav",
+		"res://Audio/SFX/Active/Card Take 001.wav",
+		"res://Audio/SFX/Active/Card Take 002.wav",
+		"res://Audio/SFX/Active/Card Take 003.wav",
 	],
 	"card_shuffle": [
-		"res://Audio/SFX/Decks and Cards Sound FX Pack/Cards/Cards Shuffle Oneshot 001.wav",
-		"res://Audio/SFX/Decks and Cards Sound FX Pack/Cards/Cards Shuffle Oneshot 002.wav",
-		"res://Audio/SFX/Decks and Cards Sound FX Pack/Cards/Cards Shuffle Oneshot 003.wav",
+		"res://Audio/SFX/Active/Cards Shuffle Oneshot 001.wav",
+		"res://Audio/SFX/Active/Cards Shuffle Oneshot 002.wav",
+		"res://Audio/SFX/Active/Cards Shuffle Oneshot 003.wav",
 	],
 	"foil_reveal": [
-		"res://Audio/SFX/Decks and Cards Sound FX Pack/FX/FX Magic Deck 001.wav",
-		"res://Audio/SFX/Decks and Cards Sound FX Pack/FX/FX Magic Deck 002.wav",
+		"res://Audio/SFX/Active/FX Magic Deck 001.wav",
+		"res://Audio/SFX/Active/FX Magic Deck 002.wav",
 	],
 	"coin_gain": [
-		"res://Audio/SFX/Decks and Cards Sound FX Pack/Coins/Small Reward 001.wav",
-		"res://Audio/SFX/Decks and Cards Sound FX Pack/Coins/Small Reward 002.wav",
+		"res://Audio/SFX/Active/Small Reward 001.wav",
+		"res://Audio/SFX/Active/Small Reward 002.wav",
 	],
 	"coin_spend": [
-		"res://Audio/SFX/Decks and Cards Sound FX Pack/Coins/Bet Placed 001.wav",
-		"res://Audio/SFX/Decks and Cards Sound FX Pack/Coins/Bet Placed 002.wav",
+		"res://Audio/SFX/Active/Bet Placed 001.wav",
+		"res://Audio/SFX/Active/Bet Placed 002.wav",
 	],
 	"token_shift": [
-		"res://Audio/SFX/Decks and Cards Sound FX Pack/Token and Piece/Token Place Soft 001.wav",
-		"res://Audio/SFX/Decks and Cards Sound FX Pack/Token and Piece/Token Place Soft 002.wav",
+		"res://Audio/SFX/Active/Token Place Soft 001.wav",
+		"res://Audio/SFX/Active/Token Place Soft 002.wav",
 	],
 }
 
@@ -475,7 +480,7 @@ func duck_music(db_drop: float = -5.5, hold_sec: float = 0.20, recover_sec: floa
 
 
 func play_music(key: String, fade_duration: float = 2.0) -> void:
-	if not sounds.has(key):
+	if not MUSIC_PATHS.has(key):
 		DebugLog.log("Music track not found: " + key)
 		return
 
@@ -486,7 +491,13 @@ func play_music(key: String, fade_duration: float = 2.0) -> void:
 		return
 	current_music_key = key
 
-	var song_resource: OvaniSong = sounds[key] as OvaniSong
+	var song_resource: OvaniSong = _music_cache.get(key) as OvaniSong
+	if song_resource == null:
+		var song_path: String = str(MUSIC_PATHS[key])
+		if ResourceLoader.exists(song_path):
+			song_resource = load(song_path) as OvaniSong
+			if song_resource != null:
+				_music_cache[key] = song_resource
 	if music_player and song_resource:
 		music_player.PlaySongNow(song_resource, fade_duration)
 

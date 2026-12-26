@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="OvaniSong" format=3 uid="uid://brgvi0cfvokl4"]
 
 [ext_resource type="Script" uid="uid://bkblmr410vlsw" path="res://addons/OvaniPlugin/OvaniSong.gd" id="1_jntbp"]
-[ext_resource type="AudioStream" uid="uid://da3rhyukwvl0w" path="res://Audio/Music/Ovani Packs/Swangy (RT 3.0)/HipHop Vol3 Swangy Cut 60.wav" id="5_7jlyj"]
+[ext_resource type="AudioStream" path="res://Audio/Music/Tracks/Swangy/HipHop Vol3 Swangy Cut 60.ogg" id="5_7jlyj"]
 
 [resource]
 script = ExtResource("1_jntbp")

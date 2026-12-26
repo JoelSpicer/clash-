@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://r4ijxm8oyvhu"
+path="res://.godot/imported/Parry Combo A.wav-42e2c43f13cf492fca3d01641e6d0a87.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Active/Parry Combo A.wav"
+dest_files=["res://.godot/imported/Parry Combo A.wav-42e2c43f13cf492fca3d01641e6d0a87.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=true
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

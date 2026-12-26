@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://c6hok7xu3q42c"
+path="res://.godot/imported/FX Magic Deck 002.wav-61db6b55c82325bc70da9b2078e92298.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Active/FX Magic Deck 002.wav"
+dest_files=["res://.godot/imported/FX Magic Deck 002.wav-61db6b55c82325bc70da9b2078e92298.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=true
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

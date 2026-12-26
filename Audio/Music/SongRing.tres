@@ -1,9 +1,9 @@
 [gd_resource type="Resource" script_class="OvaniSong" format=3 uid="uid://qf0nv874h0ju"]
 
-[ext_resource type="AudioStream" uid="uid://c400bahb6hoke" path="res://Audio/Music/Ovani Packs/Bound (RT 2.652)/HipHop Vol3 Bound Intensity 1.wav" id="1_imatp"]
+[ext_resource type="AudioStream" path="res://Audio/Music/Tracks/Bound/HipHop Vol3 Bound Intensity 1.ogg" id="1_imatp"]
 [ext_resource type="Script" uid="uid://bkblmr410vlsw" path="res://addons/OvaniPlugin/OvaniSong.gd" id="1_isjf3"]
-[ext_resource type="AudioStream" uid="uid://dhp5rf1h1wkix" path="res://Audio/Music/Ovani Packs/Bound (RT 2.652)/HipHop Vol3 Bound Intensity 2.wav" id="2_ohxpb"]
-[ext_resource type="AudioStream" uid="uid://djit04gxwd8ni" path="res://Audio/Music/Ovani Packs/Bound (RT 2.652)/HipHop Vol3 Bound Main.wav" id="3_er6tb"]
+[ext_resource type="AudioStream" path="res://Audio/Music/Tracks/Bound/HipHop Vol3 Bound Intensity 2.ogg" id="2_ohxpb"]
+[ext_resource type="AudioStream" path="res://Audio/Music/Tracks/Bound/HipHop Vol3 Bound Main.ogg" id="3_er6tb"]
 
 [resource]
 script = ExtResource("1_isjf3")

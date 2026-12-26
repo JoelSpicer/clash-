@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://0laxt0gi4pbt"
+path="res://.godot/imported/Ailments Regen 002.wav-732b075d97cc5e46ee8b24c7bd778bfa.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Active/Ailments Regen 002.wav"
+dest_files=["res://.godot/imported/Ailments Regen 002.wav-732b075d97cc5e46ee8b24c7bd778bfa.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=true
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

@@ -13,7 +13,7 @@ dest_files=["res://.godot/imported/hit_light.wav-d58ea679e7e019303c1f87ffe992275
 [params]
 
 force/8_bit=false
-force/mono=false
+force/mono=true
 force/max_rate=false
 force/max_rate_hz=44100
 edit/trim=false

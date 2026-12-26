@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://bqp7gc6e1gc8r"
+path="res://.godot/imported/Token Place Soft 001.wav-a6943ddb3c164c94a10e0067b0d098eb.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Active/Token Place Soft 001.wav"
+dest_files=["res://.godot/imported/Token Place Soft 001.wav-a6943ddb3c164c94a10e0067b0d098eb.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=true
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

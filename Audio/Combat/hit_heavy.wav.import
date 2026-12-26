@@ -13,7 +13,7 @@ dest_files=["res://.godot/imported/hit_heavy.wav-19f457a8a8096519d8308e78a2ca7f5
 [params]
 
 force/8_bit=false
-force/mono=false
+force/mono=true
 force/max_rate=false
 force/max_rate_hz=44100
 edit/trim=false

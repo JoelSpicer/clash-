@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://dgfjuskik37h8"
+path="res://.godot/imported/HipHop Vol3 Harihara Main.ogg-578958580f0980c437a29b5807451d8a.oggvorbisstr"
+
+[deps]
+
+source_file="res://Audio/Music/Tracks/Harihara/HipHop Vol3 Harihara Main.ogg"
+dest_files=["res://.godot/imported/HipHop Vol3 Harihara Main.ogg-578958580f0980c437a29b5807451d8a.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

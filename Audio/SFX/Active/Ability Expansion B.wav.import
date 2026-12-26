@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://c3rq73xwmu48v"
+path="res://.godot/imported/Ability Expansion B.wav-97c6b845ce43c3f57d54b0364fa55956.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Active/Ability Expansion B.wav"
+dest_files=["res://.godot/imported/Ability Expansion B.wav-97c6b845ce43c3f57d54b0364fa55956.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=true
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

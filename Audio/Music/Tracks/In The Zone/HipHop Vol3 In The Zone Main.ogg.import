@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://kb8uktqcqjtd"
+path="res://.godot/imported/HipHop Vol3 In The Zone Main.ogg-417b0af0a96144a30bf2edcb739919dd.oggvorbisstr"
+
+[deps]
+
+source_file="res://Audio/Music/Tracks/In The Zone/HipHop Vol3 In The Zone Main.ogg"
+dest_files=["res://.godot/imported/HipHop Vol3 In The Zone Main.ogg-417b0af0a96144a30bf2edcb739919dd.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

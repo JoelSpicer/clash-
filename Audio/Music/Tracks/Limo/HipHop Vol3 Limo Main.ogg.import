@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://e5dexwixla4u"
+path="res://.godot/imported/HipHop Vol3 Limo Main.ogg-62f86bb079a776a31710bc4057e42cb4.oggvorbisstr"
+
+[deps]
+
+source_file="res://Audio/Music/Tracks/Limo/HipHop Vol3 Limo Main.ogg"
+dest_files=["res://.godot/imported/HipHop Vol3 Limo Main.ogg-62f86bb079a776a31710bc4057e42cb4.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

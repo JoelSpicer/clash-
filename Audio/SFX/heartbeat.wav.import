@@ -13,7 +13,7 @@ dest_files=["res://.godot/imported/heartbeat.wav-9cf53fc0f8d88f0749e8e9923c58671
 [params]
 
 force/8_bit=false
-force/mono=false
+force/mono=true
 force/max_rate=false
 force/max_rate_hz=44100
 edit/trim=false

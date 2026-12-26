@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://eq1ihgjnlt11"
+path="res://.godot/imported/Punch Combo C.wav-462d85b3101d39efa10560949fd138fe.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Active/Punch Combo C.wav"
+dest_files=["res://.godot/imported/Punch Combo C.wav-462d85b3101d39efa10560949fd138fe.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=true
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

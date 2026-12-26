@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://ci71wyafp05bk"
+path="res://.godot/imported/HipHop Vol3 Swangy Cut 60.ogg-f63353e9c096e62571a2256ecf9a4da8.oggvorbisstr"
+
+[deps]
+
+source_file="res://Audio/Music/Tracks/Swangy/HipHop Vol3 Swangy Cut 60.ogg"
+dest_files=["res://.godot/imported/HipHop Vol3 Swangy Cut 60.ogg-f63353e9c096e62571a2256ecf9a4da8.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

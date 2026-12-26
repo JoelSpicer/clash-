@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://bdm4ueb8ggre0"
+path="res://.godot/imported/HipHop Vol3 In The Zone Intensity 1.ogg-1746130a5f37a304323b65c2d8cf7f7b.oggvorbisstr"
+
+[deps]
+
+source_file="res://Audio/Music/Tracks/In The Zone/HipHop Vol3 In The Zone Intensity 1.ogg"
+dest_files=["res://.godot/imported/HipHop Vol3 In The Zone Intensity 1.ogg-1746130a5f37a304323b65c2d8cf7f7b.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

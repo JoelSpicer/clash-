@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://ckkyqarcfkoaj"
+path="res://.godot/imported/HipHop Vol3 Griddy Intensity 1.ogg-f82e66c457536058d312b98c2ca59345.oggvorbisstr"
+
+[deps]
+
+source_file="res://Audio/Music/Tracks/Griddy/HipHop Vol3 Griddy Intensity 1.ogg"
+dest_files=["res://.godot/imported/HipHop Vol3 Griddy Intensity 1.ogg-f82e66c457536058d312b98c2ca59345.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

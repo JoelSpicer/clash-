@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://dch1gr01pcqt8"
+path="res://.godot/imported/HipHop Vol3 Griddy Main.ogg-71ea252024f9bd22b6315d6168caf640.oggvorbisstr"
+
+[deps]
+
+source_file="res://Audio/Music/Tracks/Griddy/HipHop Vol3 Griddy Main.ogg"
+dest_files=["res://.godot/imported/HipHop Vol3 Griddy Main.ogg-71ea252024f9bd22b6315d6168caf640.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

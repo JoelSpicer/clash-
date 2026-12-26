@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://c0pbvv14pidqy"
+path="res://.godot/imported/Punch Ultimate C.wav-63390cd00bca536c3a3d8995320cff0b.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Active/Punch Ultimate C.wav"
+dest_files=["res://.godot/imported/Punch Ultimate C.wav-63390cd00bca536c3a3d8995320cff0b.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=true
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

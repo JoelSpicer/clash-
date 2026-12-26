@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://5o7k2b4u6be5"
+path="res://.godot/imported/Disruption A.wav-95248f9c7985dc6e9d4af510974410c0.sample"
+
+[deps]
+
+source_file="res://Audio/SFX/Active/Disruption A.wav"
+dest_files=["res://.godot/imported/Disruption A.wav-95248f9c7985dc6e9d4af510974410c0.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=true
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

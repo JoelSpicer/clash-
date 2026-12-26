@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://bivyxwbj8cmub"
+path="res://.godot/imported/HipHop Vol3 Galactic Main.ogg-6317325818b2c04c6ebd722b403a6e8b.oggvorbisstr"
+
+[deps]
+
+source_file="res://Audio/Music/Tracks/Galactic/HipHop Vol3 Galactic Main.ogg"
+dest_files=["res://.godot/imported/HipHop Vol3 Galactic Main.ogg-6317325818b2c04c6ebd722b403a6e8b.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

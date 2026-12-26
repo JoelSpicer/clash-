@@ -13,7 +13,7 @@ dest_files=["res://.godot/imported/clash.wav-7a486733f1051adae30b8e800b6073e8.sa
 [params]
 
 force/8_bit=false
-force/mono=false
+force/mono=true
 force/max_rate=false
 force/max_rate_hz=44100
 edit/trim=false
