@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ActionData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/ActionData.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://Art/DefenceBasic.jpg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+id = "energy_barrier"
+display_name = "Energy Barrier"
+icon = ExtResource("2_icon")
+anim_pose = 6
+description = "Defence, Cost 2, Retaliate, Discharge: Block"
+type = 1
+cost = 2
+retaliate = true
+expansion_id = "ki_dlc"
+discharge_target = 2

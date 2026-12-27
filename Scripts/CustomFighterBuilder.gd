@@ -7,12 +7,8 @@ const CustomFighterCardPoolScript = preload("res://Scripts/UI/CustomFighterCardP
 const CustomFighterShareModalScript = preload("res://Scripts/UI/CustomFighterShareModal.gd")
 const CARD_DISPLAY_SCENE: PackedScene = preload("res://Scenes/CardDisplay.tscn")
 
-const CLASS_ORDER: Array[CharacterData.ClassType] = [
-	CharacterData.ClassType.HEAVY,
-	CharacterData.ClassType.PATIENT,
-	CharacterData.ClassType.QUICK,
-	CharacterData.ClassType.TECHNICAL,
-]
+static func _get_class_order() -> Array[CharacterData.ClassType]:
+	return ClassFactory.get_playable_classes()
 
 const DECK_RECIPES: Array[Dictionary] = DeckRecipeCatalogScript.DECK_RECIPES
 
@@ -244,7 +240,7 @@ func _build_ui() -> void:
 	mid_vb.add_child(cls_lbl)
 
 	_class_option = OptionButton.new()
-	for ct: CharacterData.ClassType in CLASS_ORDER:
+	for ct: CharacterData.ClassType in _get_class_order():
 		_class_option.add_item(ClassFactory.class_enum_to_string(ct))
 	_class_option.item_selected.connect(_on_class_changed)
 	mid_vb.add_child(_class_option)
@@ -453,7 +449,7 @@ func _load_fighter_into_editor(data: Dictionary) -> void:
 	_editing_id = str(data.get("id", ""))
 	_name_input.text = str(data.get("name", "Custom Fighter"))
 	_selected_class = int(data.get("class_type", int(CharacterData.ClassType.HEAVY))) as CharacterData.ClassType
-	var cls_idx: int = CLASS_ORDER.find(_selected_class)
+	var cls_idx: int = _get_class_order().find(_selected_class)
 	_class_option.selected = maxi(0, cls_idx)
 
 	_selected_tier = str(data.get("point_tier", "veteran"))
@@ -478,9 +474,10 @@ func _load_fighter_into_editor(data: Dictionary) -> void:
 
 
 func _on_class_changed(idx: int) -> void:
-	if idx < 0 or idx >= CLASS_ORDER.size():
+	var order: Array[CharacterData.ClassType] = _get_class_order()
+	if idx < 0 or idx >= order.size():
 		return
-	_selected_class = CLASS_ORDER[idx]
+	_selected_class = order[idx]
 	if not _is_sandbox:
 		_prune_illegal_cards()
 	_refresh_editor_visuals()
@@ -669,7 +666,7 @@ func _on_apply_recipe_pressed() -> void:
 	var idx: int = clampi(_recipe_option.selected, 0, DECK_RECIPES.size() - 1)
 	var rec: Dictionary = DECK_RECIPES[idx]
 	_selected_class = rec.get("class_type", CharacterData.ClassType.HEAVY) as CharacterData.ClassType
-	var cls_idx: int = CLASS_ORDER.find(_selected_class)
+	var cls_idx: int = _get_class_order().find(_selected_class)
 	if cls_idx >= 0 and _class_option != null:
 		_class_option.selected = cls_idx
 	var eval: Dictionary = evaluate_recipe(rec.get("cards", []) as Array)

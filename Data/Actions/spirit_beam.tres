@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ActionData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/ActionData.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://Art/OffenceBasic.jpg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+id = "spirit_beam"
+display_name = "Spirit Beam"
+icon = ExtResource("2_icon")
+anim_pose = 5
+description = "Super, Offence, Cost 1, Damage 2, Guard Break, Momentum 3, Discharge: Damage"
+cost = 1
+damage = 2
+momentum_gain = 3
+is_super = true
+guard_break = true
+expansion_id = "ki_dlc"
+discharge_target = 1

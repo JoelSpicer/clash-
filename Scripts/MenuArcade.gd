@@ -31,6 +31,7 @@ var _sprite_preview: FighterSpritePreview = null
 
 func _ready() -> void:
 	_apply_modern_panel_chrome()
+	_sync_dlc_classes()
 	_setup_difficulty()
 	_load_sponsors()
 	_generate_lists() 
@@ -183,6 +184,21 @@ func _apply_modern_panel_chrome() -> void:
 		if legacy_diff_lbl != null:
 			legacy_diff_lbl.visible = false
 
+func _sync_dlc_classes() -> void:
+	var ki_on: bool = true if SettingsManager == null else SettingsManager.is_ki_dlc_enabled()
+	var existing_idx: int = -1
+	for i: int in range(base_classes.size()):
+		if base_classes[i] != null and base_classes[i].class_type == CharacterData.ClassType.ASCENDANT:
+			existing_idx = i
+			break
+	if ki_on and existing_idx == -1:
+		var asc_res: ClassDefinition = ClassFactory.class_registry.get(CharacterData.ClassType.ASCENDANT) as ClassDefinition
+		if asc_res != null:
+			base_classes.append(asc_res)
+	elif not ki_on and existing_idx != -1:
+		base_classes.remove_at(existing_idx)
+
+
 # --- NEW: DYNAMIC SECTION GENERATION ---
 func _generate_lists() -> void:
 	# Clear the root
@@ -199,7 +215,7 @@ func _generate_lists() -> void:
 	
 	for i in range(base_classes.size()):
 		var def: ClassDefinition = base_classes[i]
-		var is_unlocked: bool = (def.class_named == "Heavy") or (def.class_named in RunManager.meta_data.unlocked_classes)
+		var is_unlocked: bool = (def.class_named == "Heavy") or (def.class_type == CharacterData.ClassType.ASCENDANT and ClassFactory.is_class_enabled(CharacterData.ClassType.ASCENDANT)) or (def.class_named in RunManager.meta_data.unlocked_classes)
 		
 		if is_unlocked:
 			_create_button(class_grid, i, def.class_named, def.portrait, false)

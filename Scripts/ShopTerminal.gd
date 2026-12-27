@@ -117,6 +117,8 @@ func _apply_modern_panel_chrome() -> void:
 		_palette_class_opt.add_item("Equip for: Patient", int(CharacterData.ClassType.PATIENT))
 		_palette_class_opt.add_item("Equip for: Quick", int(CharacterData.ClassType.QUICK))
 		_palette_class_opt.add_item("Equip for: Technical", int(CharacterData.ClassType.TECHNICAL))
+		if ClassFactory.is_class_enabled(CharacterData.ClassType.ASCENDANT):
+			_palette_class_opt.add_item("Equip for: Ascendant", int(CharacterData.ClassType.ASCENDANT))
 		_palette_class_opt.item_selected.connect(func(idx: int) -> void:
 			_palette_class = _palette_class_opt.get_item_id(idx) as CharacterData.ClassType
 			_refresh_ui()

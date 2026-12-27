@@ -203,6 +203,7 @@ func _register_class_tree_root(p_data: CharacterData, source_class: ClassDefinit
 			CharacterData.ClassType.QUICK: root_id = 73
 			CharacterData.ClassType.TECHNICAL: root_id = 74
 			CharacterData.ClassType.PATIENT: root_id = 75
+			CharacterData.ClassType.ASCENDANT: root_id = 77
 
 	if root_id != 0 and not player_owned_tree_ids.has(root_id):
 		player_owned_tree_ids.append(root_id)

@@ -801,8 +801,32 @@ static func _test_packs_bounties_recipes_and_ftue(h: Node) -> void:
 			all_ftue_cards_valid = false
 	h._check("All FTUE step player_card and bot_card names exist in ActionData catalog", all_ftue_cards_valid)
 
-	# 6. ContentRegistry ID + legacy display_name resolution + vaulted hiding
-	h._check("ContentRegistry loads 55 Core Set actions", h.ContentRegistryScript.get_all_actions().size() == 55)
+	# 6. ContentRegistry ID + legacy display_name resolution + vaulted hiding + Ki DLC toggle
+	var prev_ki_dlc: bool = SettingsManager.is_ki_dlc_enabled()
+	SettingsManager.update_ki_dlc_enabled(false)
+	var core_count: int = h.ContentRegistryScript.get_all_actions().size()
+	var classes_no_dlc: Array[CharacterData.ClassType] = ClassFactory.get_playable_classes()
+	var ki_pack_blocked: Dictionary = CardCollectionStore.open_pack("ki_booster", false, "user://__test_ki_pack.json")
+	SettingsManager.update_ki_dlc_enabled(true)
+	var dlc_count: int = h.ContentRegistryScript.get_all_actions().size()
+	var classes_with_dlc: Array[CharacterData.ClassType] = ClassFactory.get_playable_classes()
+	var ki_actions: Array[ActionData] = h.ContentRegistryScript.get_actions_for_expansion("ki_dlc")
+	var saved_toks: int = RunManager.meta_data.circuit_tokens if RunManager.meta_data != null else 0
+	if RunManager.meta_data != null:
+		RunManager.meta_data.circuit_tokens = maxi(saved_toks, 10)
+	var ki_pack_ok: Dictionary = CardCollectionStore.open_pack("ki_booster", false, "user://__test_ki_pack.json")
+	if RunManager.meta_data != null:
+		RunManager.meta_data.circuit_tokens = saved_toks
+		RunManager._save_global_data()
+	SettingsManager.update_ki_dlc_enabled(prev_ki_dlc)
+	h._check("ContentRegistry loads 55 Core Set actions (64 with Ki DLC) & Ki DLC toggle gates Ascendant/booster",
+		core_count == 55 and dlc_count == 64 and ki_actions.size() == 9
+		and not (CharacterData.ClassType.ASCENDANT in classes_no_dlc)
+		and (CharacterData.ClassType.ASCENDANT in classes_with_dlc)
+		and not bool(ki_pack_blocked.get("ok", true))
+		and bool(ki_pack_ok.get("ok", false))
+		and (ki_pack_ok.get("cards", []) as Array).size() == 3,
+		"core=%d dlc=%d ki=%d blocked=%s ok=%s" % [core_count, dlc_count, ki_actions.size(), str(ki_pack_blocked.get("ok", true)), str(ki_pack_ok.get("ok", false))])
 	var by_id: ActionData = h.ContentRegistryScript.get_action(&"active_block")
 	var by_name: ActionData = h.ContentRegistryScript.get_action("Guarded Parry")
 	var by_case: ActionData = h.ContentRegistryScript.get_action("guarded parry")

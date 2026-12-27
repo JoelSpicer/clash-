@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ActionData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/ActionData.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://Art/OffenceBasic.jpg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+id = "ki_blast"
+display_name = "Ki Blast"
+icon = ExtResource("2_icon")
+anim_pose = 1
+description = "Offence, Opener, Cost 1, Damage 1, Momentum 1, Discharge: Damage"
+cost = 1
+damage = 1
+momentum_gain = 1
+is_opener = true
+expansion_id = "ki_dlc"
+discharge_target = 1

@@ -365,6 +365,8 @@ func get_class_pitch_scale(class_type: CharacterData.ClassType) -> float:
 			return 0.94
 		CharacterData.ClassType.TECHNICAL:
 			return 1.08
+		CharacterData.ClassType.ASCENDANT:
+			return 1.12
 	return 1.0
 
 

@@ -3,6 +3,7 @@ extends Resource
 
 # Enums allow for dropdown selection in the Inspector, preventing typos.
 enum Type { OFFENCE, DEFENCE }
+enum DischargeTarget { NONE, DAMAGE, BLOCK, DODGE, REPEAT, MOMENTUM }
 enum AnimPose {
 	AUTO,
 	STRIKE_LIGHT,
@@ -73,3 +74,19 @@ func get_id() -> StringName:
 @export var repeat_count: int = 1        # Number of times the effect loop runs (e.g., Flurry)
 @export var create_opening: int = 0      # Sets opponent's Opening Stat (enables Counters)
 @export var opportunity: int = 0         # Reduces cost/Increases momentum next turn
+
+# --- EXPANSION / KI MECHANICS ---
+@export_group("Expansion & Ki")
+@export var expansion_id: String = ""    # Empty = Core Set; "ki_dlc" = Ki Expansion
+@export var charge_value: int = 0        # Gains X Ki (capped at MAX_KI)
+@export var discharge_target: DischargeTarget = DischargeTarget.NONE # Spends all Ki to boost target stat
+
+
+func get_discharge_label() -> String:
+	match discharge_target:
+		DischargeTarget.DAMAGE: return "Discharge: Damage"
+		DischargeTarget.BLOCK: return "Discharge: Block"
+		DischargeTarget.DODGE: return "Discharge: Dodge"
+		DischargeTarget.REPEAT: return "Discharge: Repeat"
+		DischargeTarget.MOMENTUM: return "Discharge: Momentum"
+	return ""

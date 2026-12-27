@@ -1,4 +1,4 @@
-﻿extends RefCounted
+extends RefCounted
 class_name TestsCombatCore
 
 static func run(h: Node) -> void:
@@ -27,6 +27,7 @@ static func run(h: Node) -> void:
 	_test_sponsor_passives_and_mode_isolation(h)
 	_test_class_factory_case_insensitive_and_speed(h)
 	_test_clash_outcome_banner_signals(h)
+	_test_ki_charge_discharge_and_ascended(h)
 
 static func _test_block_and_sp_recovery(h: Node) -> void:
 	h._setup_match(CharacterData.ClassType.NONE, 5, 5, CharacterData.ClassType.NONE, 10, 5, 5, 2)
@@ -492,5 +493,59 @@ static func _test_clash_outcome_banner_signals(h: Node) -> void:
 	h._setup_match(CharacterData.ClassType.NONE, 5, 5, CharacterData.ClassType.NONE, 5, 5, 3, 1)
 	h._clash(h._action("Basic Technical"), h._action("Perfect Block"))
 	h._check("Clash outcome banner emits GUARD BROKEN! on Guard Break vs Block", h._last_banner_headline.begins_with("GUARD BROKEN!"), "got=" + h._last_banner_headline)
+
+
+static func _test_ki_charge_discharge_and_ascended(h: Node) -> void:
+	# 1. Charge builds Ki up to MAX_KI (3) and triggers Ascended Form on Ascendant
+	h._setup_match(CharacterData.ClassType.ASCENDANT, 5, 3, CharacterData.ClassType.NONE, 10, 5, 5, 2)
+	h._clash(h._action("Power Up"), h._action("Basic Light"))
+	h._check("Power Up charges +2 Ki", GameManager.p1_data.current_ki == 2 and not GameManager.p1_data.is_ascended(),
+		"ki=%d asc=%s" % [GameManager.p1_data.current_ki, str(GameManager.p1_data.is_ascended())])
+	h._clash(h._action("Meditative Guard"), h._action("Basic Light"))
+	h._check("Meditative Guard reaches Max Ki (3) and ignites Ascended Form",
+		GameManager.p1_data.current_ki == 3 and GameManager.p1_data.is_ascended(),
+		"ki=%d asc=%s" % [GameManager.p1_data.current_ki, str(GameManager.p1_data.is_ascended())])
+
+	# 2. Ascended Form discounts SP by 1 (min 0) and grants +1 Momentum, staying active during Discharge
+	GameManager.state.momentum = 3
+	GameManager.state.current_combo_attacker = 1
+	GameManager.p1_data.current_sp = 1
+	GameManager.p2_data.current_hp = 10
+	h._clash(h._action("Piercing Beam"), h._action("Basic Block"))
+	# Piercing Beam: cost 2 (-1 Ascended = 1 SP -> 0 SP left), dmg 1 + 3 Ki = 4 (Guard Break ignores Block), Ki resets to 0
+	h._check("Ascended Piercing Beam discounts SP, deals 4 Guard Break dmg, and drains Ki to 0",
+		GameManager.p1_data.current_sp == 0 and GameManager.p2_data.current_hp == 6 and GameManager.p1_data.current_ki == 0 and not GameManager.p1_data.is_ascended(),
+		"p1_sp=%d p2_hp=%d p1_ki=%d" % [GameManager.p1_data.current_sp, GameManager.p2_data.current_hp, GameManager.p1_data.current_ki])
+
+	# 3. Discharge works at 0 Ki at base stats
+	GameManager.p1_data.current_sp = 2
+	GameManager.p2_data.current_hp = 10
+	GameManager.state.momentum = 3
+	GameManager.state.current_combo_attacker = 1
+	h._clash(h._action("Ki Barrage"), h._action("Basic Block"))
+	h._check("Discharge Ki Barrage playable at 0 Ki (1 hit, 1 dmg blocked by Basic Block)",
+		GameManager.p2_data.current_hp == 10 and GameManager.p1_data.current_sp == 1,
+		"p2_hp=%d p1_sp=%d" % [GameManager.p2_data.current_hp, GameManager.p1_data.current_sp])
+
+	# 4. Discharge: Repeat adds free extra hits
+	GameManager.p1_data.current_ki = 2
+	GameManager.p1_data.current_sp = 1
+	GameManager.p2_data.current_hp = 10
+	GameManager.state.momentum = 3
+	GameManager.state.current_combo_attacker = 1
+	h._clash(h._action("Ki Barrage"), h._action("Basic Dodge"))
+	# Cost 1 paid (sp->0), 2 Ki adds 2 free Repeat hits => 3 total hits * 1 dmg = 3 dmg (Basic Dodge only dodges cost<=2)
+	h._check("Discharge: Repeat spends 2 Ki for 2 free extra hits (3 total dmg, 0 SP remaining)",
+		GameManager.p1_data.current_sp == 0 and GameManager.p1_data.current_ki == 0 and GameManager.p2_data.current_hp == 7,
+		"p1_sp=%d p1_ki=%d p2_hp=%d" % [GameManager.p1_data.current_sp, GameManager.p1_data.current_ki, GameManager.p2_data.current_hp])
+
+	# 5. Discharge: Dodge scales dodge threshold with Ki
+	h._setup_match(CharacterData.ClassType.ASCENDANT, 5, 3, CharacterData.ClassType.NONE, 10, 5, 5, 2)
+	GameManager.p1_data.current_ki = 2
+	h._clash(h._action("Instant Transmission"), h._action("Basic Heavy"))
+	# Basic Heavy costs 3; Instant Transmission base dodge 1 + 2 Ki = dodge 3 -> dodges completely!
+	h._check("Discharge: Dodge scales with 2 Ki to dodge Cost 3 attack",
+		GameManager.p1_data.current_hp == 5 and GameManager.p1_data.current_ki == 0,
+		"p1_hp=%d p1_ki=%d" % [GameManager.p1_data.current_hp, GameManager.p1_data.current_ki])
 
 

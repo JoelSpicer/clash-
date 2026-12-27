@@ -8,6 +8,7 @@ const CLASS_DEFS: Array[Dictionary] = [
 	{ "name": "Patient", "type": CharacterData.ClassType.PATIENT, "advertised_speed": 2 },
 	{ "name": "Quick", "type": CharacterData.ClassType.QUICK, "advertised_speed": 4 },
 	{ "name": "Technical", "type": CharacterData.ClassType.TECHNICAL, "advertised_speed": 3 },
+	{ "name": "Ascendant", "type": CharacterData.ClassType.ASCENDANT, "advertised_speed": 3 },
 ]
 
 const ENVIRONMENTS: Array[String] = ["Cage", "Ring", "Subway", "Dojo", "Rooftop", "Street", "Colosseum"]
@@ -124,16 +125,21 @@ func _run_class_round_robin(games_per_pair: int, level: int, full_library: bool,
 	var action_decided_plays: Dictionary = {}
 	var action_wins: Dictionary = {}
 
+	var active_classes: Array[Dictionary] = []
 	for cdef: Dictionary in CLASS_DEFS:
+		if ClassFactory.is_class_enabled(cdef["type"] as CharacterData.ClassType):
+			active_classes.append(cdef)
+
+	for cdef: Dictionary in active_classes:
 		var cname: String = str(cdef["name"])
 		matrix[cname] = {}
 		stats[cname] = _new_class_bucket()
-		for odef: Dictionary in CLASS_DEFS:
+		for odef: Dictionary in active_classes:
 			matrix[cname][str(odef["name"])] = { "wins": 0, "losses": 0, "stalls": 0 }
 
-	for c1_def: Dictionary in CLASS_DEFS:
+	for c1_def: Dictionary in active_classes:
 		var c1_name: String = str(c1_def["name"])
-		for c2_def: Dictionary in CLASS_DEFS:
+		for c2_def: Dictionary in active_classes:
 			var c2_name: String = str(c2_def["name"])
 			for _g: int in range(games_per_pair):
 				var p1: CharacterData = _build_fighter(c1_def["type"] as CharacterData.ClassType, level, full_library, use_advertised_speed, "P1_" + c1_name)

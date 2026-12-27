@@ -7,6 +7,7 @@ var _free_lbl: Label = null
 var _std_btn: Button = null
 var _off_btn: Button = null
 var _def_btn: Button = null
+var _ki_btn: Button = null
 var _rates_lbl: Label = null
 var _reveal_status_lbl: Label = null
 var _reveal_all_btn: Button = null
@@ -134,6 +135,14 @@ func _build_ui() -> void:
 	_def_btn.add_theme_font_size_override("font_size", 12)
 	_def_btn.pressed.connect(func() -> void: _on_buy_pack("defence"))
 	left_vb.add_child(_def_btn)
+
+	_ki_btn = Button.new()
+	_ki_btn.name = "KiBoosterPackBtn"
+	_ki_btn.custom_minimum_size = Vector2(0, 30)
+	_ki_btn.add_theme_font_size_override("font_size", 12)
+	_ki_btn.add_theme_color_override("font_color", Color(1.0, 0.88, 0.35))
+	_ki_btn.pressed.connect(func() -> void: _on_buy_pack("ki_booster"))
+	left_vb.add_child(_ki_btn)
 
 	_rates_lbl = Label.new()
 	_rates_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -366,6 +375,8 @@ func _update_pack_buttons_locked() -> void:
 		_off_btn.disabled = locked
 	if _def_btn != null:
 		_def_btn.disabled = locked
+	if _ki_btn != null:
+		_ki_btn.disabled = locked
 
 
 func _refresh_all() -> void:
@@ -399,6 +410,9 @@ func _refresh_all() -> void:
 		_off_btn.text = "OFFENCE PACK (%dT)" % int(CardCollectionStore.PACK_COSTS["offence"])
 	if _def_btn:
 		_def_btn.text = "DEFENCE PACK (%dT)" % int(CardCollectionStore.PACK_COSTS["defence"])
+	if _ki_btn:
+		_ki_btn.visible = true if SettingsManager == null else SettingsManager.is_ki_dlc_enabled()
+		_ki_btn.text = "KI EXPANSION PACK (%dT)" % int(CardCollectionStore.PACK_COSTS["ki_booster"])
 	_update_pack_buttons_locked()
 
 	var deal: Dictionary = CardCollectionStore.get_daily_deal()
@@ -432,8 +446,9 @@ func _refresh_collection() -> void:
 	var all_actions: Array[ActionData] = CardCollectionStore.get_all_actions()
 
 	for a: ActionData in all_actions:
-		var owned: bool = dev_all or owned_map.has(a.display_name)
-		var foil: bool = foil_map.has(a.display_name)
+		var aid: String = String(a.get_id())
+		var owned: bool = dev_all or owned_map.has(aid) or owned_map.has(a.display_name)
+		var foil: bool = foil_map.has(aid) or foil_map.has(a.display_name)
 		if _filter_mode == "OWNED" and not owned:
 			continue
 		if _filter_mode == "MISSING" and owned:

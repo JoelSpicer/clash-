@@ -132,6 +132,12 @@ static func build_hover_preview(card: ActionData, effective_cost: int, ctx: Dict
 		badges.append("[color=#ffd966]OPP 0 SP[/color]")
 	if opp_val > 0 and not is_special:
 		badges.append("[color=#ffe066]OPPORTUNITY -%d SP / +%d MOM[/color]" % [opp_val, opp_val])
+	if actor.is_ascended() and not is_special:
+		badges.append("[color=#ffd966]✦ ASCENDED -1 SP / +1 MOM[/color]")
+	if sim_card.charge_value > 0 and not is_special:
+		badges.append("[color=#40ecff]CHARGE +%d KI[/color]" % (sim_card.charge_value * hits))
+	if sim_card.discharge_target != ActionData.DischargeTarget.NONE and actor.current_ki > 0 and not is_special:
+		badges.append("[color=#ffd966]%s (+%d)[/color]" % [sim_card.get_discharge_label().to_upper(), actor.current_ki])
 	if tech_idx == 1:
 		badges.append("[color=#7fd8ff]TECH: +OPENER[/color]")
 	elif tech_idx == 2:

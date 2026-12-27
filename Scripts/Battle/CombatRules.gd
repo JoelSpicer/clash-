@@ -93,9 +93,13 @@ static func apply_technique(action: ActionData, tech_idx: int) -> ActionData:
 	return final_action
 
 
-static func get_display_cost(card: ActionData, opp_val: int, tech_idx: int = 0, feint_mode: bool = false, base_feint_cost: int = 0) -> int:
+static func get_ascended_discount(character: CharacterData) -> int:
+	return 1 if (character != null and character.is_ascended()) else 0
+
+
+static func get_display_cost(card: ActionData, opp_val: int, tech_idx: int = 0, feint_mode: bool = false, base_feint_cost: int = 0, extra_discount: int = 0) -> int:
 	var raw_cost: int = card.cost + (1 if tech_idx > 0 else 0) + (base_feint_cost if feint_mode else 0)
-	return maxi(0, raw_cost - opp_val)
+	return maxi(0, raw_cost - opp_val - extra_discount)
 
 
 static func evaluate_card_legality(
@@ -108,7 +112,8 @@ static func evaluate_card_legality(
 	base_feint_cost: int = 0
 ) -> Dictionary:
 	var opp_val: int = int(constraints.get("opportunity_stat", 0))
-	var effective_cost: int = get_display_cost(card, opp_val, tech_idx, feint_mode, base_feint_cost)
+	var asc_discount: int = get_ascended_discount(character)
+	var effective_cost: int = get_display_cost(card, opp_val, tech_idx, feint_mode, base_feint_cost, asc_discount)
 
 	var type_filter: Variant = constraints.get("filter", null)
 	if type_filter != null and card.type != type_filter:
@@ -185,6 +190,9 @@ static func serialize_action_snapshot(card: ActionData) -> Dictionary:
 		"is_super": card.is_super,
 		"is_basic": card.is_basic,
 		"is_struggle": card.is_struggle,
+		"expansion_id": card.expansion_id,
+		"charge_value": card.charge_value,
+		"discharge_target": int(card.discharge_target),
 		"statuses_to_apply": card.statuses_to_apply.duplicate(true),
 	}
 
@@ -219,6 +227,9 @@ static func deserialize_action_snapshot(data: Dictionary) -> ActionData:
 	card.is_super = bool(data.get("is_super", false))
 	card.is_basic = bool(data.get("is_basic", false))
 	card.is_struggle = bool(data.get("is_struggle", false))
+	card.expansion_id = str(data.get("expansion_id", ""))
+	card.charge_value = int(data.get("charge_value", 0))
+	card.discharge_target = int(data.get("discharge_target", 0)) as ActionData.DischargeTarget
 	var raw_statuses: Array = data.get("statuses_to_apply", [])
 	card.statuses_to_apply.clear()
 	for s: Variant in raw_statuses:

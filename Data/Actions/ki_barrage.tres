@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ActionData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/ActionData.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://Art/OffenceBasic.jpg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+id = "ki_barrage"
+display_name = "Ki Barrage"
+icon = ExtResource("2_icon")
+anim_pose = 3
+description = "Offence, Cost 1, Damage 1, Momentum 2, Discharge: Repeat"
+cost = 1
+damage = 1
+momentum_gain = 2
+expansion_id = "ki_dlc"
+discharge_target = 4

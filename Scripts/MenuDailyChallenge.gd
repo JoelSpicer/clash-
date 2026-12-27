@@ -1,11 +1,6 @@
 extends Control
 
-const CLASS_ORDER: Array[CharacterData.ClassType] = [
-	CharacterData.ClassType.HEAVY,
-	CharacterData.ClassType.PATIENT,
-	CharacterData.ClassType.QUICK,
-	CharacterData.ClassType.TECHNICAL,
-]
+const _LEGACY_REMOVED: bool = true
 
 var _store: Dictionary = {}
 var _config: Dictionary = {}
@@ -130,7 +125,7 @@ func _refresh_view() -> void:
 		cls_row.add_theme_constant_override("separation", 12)
 		_body_vb.add_child(cls_row)
 
-		for ct: CharacterData.ClassType in CLASS_ORDER:
+		for ct: CharacterData.ClassType in ClassFactory.get_playable_classes():
 			var cb: Button = Button.new()
 			var cname: String = ClassFactory.class_enum_to_string(ct)
 			cb.text = ("> " + cname + " <") if ct == _selected_class else cname

@@ -46,6 +46,9 @@ static func _pack_fighter(c: CharacterData, modifiers: Array) -> Dictionary:
 			"patient_buff_active": false,
 			"patient_bide_stacks": 0,
 			"has_bide_mechanic": false,
+			"has_ascended_mechanic": false,
+			"current_ki": 0,
+			"max_ki": CharacterData.MAX_KI,
 			"has_used_super": false,
 			"can_pay_with_hp": false,
 			"tiring_drains_hp": false,
@@ -64,6 +67,9 @@ static func _pack_fighter(c: CharacterData, modifiers: Array) -> Dictionary:
 		"patient_buff_active": c.patient_buff_active,
 		"patient_bide_stacks": c.patient_bide_stacks,
 		"has_bide_mechanic": c.has_bide_mechanic,
+		"has_ascended_mechanic": c.has_ascended_mechanic,
+		"current_ki": c.current_ki,
+		"max_ki": c.max_ki,
 		"has_used_super": c.has_used_super,
 		"can_pay_with_hp": c.can_pay_with_hp,
 		"tiring_drains_hp": c.tiring_drains_hp,
@@ -123,6 +129,8 @@ static func _apply_fighter(c: CharacterData, src: Dictionary) -> void:
 	c.combo_action_count = int(src.get("combo_action_count", c.combo_action_count))
 	c.patient_buff_active = bool(src.get("patient_buff_active", c.patient_buff_active))
 	c.patient_bide_stacks = int(src.get("patient_bide_stacks", c.patient_bide_stacks))
+	c.current_ki = int(src.get("current_ki", c.current_ki))
+	c.max_ki = int(src.get("max_ki", c.max_ki))
 	c.has_used_super = bool(src.get("has_used_super", c.has_used_super))
 
 
@@ -133,11 +141,13 @@ func compute_checksum() -> int:
 		match_state.priority_player,
 		int(p1.get("current_hp", 0)),
 		int(p1.get("current_sp", 0)),
+		int(p1.get("current_ki", 0)),
 		(p1.get("statuses", {}) as Dictionary).size(),
 		1 if match_state.p1_super_unlocked else 0,
 		match_state.p1_cost_limit,
 		int(p2.get("current_hp", 0)),
 		int(p2.get("current_sp", 0)),
+		int(p2.get("current_ki", 0)),
 		(p2.get("statuses", {}) as Dictionary).size(),
 		1 if match_state.p2_super_unlocked else 0,
 		match_state.p2_cost_limit,

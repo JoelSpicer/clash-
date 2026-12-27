@@ -9,7 +9,8 @@ extends Resource
 #
 #Add the if class == MAGE: logic in GameManager for their specific mechanic.
 
-enum ClassType { HEAVY, PATIENT, QUICK, TECHNICAL, NONE }
+enum ClassType { HEAVY, PATIENT, QUICK, TECHNICAL, NONE, ASCENDANT }
+const MAX_KI: int = 3
 
 # --- STATIC DATA ---
 @export var ai_profile: AIBehavior
@@ -46,6 +47,9 @@ enum ClassType { HEAVY, PATIENT, QUICK, TECHNICAL, NONE }
 @export var has_bide_mechanic: bool = false
 @export var has_keep_up_toggle: bool = false
 @export var has_technique_dropdown: bool = false
+@export var has_ascended_mechanic: bool = false
+@export var current_ki: int = 0
+@export var max_ki: int = MAX_KI
 @export var statuses: Dictionary = {}
 
 
@@ -63,7 +67,12 @@ func reset_stats(maintain_hp: bool = false) -> void:
 	combo_action_count = 0
 	patient_buff_active = false
 	patient_bide_stacks = 0
+	current_ki = 0
 	statuses.clear()
+
+
+func is_ascended() -> bool:
+	return has_ascended_mechanic and max_ki > 0 and current_ki >= max_ki
 
 
 func unlock_action(new_action: ActionData) -> void:
@@ -95,6 +104,13 @@ func _apply_level_up_stats(card_type: ActionData.Type) -> void:
 				max_hp += 1
 				max_sp += 1
 			elif card_type == ActionData.Type.DEFENCE: max_sp += 1
+
+		ClassType.ASCENDANT:
+			if card_type == ActionData.Type.OFFENCE:
+				max_sp += 1
+			elif card_type == ActionData.Type.DEFENCE:
+				max_hp += 1
+				max_sp += 1
 
 	current_hp = max_hp
 	current_sp = max_sp

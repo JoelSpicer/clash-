@@ -3,11 +3,13 @@ class_name CombatGlossary
 
 const KEYWORD_DEFS: Dictionary = {
 	"Block": "Reduce incoming damage by X",
+	"Charge": "Gain X Ki (max 3). Ki persists between clashes until Discharged.",
 	"Cost": "Lose X stamina",
 	"Counter": "You must have used an action with Create Opening in the previous clash",
 	"Create Opening": "Your opponent's next action cannot have a Cost trait higher than X",
 	"Damage": "Reduce your opponent's health by X",
 	"Defence": "Can only be used on the defensive. Gains the Recover 1 trait if this action deals no Damage.",
+	"Discharge": "Spend all current Ki to empower the listed stat (+1 per Ki spent). Still playable at 0 Ki at base stats.",
 	"Dodge": "You ignore the effects of your opponent's action if its total stamina cost is X or below",
 	"Fall Back": "Lose X momentum",
 	"Guard Break": "Ignore the 'Block X' trait of your opponent's action",

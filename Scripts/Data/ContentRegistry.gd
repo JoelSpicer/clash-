@@ -38,10 +38,13 @@ static func ensure_loaded() -> void:
 	_equipment_by_id.clear()
 	_sponsors_by_id.clear()
 
+	var ki_on: bool = true if SettingsManager == null else SettingsManager.is_ki_dlc_enabled()
 	for res: Resource in ResourceCatalog.load_dir(ACTIONS_DIR):
 		if res is ActionData:
 			var a: ActionData = res as ActionData
 			if a.is_struggle or a.display_name == "":
+				continue
+			if a.expansion_id == "ki_dlc" and not ki_on:
 				continue
 			var aid: StringName = a.get_id()
 			_actions_by_id[aid] = a
@@ -69,6 +72,15 @@ static func ensure_loaded() -> void:
 static func get_all_actions() -> Array[ActionData]:
 	ensure_loaded()
 	return _all_actions
+
+
+static func get_actions_for_expansion(exp_id: String) -> Array[ActionData]:
+	ensure_loaded()
+	var out: Array[ActionData] = []
+	for a: ActionData in _all_actions:
+		if a.expansion_id == exp_id:
+			out.append(a)
+	return out
 
 
 static func resolve_action_id(id_or_name: Variant) -> StringName:

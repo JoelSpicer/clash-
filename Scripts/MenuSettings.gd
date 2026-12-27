@@ -246,6 +246,18 @@ func _setup_combat_speed_and_dev_drawer() -> void:
 	_speed_btn.pressed.connect(_on_cycle_combat_speed)
 	video_vb.add_child(_speed_btn)
 
+	var ki_dlc_cb: CheckButton = CheckButton.new()
+	ki_dlc_cb.name = "KiDlcToggle"
+	ki_dlc_cb.text = "Ki Expansion DLC (Ascendant & Booster)"
+	ki_dlc_cb.custom_minimum_size = Vector2(0, 24)
+	ki_dlc_cb.add_theme_font_size_override("font_size", 11)
+	ki_dlc_cb.button_pressed = SettingsManager.is_ki_dlc_enabled()
+	ki_dlc_cb.toggled.connect(func(on: bool) -> void:
+		SettingsManager.update_ki_dlc_enabled(on)
+		AudioManager.play_sfx("ui_click")
+	)
+	video_vb.add_child(ki_dlc_cb)
+
 	video_vb.add_child(HSeparator.new())
 	var acc_hdr: Label = Label.new()
 	acc_hdr.text = "ACCESSIBILITY"

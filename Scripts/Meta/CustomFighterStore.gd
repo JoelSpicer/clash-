@@ -240,6 +240,7 @@ static func _get_class_root_id(class_type: CharacterData.ClassType) -> int:
 		CharacterData.ClassType.TECHNICAL: return 74
 		CharacterData.ClassType.PATIENT: return 75
 		CharacterData.ClassType.HEAVY: return 76
+		CharacterData.ClassType.ASCENDANT: return 77
 	return 76
 
 

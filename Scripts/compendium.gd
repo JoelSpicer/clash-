@@ -226,13 +226,8 @@ func _populate_card_library() -> void:
 	for basic_card: ActionData in ClassFactory.get_basic_actions():
 		_append_unique_card(_all_library_cards, seen_names, basic_card)
 
-	# 2. All Class Starter Actions (Heavy, Patient, Quick, Technical)
-	var class_order: Array[CharacterData.ClassType] = [
-		CharacterData.ClassType.HEAVY,
-		CharacterData.ClassType.PATIENT,
-		CharacterData.ClassType.QUICK,
-		CharacterData.ClassType.TECHNICAL,
-	]
+	# 2. All Class Starter Actions (active playable classes)
+	var class_order: Array[CharacterData.ClassType] = ClassFactory.get_playable_classes()
 	for ctype: CharacterData.ClassType in class_order:
 		if not ClassFactory.class_registry.has(ctype):
 			continue

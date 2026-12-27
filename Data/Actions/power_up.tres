@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ActionData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/ActionData.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://Art/DefenceBasic.jpg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+id = "power_up"
+display_name = "Power Up"
+icon = ExtResource("2_icon")
+anim_pose = 9
+description = "Defence, Opener, Cost 0, Charge 2, Fall Back 1"
+type = 1
+fall_back_value = 1
+is_opener = true
+expansion_id = "ki_dlc"
+charge_value = 2

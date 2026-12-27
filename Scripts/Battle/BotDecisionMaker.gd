@@ -163,6 +163,11 @@ static func choose_action(
 	var use_habits: bool = is_hard or is_very_hard or (brain is AIAdaptive)
 	var base_snap: CombatSnapshotScript = null
 	var opp_responses: Array[ActionData] = []
+	var has_discharge_in_deck: bool = false
+	for dc: ActionData in character.deck:
+		if dc != null and dc.discharge_target != ActionData.DischargeTarget.NONE:
+			has_discharge_in_deck = true
+			break
 	var sim_weight: float = 0.85 if is_very_hard else 0.50
 	if use_sim:
 		base_snap = CombatSnapshotScript.from_game_manager(GameManager, RunManager) as CombatSnapshotScript
@@ -236,7 +241,7 @@ static func choose_action(
 
 		if use_sim and base_snap != null and not opp_responses.is_empty():
 			score += sim_weight * _score_sim_lookahead(
-				sim_card, my_id, base_snap, opp_responses, brain, is_rage, use_habits, has_counter_in_deck
+				sim_card, my_id, base_snap, opp_responses, brain, is_rage, use_habits, has_counter_in_deck, has_discharge_in_deck
 			)
 
 		scored.append({ "card": cand["card"], "extra": extra, "score": score })
@@ -352,6 +357,14 @@ static func _score_very_hard_tactics(
 		# Respect Opponent Super threat: prefer high-damage interrupt / lethal / low-cost pressure
 		if opp_super_ready and card.damage >= opp.current_hp:
 			bonus += 45.0
+
+		# Ascendant / Ki awareness on offence
+		if me.has_ascended_mechanic and me.current_ki < me.max_ki and card.charge_value > 0 and not opp_super_ready:
+			bonus += 16.0 if (me.current_ki + card.charge_value >= me.max_ki) else 10.0
+		if me.is_ascended() and card.discharge_target == ActionData.DischargeTarget.NONE and card.damage > 0:
+			bonus += 8.0
+		if opp != null and opp.current_ki >= 2 and (card.guard_break or card.damage >= 3):
+			bonus += 10.0
 	else:
 		# Defending against an active attacker
 		if attacker_id != my_id and attacker_id != 0:
@@ -387,6 +400,13 @@ static func _score_very_hard_tactics(
 				if card.block_value >= 2 or card.dodge_value > 0 or card.is_parry:
 					bonus += 14.0
 
+			# Ascendant / Ki awareness on defence
+			if me.has_ascended_mechanic and me.current_ki < me.max_ki and card.charge_value > 0 and not opp_super_ready:
+				bonus += 16.0 if (me.current_ki + card.charge_value >= me.max_ki) else 10.0
+			if opp != null and opp.current_ki >= 2:
+				if card.dodge_value > 0 or card.is_parry or card.block_value >= 3:
+					bonus += 12.0
+
 	return bonus
 
 
@@ -411,10 +431,17 @@ static func _collect_opp_sim_responses(opponent: CharacterData, opp_id: int, use
 	legal.sort_custom(func(a: ActionData, b: ActionData) -> bool:
 		var wa: float = AIAdaptive.get_card_habit_weight(opp_id, a) if use_habits else 1.0
 		var wb: float = AIAdaptive.get_card_habit_weight(opp_id, b) if use_habits else 1.0
-		var ha: int = maxi(1, GameManager.get_effective_repeat_count(opponent, a, opp_opp_stat, false, false))
-		var hb: int = maxi(1, GameManager.get_effective_repeat_count(opponent, b, opp_opp_stat, false, false))
-		var sa: float = float(a.damage * ha * 4 + a.block_value * 2 + a.dodge_value * 2 + (6 if a.guard_break else 0) + (6 if a.is_parry else 0) + (10 if a.is_super else 0)) * wa
-		var sb: float = float(b.damage * hb * 4 + b.block_value * 2 + b.dodge_value * 2 + (6 if b.guard_break else 0) + (6 if b.is_parry else 0) + (10 if b.is_super else 0)) * wb
+		var opp_ki: int = opponent.current_ki if opponent != null else 0
+		var da: int = (a.damage + (opp_ki if a.discharge_target == ActionData.DischargeTarget.DAMAGE else 0))
+		var db: int = (b.damage + (opp_ki if b.discharge_target == ActionData.DischargeTarget.DAMAGE else 0))
+		var ha: int = maxi(1, GameManager.get_effective_repeat_count(opponent, a, opp_opp_stat, false, false)) + (opp_ki if a.discharge_target == ActionData.DischargeTarget.REPEAT else 0)
+		var hb: int = maxi(1, GameManager.get_effective_repeat_count(opponent, b, opp_opp_stat, false, false)) + (opp_ki if b.discharge_target == ActionData.DischargeTarget.REPEAT else 0)
+		var blka: int = a.block_value + (opp_ki if a.discharge_target == ActionData.DischargeTarget.BLOCK else 0)
+		var blkb: int = b.block_value + (opp_ki if b.discharge_target == ActionData.DischargeTarget.BLOCK else 0)
+		var ddga: int = a.dodge_value + (opp_ki if a.discharge_target == ActionData.DischargeTarget.DODGE else 0)
+		var ddgb: int = b.dodge_value + (opp_ki if b.discharge_target == ActionData.DischargeTarget.DODGE else 0)
+		var sa: float = float(da * ha * 4 + blka * 2 + ddga * 2 + (6 if a.guard_break else 0) + (6 if a.is_parry else 0) + (10 if a.is_super else 0)) * wa
+		var sb: float = float(db * hb * 4 + blkb * 2 + ddgb * 2 + (6 if b.guard_break else 0) + (6 if b.is_parry else 0) + (10 if b.is_super else 0)) * wb
 		return sa > sb
 	)
 	for i: int in range(mini(max_n, legal.size())):
@@ -439,7 +466,8 @@ static func _score_sim_lookahead(
 	brain: AIBehavior,
 	rage_active: bool,
 	use_habits: bool,
-	has_counter_in_deck: bool
+	has_counter_in_deck: bool,
+	has_discharge_in_deck: bool = false
 ) -> float:
 	if opp_responses.is_empty():
 		return 0.0
@@ -451,6 +479,11 @@ static func _score_sim_lookahead(
 	var pre_my_sp: int = int(pre_me.get("current_sp", 0))
 	var pre_my_bide: int = int(pre_me.get("patient_bide_stacks", 0))
 	var my_has_bide: bool = bool(pre_me.get("has_bide_mechanic", false))
+	var pre_my_ki: int = int(pre_me.get("current_ki", 0))
+	var my_max_ki: int = int(pre_me.get("max_ki", CharacterData.MAX_KI))
+	var my_has_asc: bool = bool(pre_me.get("has_ascended_mechanic", false))
+	var pre_opp_ki: int = int(pre_opp.get("current_ki", 0))
+	var opp_has_asc: bool = bool(pre_opp.get("has_ascended_mechanic", false))
 	var pre_my_statuses: int = _count_status_stacks(pre_me.get("statuses", {}))
 	var pre_opp_statuses: int = _count_status_stacks(pre_opp.get("statuses", {}))
 	var pre_opening: int = base_snap.match_state.p1_opening_stat if my_id == 1 else base_snap.match_state.p2_opening_stat
@@ -504,6 +537,19 @@ static func _score_sim_lookahead(
 			sc += 6.5 * brain.sim_w_setup * float(opp_stat_delta)
 		if my_has_bide and post_my_bide > pre_my_bide:
 			sc += 11.0 * brain.sim_w_setup * float(post_my_bide - pre_my_bide)
+		var post_my_ki: int = int(post_me.get("current_ki", 0))
+		var post_opp_ki: int = int(post_opp.get("current_ki", 0))
+		var ki_delta: int = post_my_ki - pre_my_ki
+		if ki_delta > 0:
+			sc += (7.5 + (2.5 if has_discharge_in_deck else 0.0)) * brain.sim_w_setup * float(ki_delta)
+			if my_has_asc and pre_my_ki < my_max_ki and post_my_ki >= my_max_ki:
+				sc += 10.0 * brain.sim_w_setup
+		elif ki_delta < 0:
+			sc -= 4.0 * brain.sim_w_setup * float(-ki_delta)
+			if my_has_asc and pre_my_ki >= my_max_ki and post_my_ki < my_max_ki:
+				sc -= 7.0 * brain.sim_w_setup
+		if post_opp_ki > pre_opp_ki:
+			sc -= (4.0 if opp_has_asc else 2.5) * float(post_opp_ki - pre_opp_ki)
 		var opp_status_delta: int = post_opp_statuses - pre_opp_statuses
 		if opp_status_delta > 0:
 			sc += 5.5 * brain.sim_w_setup * float(opp_status_delta)
@@ -538,6 +584,6 @@ static func _is_noop_offence(card: ActionData) -> bool:
 		and card.recover_value == 0 and card.heal_value == 0
 		and card.tiring == 0 and card.create_opening == 0
 		and card.opportunity == 0 and card.block_value == 0
-		and card.dodge_value == 0 and not card.feint
+		and card.dodge_value == 0 and card.charge_value == 0 and not card.feint
 		and card.multi_limit == 0 and card.statuses_to_apply.is_empty()
 	)

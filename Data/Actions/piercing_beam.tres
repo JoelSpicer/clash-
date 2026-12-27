@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ActionData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/ActionData.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://Art/OffenceBasic.jpg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+id = "piercing_beam"
+display_name = "Piercing Beam"
+icon = ExtResource("2_icon")
+anim_pose = 2
+description = "Offence, Cost 2, Damage 1, Guard Break, Momentum 2, Discharge: Damage"
+cost = 2
+damage = 1
+momentum_gain = 2
+guard_break = true
+expansion_id = "ki_dlc"
+discharge_target = 1

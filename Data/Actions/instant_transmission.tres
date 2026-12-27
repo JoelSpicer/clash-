@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ActionData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/ActionData.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://Art/DefenceBasic.jpg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+id = "instant_transmission"
+display_name = "Instant Transmission"
+icon = ExtResource("2_icon")
+anim_pose = 8
+description = "Defence, Cost 1, Dodge 1, Reversal, Discharge: Dodge"
+type = 1
+cost = 1
+dodge_value = 1
+reversal = true
+expansion_id = "ki_dlc"
+discharge_target = 3

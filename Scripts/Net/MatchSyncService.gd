@@ -20,6 +20,8 @@ static func build_snapshot_payload(gm: Node, run_mgr: Node) -> Dictionary:
 		"p2_bide": gm.p2_data.patient_buff_active,
 		"p1_bide_stacks": gm.p1_data.patient_bide_stacks,
 		"p2_bide_stacks": gm.p2_data.patient_bide_stacks,
+		"p1_ki": gm.p1_data.current_ki,
+		"p2_ki": gm.p2_data.current_ki,
 		"p1_used_super": gm.p1_data.has_used_super,
 		"p2_used_super": gm.p2_data.has_used_super,
 		"p1_locked_card_data": CombatRulesScript.serialize_action_snapshot(gm.state.p1_locked_card),
@@ -50,6 +52,8 @@ static func apply_snapshot_payload(gm: Node, run_mgr: Node, snapshot: Dictionary
 	gm.p2_data.patient_buff_active = bool(snapshot.get("p2_bide", gm.p2_data.patient_buff_active))
 	gm.p1_data.patient_bide_stacks = int(snapshot.get("p1_bide_stacks", 1 if gm.p1_data.patient_buff_active else 0))
 	gm.p2_data.patient_bide_stacks = int(snapshot.get("p2_bide_stacks", 1 if gm.p2_data.patient_buff_active else 0))
+	gm.p1_data.current_ki = int(snapshot.get("p1_ki", gm.p1_data.current_ki))
+	gm.p2_data.current_ki = int(snapshot.get("p2_ki", gm.p2_data.current_ki))
 	gm.p1_data.has_used_super = bool(snapshot.get("p1_used_super", gm.p1_data.has_used_super))
 	gm.p2_data.has_used_super = bool(snapshot.get("p2_used_super", gm.p2_data.has_used_super))
 

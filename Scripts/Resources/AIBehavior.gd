@@ -120,6 +120,20 @@ func score_action(card: ActionData, me: CharacterData, opp: CharacterData, my_id
 	if me.combo_sp_recovery_rate > 0 and hits >= 2 and card.type == ActionData.Type.OFFENCE:
 		score += float(hits) * 4.0
 
+	if card.charge_value > 0 and me.current_ki < me.max_ki:
+		var gainable: int = mini(card.charge_value * hits, me.max_ki - me.current_ki)
+		score += float(gainable) * 6.0 * w_tech
+		if me.has_ascended_mechanic and me.current_ki + gainable >= me.max_ki:
+			score += 9.0
+
+	if card.discharge_target != ActionData.DischargeTarget.NONE and me.current_ki > 0:
+		if me.current_ki >= 2:
+			score += float(me.current_ki) * 7.5 * w_dmg
+		elif me.has_ascended_mechanic:
+			score -= 2.0
+		else:
+			score += float(me.current_ki) * 4.0
+
 	# 6. Survival instinct (only when hurt)
 	if me.current_hp < panic_hp_threshold and me.current_hp < me.max_hp:
 		score += (float(card.block_value) * 8.0 * w_def) + (float(card.heal_value * hits) * 15.0 * w_def) + (14.0 * w_def)

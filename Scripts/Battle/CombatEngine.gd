@@ -79,11 +79,18 @@ static func resolve_clash(snapshot: CombatSnapshotScript, p1_input: Dictionary, 
 	var is_initial_clash: bool = (st.momentum == 0)
 	var p1_started_injured: bool = _has_status(s, 1, "Injured")
 	var p2_started_injured: bool = _has_status(s, 2, "Injured")
+	var p1_ascended: bool = _is_ascended(s.p1)
+	var p2_ascended: bool = _is_ascended(s.p2)
 
-	var p1_hits: int = _pay_cost_for_hits(s, 1, st.p1_action_queue, events)
-	var p2_hits: int = _pay_cost_for_hits(s, 2, st.p2_action_queue, events)
+	var p1_hits: int = _pay_cost_for_hits(s, 1, st.p1_action_queue, p1_ascended, events)
+	var p2_hits: int = _pay_cost_for_hits(s, 2, st.p2_action_queue, p2_ascended, events)
 	var p1_active: bool = (p1_hits > 0)
 	var p2_active: bool = (p2_hits > 0)
+
+	if p1_active:
+		p1_hits = _apply_discharge(s, 1, st.p1_action_queue, p1_hits, events)
+	if p2_active:
+		p2_hits = _apply_discharge(s, 2, st.p2_action_queue, p2_hits, events)
 
 	var p1_consumed_bide: bool = false
 	var p2_consumed_bide: bool = false
@@ -136,8 +143,8 @@ static func resolve_clash(snapshot: CombatSnapshotScript, p1_input: Dictionary, 
 	var p2_parries: bool = (p2_active and st.p2_action_queue.is_parry)
 
 	var daily_mom_bonus: int = 1 if (bool(s.rules.get("is_daily_mode", false)) and str(s.rules.get("daily_mutator", "")) == "DOUBLE_MOMENTUM") else 0
-	var p1_total_gain: int = _calculate_projected_momentum(st, 1, st.p1_action_queue, p1_active, p1_hits) + ((daily_mom_bonus * p1_reps) if (p1_active and st.p1_action_queue.momentum_gain > 0) else 0)
-	var p2_total_gain: int = _calculate_projected_momentum(st, 2, st.p2_action_queue, p2_active, p2_hits) + ((daily_mom_bonus * p2_reps) if (p2_active and st.p2_action_queue.momentum_gain > 0) else 0)
+	var p1_total_gain: int = _calculate_projected_momentum(st, 1, st.p1_action_queue, p1_active, p1_hits, p1_ascended) + ((daily_mom_bonus * p1_reps) if (p1_active and st.p1_action_queue.momentum_gain > 0) else 0)
+	var p2_total_gain: int = _calculate_projected_momentum(st, 2, st.p2_action_queue, p2_active, p2_hits, p2_ascended) + ((daily_mom_bonus * p2_reps) if (p2_active and st.p2_action_queue.momentum_gain > 0) else 0)
 
 	var p1_stolen: int = p2_total_gain if p1_parries else 0
 	var p2_stolen: int = p1_total_gain if p2_parries else 0
@@ -308,11 +315,40 @@ static func _get_attacker(s: CombatSnapshotScript) -> int:
 	return 1 if st.momentum <= int(s.rules.get("momentum_p1_max", 4)) else 2
 
 
-static func _get_effective_repeat_count(f: Dictionary, card: ActionData, opp_val: int, is_free: bool, rage_is_on: bool) -> int:
+static func _is_ascended(f: Dictionary) -> bool:
+	var max_ki: int = int(f.get("max_ki", CharacterData.MAX_KI))
+	return bool(f.get("has_ascended_mechanic", false)) and max_ki > 0 and int(f.get("current_ki", 0)) >= max_ki
+
+
+static func _apply_discharge(s: CombatSnapshotScript, player_id: int, card: ActionData, hits: int, events: Array[Dictionary]) -> int:
+	if card == null or card.discharge_target == ActionData.DischargeTarget.NONE:
+		return hits
+	var f: Dictionary = _get_fighter(s, player_id)
+	var cur_ki: int = int(f.get("current_ki", 0))
+	if cur_ki <= 0:
+		return hits
+	f["current_ki"] = 0
+	match card.discharge_target:
+		ActionData.DischargeTarget.DAMAGE:
+			card.damage += cur_ki
+		ActionData.DischargeTarget.BLOCK:
+			card.block_value += cur_ki
+		ActionData.DischargeTarget.DODGE:
+			card.dodge_value += cur_ki
+		ActionData.DischargeTarget.MOMENTUM:
+			card.momentum_gain += cur_ki
+		ActionData.DischargeTarget.REPEAT:
+			hits += cur_ki
+	events.append({ "type": "callout", "target_id": player_id, "text": "DISCHARGE! (%d KI)" % cur_ki, "color": Color(1.0, 0.85, 0.25) })
+	events.append({ "type": "log", "text": ">> P%d %s (+%d from %d Ki)" % [player_id, card.get_discharge_label(), cur_ki, cur_ki] })
+	return hits
+
+
+static func _get_effective_repeat_count(f: Dictionary, card: ActionData, opp_val: int, is_free: bool, rage_is_on: bool, ascended: bool = false) -> int:
 	var max_reps: int = maxi(1, card.repeat_count)
 	if is_free:
 		return max_reps
-	var single_cost: int = maxi(0, card.cost)
+	var single_cost: int = maxi(0, card.cost - (1 if ascended else 0))
 	var first_hit_cost: int = maxi(0, single_cost - opp_val)
 	if single_cost == 0:
 		return max_reps
@@ -331,7 +367,7 @@ static func _get_effective_repeat_count(f: Dictionary, card: ActionData, opp_val
 	return 0
 
 
-static func _pay_cost_for_hits(s: CombatSnapshotScript, player_id: int, card: ActionData, events: Array[Dictionary]) -> int:
+static func _pay_cost_for_hits(s: CombatSnapshotScript, player_id: int, card: ActionData, ascended: bool, events: Array[Dictionary]) -> int:
 	var f: Dictionary = _get_fighter(s, player_id)
 	var st: MatchState = s.match_state
 	var is_free: bool = (st.p1_locked_card != null if player_id == 1 else st.p2_locked_card != null)
@@ -339,7 +375,7 @@ static func _pay_cost_for_hits(s: CombatSnapshotScript, player_id: int, card: Ac
 	var opp_val: int = _get_opportunity(st, player_id)
 	var can_hp: bool = bool(f.get("can_pay_with_hp", false))
 
-	var hits: int = _get_effective_repeat_count(f, card, opp_val, is_free, rage_is_on)
+	var hits: int = _get_effective_repeat_count(f, card, opp_val, is_free, rage_is_on, ascended)
 	if hits <= 0:
 		if rage_is_on and can_hp:
 			events.append({ "type": "log", "text": ">> RAGE failed! Not enough HP." })
@@ -347,7 +383,7 @@ static func _pay_cost_for_hits(s: CombatSnapshotScript, player_id: int, card: Ac
 			events.append({ "type": "log", "text": ">> P" + str(player_id) + " Out of SP! Action Fails!" })
 		return 0
 
-	var single_cost: int = maxi(0, card.cost)
+	var single_cost: int = maxi(0, card.cost - (1 if ascended else 0))
 	var first_hit_cost: int = maxi(0, single_cost - opp_val)
 	var total_cost: int = 0 if is_free else (first_hit_cost + single_cost * (hits - 1))
 
@@ -403,14 +439,27 @@ static func _apply_phase_1_self_effects(s: CombatSnapshotScript, owner_id: int, 
 			if _has_status(s, owner_id, "Injured"):
 				_remove_status(s, owner_id, "Injured", events)
 				events.append({ "type": "log", "text": ">> P" + str(owner_id) + " cures Injury!" })
+	if my_card.charge_value > 0:
+		var prev_ki: int = int(f.get("current_ki", 0))
+		var max_ki: int = int(f.get("max_ki", CharacterData.MAX_KI))
+		var added_ki: int = my_card.charge_value * total_hits
+		var new_ki: int = mini(prev_ki + added_ki, max_ki)
+		f["current_ki"] = new_ki
+		var actual_gain: int = new_ki - prev_ki
+		if actual_gain > 0:
+			events.append({ "type": "callout", "target_id": owner_id, "text": "+%d KI" % actual_gain, "color": Color(0.25, 0.92, 1.0) })
+			events.append({ "type": "log", "text": ">> P%d charges +%d Ki (%d/%d)." % [owner_id, actual_gain, new_ki, max_ki] })
+			if bool(f.get("has_ascended_mechanic", false)) and new_ki >= max_ki and prev_ki < max_ki:
+				events.append({ "type": "callout", "target_id": owner_id, "text": "ASCENDED!", "color": Color(1.0, 0.88, 0.25) })
+				events.append({ "type": "log", "text": ">> P%d enters Ascended Form!" % owner_id })
 
 
-static func _calculate_projected_momentum(st: MatchState, player_id: int, card: ActionData, is_active: bool, hits: int) -> int:
+static func _calculate_projected_momentum(st: MatchState, player_id: int, card: ActionData, is_active: bool, hits: int, ascended: bool = false) -> int:
 	if not is_active:
 		return 0
 	var opp_val: int = _get_opportunity(st, player_id)
 	var total_hits: int = hits if hits > 0 else maxi(1, card.repeat_count)
-	return (card.momentum_gain * total_hits) + opp_val
+	return (card.momentum_gain * total_hits) + opp_val + (1 if ascended else 0)
 
 
 static func _apply_wall_crush(s: CombatSnapshotScript, player_id: int, amount: int, events: Array[Dictionary]) -> void:

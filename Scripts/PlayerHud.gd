@@ -614,6 +614,11 @@ func _update_status_icons(character: CharacterData, opportunity: int, opening: i
 		_add_icon("Opportunity", "OPP +%d" % opportunity, "Opportunity: Next action costs %d less SP & gains +%d Momentum" % [opportunity, opportunity], UITheme.FOIL_GOLD)
 	if opening > 0:
 		_add_icon("Opening", "OPEN %d" % opening, "Opening Lvl %d: Vulnerable to Counters" % opening, Color(1.0, 0.60, 0.20))
+	if character.current_ki > 0 or character.has_ascended_mechanic:
+		var ki_col: Color = UITheme.FOIL_GOLD if character.current_ki >= character.max_ki else Color(0.25, 0.92, 1.0)
+		_add_icon("Ki", "KI %d/%d" % [character.current_ki, character.max_ki], "Ki: %d/%d (Spent on Discharge actions)" % [character.current_ki, character.max_ki], ki_col)
+	if character.is_ascended():
+		_add_icon("Ascended", "✦ ASCENDED", "Ascended Form: Actions cost -1 SP (min 0) and gain +1 Momentum", UITheme.FOIL_GOLD)
 
 	for s_name: Variant in character.statuses:
 		var s_str: String = str(s_name)

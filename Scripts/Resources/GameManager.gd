@@ -436,7 +436,8 @@ func get_effective_repeat_count(character: CharacterData, card: ActionData, opp_
 	var max_reps: int = max(1, card.repeat_count)
 	if is_free:
 		return max_reps
-	var single_cost: int = max(0, card.cost)
+	var asc_disc: int = 1 if (character != null and character.is_ascended()) else 0
+	var single_cost: int = max(0, card.cost - asc_disc)
 	var first_hit_cost: int = max(0, single_cost - opp_val)
 	if single_cost == 0:
 		return max_reps

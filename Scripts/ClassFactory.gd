@@ -8,20 +8,23 @@ var class_registry: Dictionary = {
 	CharacterData.ClassType.HEAVY: preload("res://Data/Classes/HeavyClass.tres"),
 	CharacterData.ClassType.PATIENT: preload("res://Data/Classes/PatientClass.tres"),
 	CharacterData.ClassType.QUICK: preload("res://Data/Classes/QuickClass.tres"),
-	CharacterData.ClassType.TECHNICAL: preload("res://Data/Classes/TechnicalClass.tres")
+	CharacterData.ClassType.TECHNICAL: preload("res://Data/Classes/TechnicalClass.tres"),
+	CharacterData.ClassType.ASCENDANT: preload("res://Data/Classes/AscendantClass.tres")
 }
 # --- SHARED DATA: THE SKILL TREE MAP ---
 # (Moved here so both the UI and the Enemy Generator can read it)
 const TREE_CONNECTIONS = {
 	3:[14,15], 5:[6,12], 6:[5,12,73], 10:[11,16], 11:[10,12,15], 12:[5,6,11,73],
-	14:[3,15,21,73], 15:[3,11,14,16], 16:[10,15,24], 21:[14,28,30], 24:[16,32,34],
-	28:[21,34,35], 30:[21], 32:[24,44,45,75], 34:[24,28,41,74], 35:[28,41,42,36],
+	14:[3,15,21,73,81], 15:[3,11,14,16], 16:[10,15,24], 21:[14,28,30], 24:[16,32,34],
+	28:[21,34,35], 30:[21], 32:[24,44,45,75,80], 34:[24,28,41,74], 35:[28,41,42,36],
 	36:[35], 37:[45], 41:[34,35,47,50,74], 42:[35,52,58], 43:[52], 44:[32,52,53],
 	45:[32,37,48,54,75], 47:[41,50], 48:[45,55,75], 50:[41,47,56], 52:[42,43,44,59,60],
 	53:[44,54,60], 54:[45,53,55,63], 55:[48,54], 56:[50,57], 57:[56,58,65],
 	58:[42,57,59,71], 59:[52,58,65,76], 60:[52,53,68,76], 63:[54,68],
 	65:[57,59,71,76], 68:[60,63,71], 71:[58,65,68],
-	73:[6,12,14], 74:[34,41,47], 75:[32,45,48], 76:[59,60,65]
+	73:[6,12,14], 74:[34,41,47], 75:[32,45,48], 76:[59,60,65],
+	77:[80,81], 80:[32,77,82,83], 81:[14,77,84,85],
+	82:[80,83], 83:[80,82,85], 84:[81,85], 85:[81,83,84,86], 86:[85]
 }
 
 # Also need the ID-to-Name mapping for the generator to find files
@@ -36,7 +39,10 @@ const ID_TO_NAME_MAP = {
 	54:"Retreating Defence", 55:"Resounding Counter", 56:"Read Defence", 57:"Headbutt",
 	58:"Lariat", 59:"Master Heavy", 60:"Master Block", 63:"Tiring Parry",
 	65:"Drive Forward", 68:"Create Space", 71:"Drop Kick",
-	73:"Quick", 74:"Technical", 75:"Patient", 76:"Heavy"
+	73:"Quick", 74:"Technical", 75:"Patient", 76:"Heavy",
+	77:"Ascendant",
+	80:"Meditative Guard", 81:"Ki Strike", 82:"Instant Transmission",
+	83:"Energy Barrier", 84:"Ki Barrage", 85:"Piercing Beam", 86:"Spirit Beam"
 }
 
 const ACTION_NAME_TO_FILE: Dictionary = {
@@ -45,7 +51,25 @@ const ACTION_NAME_TO_FILE: Dictionary = {
 	"create space": "push_kick",
 }
 
-const CLASS_ROOT_IDS: Array[int] = [73, 74, 75, 76]
+const CLASS_ROOT_IDS: Array[int] = [73, 74, 75, 76, 77]
+
+
+func is_class_enabled(type: CharacterData.ClassType) -> bool:
+	if type == CharacterData.ClassType.ASCENDANT:
+		return true if SettingsManager == null else SettingsManager.is_ki_dlc_enabled()
+	return class_registry.has(type)
+
+
+func get_playable_classes() -> Array[CharacterData.ClassType]:
+	var types: Array[CharacterData.ClassType] = [
+		CharacterData.ClassType.HEAVY,
+		CharacterData.ClassType.PATIENT,
+		CharacterData.ClassType.QUICK,
+		CharacterData.ClassType.TECHNICAL,
+	]
+	if is_class_enabled(CharacterData.ClassType.ASCENDANT):
+		types.append(CharacterData.ClassType.ASCENDANT)
+	return types
 
 const AI_PRESETS: Array[AIBehavior] = [
 	preload("res://Data/AI/AIAggressive.tres"),
@@ -169,6 +193,7 @@ func create_leveled_fighter(
 			CharacterData.ClassType.TECHNICAL: root_id = 74
 			CharacterData.ClassType.PATIENT: root_id = 75
 			CharacterData.ClassType.HEAVY: root_id = 76
+			CharacterData.ClassType.ASCENDANT: root_id = 77
 
 		var distances: Dictionary = get_tree_distances(root_id)
 		var own_super: ActionData = get_class_super(selected_class)
@@ -180,11 +205,14 @@ func create_leveled_fighter(
 
 		for _i: int in range(cards_to_draft):
 			var eligible_ids: Array[int] = []
+			var ki_on: bool = true if SettingsManager == null else SettingsManager.is_ki_dlc_enabled()
 			for cand_id: int in candidate_ids:
 				var cand_name: Variant = ID_TO_NAME_MAP.get(cand_id)
 				if cand_name != null:
 					var cand_card: ActionData = find_action_resource(str(cand_name))
 					if cand_card != null and not _has_card(bot_data.unlocked_actions, cand_card):
+						if cand_card.expansion_id == "ki_dlc" and not ki_on:
+							continue
 						var super_ok: bool = (not cand_card.is_super) or (own_super != null and cand_card.display_name == own_super.display_name)
 						if super_ok and can_draft_action(cand_card, bot_data.unlocked_actions):
 							eligible_ids.append(cand_id)
@@ -227,12 +255,7 @@ func create_leveled_fighter(
 
 
 func create_random_enemy(level: int, _difficulty: GameManager.Difficulty) -> CharacterData:
-	var types: Array[CharacterData.ClassType] = [
-		CharacterData.ClassType.HEAVY,
-		CharacterData.ClassType.QUICK,
-		CharacterData.ClassType.TECHNICAL,
-		CharacterData.ClassType.PATIENT,
-	]
+	var types: Array[CharacterData.ClassType] = get_playable_classes()
 	var selected_class: CharacterData.ClassType = types.pick_random()
 	var bot_data: CharacterData = create_leveled_fighter(selected_class, level, false)
 	DebugLog.log("\n=== ENEMY GENERATED (" + str(selected_class) + ") ===")
@@ -252,6 +275,8 @@ func get_class_super(type: CharacterData.ClassType) -> ActionData:
 			return find_action_resource("Overwhelming Aura")
 		CharacterData.ClassType.HEAVY:
 			return find_action_resource("Final Strike")
+		CharacterData.ClassType.ASCENDANT:
+			return find_action_resource("Spirit Beam")
 	return null
 
 ## Procedurally generates a scaling boss fighter with one or more BossModifierData traits.
@@ -346,6 +371,7 @@ func get_class_sprite_frames(type: CharacterData.ClassType) -> SpriteFrames:
 		CharacterData.ClassType.PATIENT: path = "res://Data/Sprites/PatientFrames.tres"
 		CharacterData.ClassType.QUICK: path = "res://Data/Sprites/QuickFrames.tres"
 		CharacterData.ClassType.TECHNICAL: path = "res://Data/Sprites/TechnicalFrames.tres"
+		CharacterData.ClassType.ASCENDANT: path = "res://Data/Sprites/PatientFrames.tres"
 		_: path = "res://Data/Sprites/PatientFrames.tres"
 	var frames: SpriteFrames = ResourceLoader.load(path) as SpriteFrames if ResourceLoader.exists(path) else null
 	_sprite_frames_cache[key] = frames
@@ -561,6 +587,7 @@ func create_character(type: CharacterData.ClassType, player_name: String, bypass
 	char_data.has_bide_mechanic = def.has_bide_mechanic
 	char_data.has_keep_up_toggle = def.has_keep_up_toggle
 	char_data.has_technique_dropdown = def.has_technique_dropdown
+	char_data.has_ascended_mechanic = def.has_ascended_mechanic
 	
 	# 2. Library (Duplicate the array so we don't modify the Resource)
 	char_data.unlocked_actions = get_starting_deck(type)
