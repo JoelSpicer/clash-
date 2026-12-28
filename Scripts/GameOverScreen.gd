@@ -307,8 +307,15 @@ func _build_deciding_factor_line(tape: Dictionary) -> String:
 		if s > best_score:
 			best_score = s
 			best_text = str(e["text"])
-	return "[color=#facc15][b]WHAT DECIDED THIS FIGHT:[/b][/color] %s's %s · Damage %d vs %d" % [
-		w_name, best_text, int(cb["p1_damage"]), int(cb["p2_damage"])
+	var d_count: int = int(cb.get("total_discharges", 0))
+	var a_count: int = int(cb.get("total_ambushes", 0))
+	var extra_tag: String = ""
+	if d_count > 0:
+		extra_tag += " · %d Discharge%s" % [d_count, "s" if d_count != 1 else ""]
+	if a_count > 0:
+		extra_tag += " · %d Ambush%s" % [a_count, "es" if a_count != 1 else ""]
+	return "[color=#facc15][b]WHAT DECIDED THIS FIGHT:[/b][/color] %s's %s · Damage %d vs %d%s" % [
+		w_name, best_text, int(cb["p1_damage"]), int(cb["p2_damage"]), extra_tag
 	]
 
 

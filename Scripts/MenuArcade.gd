@@ -185,18 +185,24 @@ func _apply_modern_panel_chrome() -> void:
 			legacy_diff_lbl.visible = false
 
 func _sync_dlc_classes() -> void:
-	var ki_on: bool = true if SettingsManager == null else SettingsManager.is_ki_dlc_enabled()
-	var existing_idx: int = -1
-	for i: int in range(base_classes.size()):
-		if base_classes[i] != null and base_classes[i].class_type == CharacterData.ClassType.ASCENDANT:
-			existing_idx = i
-			break
-	if ki_on and existing_idx == -1:
-		var asc_res: ClassDefinition = ClassFactory.class_registry.get(CharacterData.ClassType.ASCENDANT) as ClassDefinition
-		if asc_res != null:
-			base_classes.append(asc_res)
-	elif not ki_on and existing_idx != -1:
-		base_classes.remove_at(existing_idx)
+	var dlc_defs: Array[Dictionary] = [
+		{ "type": CharacterData.ClassType.ASCENDANT, "on": true if SettingsManager == null else SettingsManager.is_ki_dlc_enabled() },
+		{ "type": CharacterData.ClassType.SHINOBI, "on": true if SettingsManager == null else SettingsManager.is_ninja_dlc_enabled() },
+	]
+	for dd: Dictionary in dlc_defs:
+		var ct: CharacterData.ClassType = dd["type"] as CharacterData.ClassType
+		var is_on: bool = bool(dd["on"])
+		var existing_idx: int = -1
+		for i: int in range(base_classes.size()):
+			if base_classes[i] != null and base_classes[i].class_type == ct:
+				existing_idx = i
+				break
+		if is_on and existing_idx == -1:
+			var res_c: ClassDefinition = ClassFactory.class_registry.get(ct) as ClassDefinition
+			if res_c != null:
+				base_classes.append(res_c)
+		elif not is_on and existing_idx != -1:
+			base_classes.remove_at(existing_idx)
 
 
 # --- NEW: DYNAMIC SECTION GENERATION ---
@@ -215,7 +221,7 @@ func _generate_lists() -> void:
 	
 	for i in range(base_classes.size()):
 		var def: ClassDefinition = base_classes[i]
-		var is_unlocked: bool = (def.class_named == "Heavy") or (def.class_type == CharacterData.ClassType.ASCENDANT and ClassFactory.is_class_enabled(CharacterData.ClassType.ASCENDANT)) or (def.class_named in RunManager.meta_data.unlocked_classes)
+		var is_unlocked: bool = (def.class_named == "Heavy") or ((def.class_type == CharacterData.ClassType.ASCENDANT or def.class_type == CharacterData.ClassType.SHINOBI) and ClassFactory.is_class_enabled(def.class_type)) or (def.class_named in RunManager.meta_data.unlocked_classes)
 		
 		if is_unlocked:
 			_create_button(class_grid, i, def.class_named, def.portrait, false)

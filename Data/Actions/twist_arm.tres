@@ -8,7 +8,8 @@ script = ExtResource("1_w8y5u")
 id = "twist_arm"
 display_name = "Twist Arm"
 icon = ExtResource("1_lckkf")
-description = "Offence, Injure"
+description = "Offence, Momentum 1, Injure"
+momentum_gain = 1
 statuses_to_apply = Array[Dictionary]([{
 "amount": 1,
 "name": "Injured",

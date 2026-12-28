@@ -749,6 +749,58 @@ static func build_all_trials() -> Array[TrialData]:
 			"turn_limit": 1, "require_enemy_ko": true,
 		}))
 
+	# ==========================================================================
+	# SHINOBI EXPANSION DLC TRIALS (2 Trials — Gated on SettingsManager.is_ninja_dlc_enabled())
+	# ==========================================================================
+	if SettingsManager == null or SettingsManager.is_ninja_dlc_enabled():
+		trials.append(_make_trial({
+			"id": "passive_shinobi_clone",
+			"title": "Shadow Duplicate",
+			"category": TrialData.Category.PASSIVES_AND_HYBRIDS,
+			"order": 33,
+			"difficulty": 2,
+			"expansion_id": "ninja_dlc",
+			"focus_trait": "SHADOW CLONE + DODGE",
+			"objective_short": "Create a Shadow Clone with Dodge and KO Sensei on Clash 2",
+			"briefing_text": "Sensei steps back with Basic Positioning (Cost 0, Fall Back 1). Dodge cleanly to spawn a Shadow Clone as Momentum shifts to your side, then break through Basic Block with your Clone's bonus Damage!",
+			"hint_text": "Clash 1: Play Basic Dodge (Dodge 2 vs Cost 0) to spawn a Shadow Clone. Clash 2: Play Basic Light — your Clone boosts it from 1 to 2 Dmg (1 through Block 1), finishing the 1 HP Sensei!",
+			"lesson_summary": "Shinobi's passive creates a Shadow Clone whenever you cleanly Dodge an attack. Clones grant +1 Damage on your next attack or absorb 1 incoming damage!",
+			"token_reward": 8,
+			"p1_name": "Shinobi Trainee", "p1_class": CharacterData.ClassType.SHINOBI,
+			"p1_max_hp": 5, "p1_start_hp": 5, "p1_max_sp": 4, "p1_start_sp": 4,
+			"p1_cards": ["Shadow Step", "Basic Block", "Basic Light"],
+			"p2_max_hp": 1, "p2_start_hp": 1, "p2_max_sp": 5, "p2_start_sp": 5,
+			"p2_cards": ["Basic Positioning", "Basic Block"],
+			"start_momentum": 5, "start_combo_attacker": 2,
+			"bot_moves": ["Basic Positioning", "Basic Block"],
+			"show_enemy_intent": true,
+			"turn_limit": 2, "require_enemy_ko": true,
+		}))
+
+		trials.append(_make_trial({
+			"id": "puzzle_shinobi_ambush",
+			"title": "Strike From Smoke",
+			"category": TrialData.Category.TACTICAL_PUZZLE,
+			"order": 34,
+			"difficulty": 2,
+			"expansion_id": "ninja_dlc",
+			"focus_trait": "SMOKE + AMBUSH",
+			"objective_short": "Use Smoke to create a Clone and KO the 3 HP Sensei through Perfect Block",
+			"briefing_text": "Sensei resets with Basic Positioning on Clash 1 and defends with Perfect Block (Block 4) on Clash 2. Set up a Shadow Clone from Smoke so Kunai Toss triggers Ambush (Guard Break +1 Dmg) AND Clone Strike (+1 Dmg)!",
+			"hint_text": "Clash 1: Play Substitution (Dodge 1, Smoke) to create a Shadow Clone. Clash 2: Play Kunai Toss (Dmg 1, Ambush) — Ambush (+1 Dmg, Guard Break) + Clone Strike (+1 Dmg) = 3 unblockable lethal damage!",
+			"lesson_summary": "Combining Smoke with Ambush turns even a 0-SP Kunai Toss into a devastating 3-damage Guard Break finisher!",
+			"token_reward": 8,
+			"p1_name": "Shinobi", "p1_class": CharacterData.ClassType.SHINOBI,
+			"p1_max_hp": 5, "p1_start_hp": 5, "p1_max_sp": 4, "p1_start_sp": 4,
+			"p1_cards": ["Substitution", "Basic Block", "Kunai Toss", "Basic Light"],
+			"p2_max_hp": 3, "p2_start_hp": 3, "p2_max_sp": 5, "p2_start_sp": 5,
+			"p2_cards": ["Basic Positioning", "Perfect Block"],
+			"start_momentum": 5, "start_combo_attacker": 2,
+			"bot_moves": ["Basic Positioning", "Perfect Block"],
+			"show_enemy_intent": true,
+			"turn_limit": 2, "require_enemy_ko": true,
+		}))
+
 	return trials
 
 

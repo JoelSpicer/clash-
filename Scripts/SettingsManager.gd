@@ -21,7 +21,8 @@ var settings_data: Dictionary = {
 	},
 	"gameplay": {
 		"combat_speed": 1.0,
-		"ki_dlc_enabled": true
+		"ki_dlc_enabled": true,
+		"ninja_dlc_enabled": true
 	},
 	"accessibility": {
 		"reduce_motion": false,
@@ -59,6 +60,7 @@ func load_settings() -> void:
 	settings_data.video.contrast = config.get_value("video", "contrast", 1.0)
 	settings_data.gameplay.combat_speed = clampf(float(config.get_value("gameplay", "combat_speed", 1.0)), 0.5, 2.0)
 	settings_data.gameplay.ki_dlc_enabled = bool(config.get_value("gameplay", "ki_dlc_enabled", true))
+	settings_data.gameplay.ninja_dlc_enabled = bool(config.get_value("gameplay", "ninja_dlc_enabled", true))
 	settings_data.accessibility.reduce_motion = bool(config.get_value("accessibility", "reduce_motion", false))
 	settings_data.accessibility.high_contrast_text = bool(config.get_value("accessibility", "high_contrast_text", false))
 	settings_data.accessibility.colorblind_markers = bool(config.get_value("accessibility", "colorblind_markers", false))
@@ -80,6 +82,7 @@ func save_settings() -> void:
 	config.set_value("video", "contrast", settings_data.video.contrast)
 	config.set_value("gameplay", "combat_speed", settings_data.gameplay.combat_speed)
 	config.set_value("gameplay", "ki_dlc_enabled", settings_data.gameplay.ki_dlc_enabled)
+	config.set_value("gameplay", "ninja_dlc_enabled", settings_data.gameplay.ninja_dlc_enabled)
 	config.set_value("accessibility", "reduce_motion", settings_data.accessibility.reduce_motion)
 	config.set_value("accessibility", "high_contrast_text", settings_data.accessibility.high_contrast_text)
 	config.set_value("accessibility", "colorblind_markers", settings_data.accessibility.colorblind_markers)
@@ -180,6 +183,7 @@ func update_combat_speed(mult: float) -> void:
 
 
 signal ki_dlc_toggled(enabled: bool)
+signal ninja_dlc_toggled(enabled: bool)
 
 
 func is_ki_dlc_enabled() -> bool:
@@ -192,6 +196,18 @@ func update_ki_dlc_enabled(enabled: bool) -> void:
 	ContentRegistry.invalidate_cache()
 	CardCollectionStore.invalidate_cache()
 	ki_dlc_toggled.emit(enabled)
+
+
+func is_ninja_dlc_enabled() -> bool:
+	return bool(settings_data.gameplay.get("ninja_dlc_enabled", true))
+
+
+func update_ninja_dlc_enabled(enabled: bool) -> void:
+	settings_data.gameplay.ninja_dlc_enabled = enabled
+	save_settings()
+	ContentRegistry.invalidate_cache()
+	CardCollectionStore.invalidate_cache()
+	ninja_dlc_toggled.emit(enabled)
 
 
 func get_combat_speed() -> float:

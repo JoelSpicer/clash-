@@ -224,6 +224,8 @@ static func _class_string_to_enum(name_str: String) -> CharacterData.ClassType:
 		return CharacterData.ClassType.TECHNICAL
 	if up.find("ASCENDANT") != -1:
 		return CharacterData.ClassType.ASCENDANT
+	if up.find("SHINOBI") != -1 or up.find("NINJA") != -1:
+		return CharacterData.ClassType.SHINOBI
 	return CharacterData.ClassType.HEAVY
 
 

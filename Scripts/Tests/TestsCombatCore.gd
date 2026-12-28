@@ -28,6 +28,7 @@ static func run(h: Node) -> void:
 	_test_class_factory_case_insensitive_and_speed(h)
 	_test_clash_outcome_banner_signals(h)
 	_test_ki_charge_discharge_and_ascended(h)
+	_test_shinobi_clone_smoke_and_ambush(h)
 
 static func _test_block_and_sp_recovery(h: Node) -> void:
 	h._setup_match(CharacterData.ClassType.NONE, 5, 5, CharacterData.ClassType.NONE, 10, 5, 5, 2)
@@ -562,5 +563,33 @@ static func _test_ki_charge_discharge_and_ascended(h: Node) -> void:
 	h._check("Ki Equipment (Weighted Gi + Spirit Beads) & AscendantFrames.tres work cleanly",
 		start_ki_ok and GameManager.p1_data.current_ki == 3 and frames_ok,
 		"start_ki_ok=%s end_ki=%d frames_ok=%s" % [str(start_ki_ok), GameManager.p1_data.current_ki, str(frames_ok)])
+
+
+static func _test_shinobi_clone_smoke_and_ambush(h: Node) -> void:
+	# 1. Clean Dodge creates Shadow Clone on Shinobi
+	h._setup_match(CharacterData.ClassType.SHINOBI, 5, 4, CharacterData.ClassType.NONE, 10, 5, 5, 2)
+	h._clash(h._action("Basic Dodge"), h._action("Basic Light"))
+	h._check("Shinobi clean Dodge spawns Shadow Clone",
+		GameManager.p1_data.shadow_clone_active and GameManager.p1_data.current_hp == 5,
+		"clone=%s hp=%d" % [str(GameManager.p1_data.shadow_clone_active), GameManager.p1_data.current_hp])
+
+	# 2. Smoke creates Shadow Clone + Opening 1; Ambush + Clone Strike = +2 Dmg + Guard Break
+	h._setup_match(CharacterData.ClassType.SHINOBI, 5, 4, CharacterData.ClassType.NONE, 10, 5, 5, 2)
+	h._clash(h._action("Substitution"), h._action("Basic Light"))
+	var clone_from_smoke: bool = GameManager.p1_data.shadow_clone_active and GameManager.state.p1_opening_stat >= 1
+	GameManager.state.momentum = 3
+	GameManager.state.current_combo_attacker = 1
+	h._clash(h._action("Kunai Toss"), h._action("Perfect Block"))
+	h._check("Smoke + Ambush + Clone Strike breaks Perfect Block for 3 dmg & consumes Clone",
+		clone_from_smoke and GameManager.p2_data.current_hp == 7 and not GameManager.p1_data.shadow_clone_active,
+		"smoke=%s p2_hp=%d clone=%s" % [str(clone_from_smoke), GameManager.p2_data.current_hp, str(GameManager.p1_data.shadow_clone_active)])
+
+	# 3. Shadow Clone Substitution absorbs 1 incoming damage on Defence
+	h._setup_match(CharacterData.ClassType.SHINOBI, 5, 4, CharacterData.ClassType.NONE, 10, 5, 5, 2)
+	GameManager.p1_data.shadow_clone_active = true
+	h._clash(h._action("Basic Positioning"), h._action("Basic Heavy"))
+	h._check("Shadow Clone Substitution absorbs 1 incoming damage & consumes Clone",
+		GameManager.p1_data.current_hp == 3 and not GameManager.p1_data.shadow_clone_active,
+		"p1_hp=%d clone=%s" % [GameManager.p1_data.current_hp, str(GameManager.p1_data.shadow_clone_active)])
 
 

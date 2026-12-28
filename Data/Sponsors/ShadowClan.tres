@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SponsorData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/SponsorData.gd" id="1_s"]
+[ext_resource type="Script" path="res://Scripts/Resources/EquipmentData.gd" id="2_e"]
+[ext_resource type="Script" path="res://Scripts/Resources/ActionData.gd" id="3_a"]
+[ext_resource type="Resource" path="res://Data/Equipment/SmokePouch.tres" id="4_sp"]
+
+[resource]
+script = ExtResource("1_s")
+synergy_keywords = Array[String](["Ambush", "Smoke", "Shinobi"])
+item_name = "Shadow Clan"
+description = "+1 Speed, +1 Starting Opportunity, and begin with a Smoke Pouch."
+shop_cost = 0
+expansion_id = "ninja_dlc"
+bonus_speed = 1
+starting_opportunity = 1
+flavor_quote = "\"Strike unseen. Leave only smoke.\""
+starting_equipment = Array[ExtResource("2_e")]([ExtResource("4_sp")])
+starting_cards = Array[ExtResource("3_a")]([])
+rival_character_name = "Clan Betrayer"
+rival_custom_intro = "The clan's secrets die with you."
+rival_boss_hp_buff = 1
+rival_boss_sp_buff = 2
+rival_reward_currency_bonus = 10

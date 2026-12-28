@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ActionData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/ActionData.gd" id="1_s"]
+[ext_resource type="Texture2D" path="res://Art/DefenceBasic.jpg" id="2_i"]
+
+[resource]
+script = ExtResource("1_s")
+id = "mist_veil"
+display_name = "Mist Veil"
+icon = ExtResource("2_i")
+anim_pose = 7
+description = "Defence, Cost 1, Parry, Fall Back 2, Smoke"
+type = 1
+cost = 1
+fall_back_value = 2
+is_parry = true
+expansion_id = "ninja_dlc"
+is_smoke = true

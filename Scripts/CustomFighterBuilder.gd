@@ -116,6 +116,14 @@ func _build_ui() -> void:
 	test_btn.pressed.connect(_on_test_in_arena_pressed)
 	top_hb.add_child(test_btn)
 
+	var sim_btn: Button = Button.new()
+	sim_btn.name = "SimMetaBtn"
+	sim_btn.text = "SIM VS META"
+	sim_btn.custom_minimum_size = Vector2(124, 38)
+	sim_btn.add_theme_color_override("font_color", Color(0.35, 0.94, 1.0))
+	sim_btn.pressed.connect(_on_sim_vs_meta_pressed)
+	top_hb.add_child(sim_btn)
+
 	var save_btn: Button = Button.new()
 	save_btn.text = "SAVE FIGHTER"
 	save_btn.custom_minimum_size = Vector2(130, 38)
@@ -738,11 +746,8 @@ func _update_deck_warnings() -> void:
 		_deck_stats_bar.update_from_cards(cards)
 
 
-func _on_test_in_arena_pressed() -> void:
-	if _selected_cards.is_empty():
-		_status_lbl.text = "Add at least 1 card before sparring!"
-		return
-	var draft: Dictionary = {
+func _build_current_draft() -> Dictionary:
+	return {
 		"id": _editing_id,
 		"name": _name_input.text.strip_edges() if _name_input.text.strip_edges() != "" else "Draft Fighter",
 		"class_type": int(_selected_class),
@@ -752,6 +757,13 @@ func _on_test_in_arena_pressed() -> void:
 		"is_sandbox": _is_sandbox,
 		"deck_cards": _selected_cards.duplicate(),
 	}
+
+
+func _on_test_in_arena_pressed() -> void:
+	if _selected_cards.is_empty():
+		_status_lbl.text = "Add at least 1 card before sparring!"
+		return
+	var draft: Dictionary = _build_current_draft()
 	var p1: CharacterData = CustomFighterStoreScript.build_character_data(draft)
 	if p1 == null:
 		return
@@ -773,6 +785,141 @@ func _on_test_in_arena_pressed() -> void:
 	GameManager.ai_difficulty = GameManager.Difficulty.MEDIUM
 	AudioManager.play_sfx("ui_confirm")
 	SceneLoader.change_scene("res://Scenes/CombatArena.tscn")
+
+
+func _on_sim_vs_meta_pressed() -> void:
+	if _selected_cards.is_empty():
+		_status_lbl.text = "Add at least 1 card before benchmarking!"
+		return
+	var draft: Dictionary = _build_current_draft()
+	var presets: Array[PresetCharacter] = ContentRegistry.get_enabled_presets("res://Data/Presets/")
+	if presets.is_empty():
+		_status_lbl.text = "No presets available to benchmark against."
+		return
+
+	var prev_fast: bool = GameManager.is_fast_simulating
+	var prev_env: String = GameManager.current_environment_name
+	GameManager.is_fast_simulating = true
+	GameManager.apply_environment_rules("Dojo")
+	var sim: CombatSimulator = preload("res://Scripts/Balance/CombatSimulator.gd").new()
+	sim.connect_signals()
+
+	var total_games: int = 0
+	var total_wins: int = 0
+	var total_losses: int = 0
+	var total_stalls: int = 0
+	var total_turns: int = 0
+	var total_struggles: int = 0
+	var matchup_lines: Array[String] = []
+	var card_plays: Dictionary = {}
+	var card_wins: Dictionary = {}
+
+	for pr: PresetCharacter in presets:
+		var pw: int = 0
+		var pl: int = 0
+		var ps: int = 0
+		for side: int in range(2):
+			var me: CharacterData = CustomFighterStoreScript.build_character_data(draft)
+			var opp: CharacterData = ClassFactory.create_from_preset(pr, true)
+			if me == null or opp == null:
+				continue
+			var res: Dictionary = sim.simulate_match(me if side == 0 else opp, opp if side == 0 else me, GameManager.Difficulty.HARD, GameManager.Difficulty.HARD)
+			var wid: int = int(res.get("winner", 0))
+			var stalled: bool = bool(res.get("stalled", false))
+			var my_tel: Dictionary = (res["p1_tel"] if side == 0 else res["p2_tel"]) as Dictionary
+			total_games += 1
+			total_turns += int(res.get("turns", 0))
+			total_struggles += int(my_tel.get("struggles", 0))
+			var my_cards: Dictionary = my_tel.get("cards", {}) as Dictionary
+			for cname: String in my_cards:
+				var cnt: int = int(my_cards[cname])
+				card_plays[cname] = int(card_plays.get(cname, 0)) + cnt
+				if not stalled and wid == (side + 1):
+					card_wins[cname] = int(card_wins.get(cname, 0)) + cnt
+			if stalled:
+				total_stalls += 1
+				ps += 1
+			elif wid == (side + 1):
+				total_wins += 1
+				pw += 1
+			else:
+				total_losses += 1
+				pl += 1
+		matchup_lines.append("• vs %s: %dW - %dL%s" % [pr.character_name, pw, pl, (" (%d stall)" % ps) if ps > 0 else ""])
+
+	sim.dispose()
+	GameManager.apply_environment_rules(prev_env)
+	GameManager.is_fast_simulating = prev_fast
+
+	var wr_pct: float = (100.0 * float(total_wins) / float(maxi(1, total_wins + total_losses)))
+	var avg_t: float = float(total_turns) / float(maxi(1, total_games))
+	var strug_pct: float = 100.0 * float(total_struggles) / float(maxi(1, total_turns))
+	var mvp_name: String = "-"
+	var mvp_wr: float = -1.0
+	for cn: String in card_plays:
+		var p_cnt: int = int(card_plays[cn])
+		if p_cnt >= 2:
+			var cwr: float = 100.0 * float(int(card_wins.get(cn, 0))) / float(p_cnt)
+			if cwr > mvp_wr:
+				mvp_wr = cwr
+				mvp_name = cn
+
+	_show_benchmark_modal(
+		"META BENCHMARK: %s" % str(draft.get("name", "Draft")),
+		"Overall Win Rate: %.1f%% (%dW - %dL - %d Stalls)\nAvg Turns: %.1f · Struggle: %.1f%%\nMVP Card: %s (%.0f%% WR)\n\nMATCHUPS (2 games each, Hard AI):\n%s" % [
+			wr_pct, total_wins, total_losses, total_stalls, avg_t, strug_pct,
+			mvp_name, maxf(0.0, mvp_wr), "\n".join(matchup_lines)
+		]
+	)
+
+
+func _show_benchmark_modal(title_text: String, body_text: String) -> void:
+	var old: Node = get_node_or_null("MetaBenchmarkModal")
+	if old != null:
+		old.queue_free()
+	var layer: CanvasLayer = CanvasLayer.new()
+	layer.name = "MetaBenchmarkModal"
+	layer.layer = 130
+	add_child(layer)
+
+	var bg: ColorRect = ColorRect.new()
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.color = Color(0.0, 0.0, 0.0, 0.72)
+	layer.add_child(bg)
+
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(center)
+
+	var card: PanelContainer = PanelContainer.new()
+	card.custom_minimum_size = Vector2(460, 0)
+	card.add_theme_stylebox_override("panel", UITheme.make_panel_style(UITheme.BORDER_CYAN, UITheme.BG_PANEL, 16, 12))
+	center.add_child(card)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 8)
+	card.add_child(vb)
+
+	var hdr: Label = Label.new()
+	hdr.text = title_text
+	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hdr.add_theme_font_size_override("font_size", 16)
+	hdr.add_theme_color_override("font_color", UITheme.FOIL_GOLD)
+	vb.add_child(hdr)
+
+	var body: Label = Label.new()
+	body.text = body_text
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_theme_font_size_override("font_size", 12)
+	vb.add_child(body)
+
+	var close_btn: Button = Button.new()
+	close_btn.text = "CLOSE"
+	close_btn.pressed.connect(func() -> void:
+		AudioManager.play_sfx("ui_click")
+		layer.queue_free()
+	)
+	vb.add_child(close_btn)
 
 
 func _refresh_card_pool() -> void:

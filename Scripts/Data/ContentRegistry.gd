@@ -29,6 +29,18 @@ static func invalidate_cache() -> void:
 	_sponsors_by_id.clear()
 
 
+static func is_expansion_enabled(exp_id: String) -> bool:
+	if exp_id == "":
+		return true
+	if SettingsManager == null:
+		return true
+	if exp_id == "ki_dlc":
+		return SettingsManager.is_ki_dlc_enabled()
+	if exp_id == "ninja_dlc":
+		return SettingsManager.is_ninja_dlc_enabled()
+	return true
+
+
 static func ensure_loaded() -> void:
 	if _initialized:
 		return
@@ -39,13 +51,12 @@ static func ensure_loaded() -> void:
 	_equipment_by_id.clear()
 	_sponsors_by_id.clear()
 
-	var ki_on: bool = true if SettingsManager == null else SettingsManager.is_ki_dlc_enabled()
 	for res: Resource in ResourceCatalog.load_dir(ACTIONS_DIR):
 		if res is ActionData:
 			var a: ActionData = res as ActionData
 			if a.is_struggle or a.display_name == "":
 				continue
-			if a.expansion_id == "ki_dlc" and not ki_on:
+			if not is_expansion_enabled(a.expansion_id):
 				continue
 			var aid: StringName = a.get_id()
 			_actions_by_id[aid] = a
@@ -60,7 +71,7 @@ static func ensure_loaded() -> void:
 	for eq_res: Resource in ResourceCatalog.load_dir(EQUIPMENT_DIR):
 		if eq_res is EquipmentData:
 			var eq: EquipmentData = eq_res as EquipmentData
-			if eq.expansion_id == "ki_dlc" and not ki_on:
+			if not is_expansion_enabled(eq.expansion_id):
 				continue
 			var eid: StringName = StringName(eq.resource_path.get_file().get_basename())
 			_equipment_by_id[eid] = eq
@@ -68,7 +79,7 @@ static func ensure_loaded() -> void:
 	for sp_res: Resource in ResourceCatalog.load_dir(SPONSORS_DIR):
 		if sp_res is SponsorData:
 			var sp: SponsorData = sp_res as SponsorData
-			if sp.expansion_id == "ki_dlc" and not ki_on:
+			if not is_expansion_enabled(sp.expansion_id):
 				continue
 			var sid: StringName = StringName(sp.resource_path.get_file().get_basename())
 			_sponsors_by_id[sid] = sp
@@ -131,16 +142,17 @@ static func get_display_name(id_or_name: Variant) -> String:
 static func is_modifier_enabled(mod: BaseModifierData) -> bool:
 	if mod == null:
 		return false
-	if mod.expansion_id == "ki_dlc" and SettingsManager != null and not SettingsManager.is_ki_dlc_enabled():
-		return false
-	return true
+	return is_expansion_enabled(mod.expansion_id)
 
 
 static func is_preset_enabled(preset: PresetCharacter) -> bool:
 	if preset == null:
 		return false
-	var is_ki: bool = (preset.expansion_id == "ki_dlc" or preset.class_type == CharacterData.ClassType.ASCENDANT)
-	if is_ki and SettingsManager != null and not SettingsManager.is_ki_dlc_enabled():
+	if not is_expansion_enabled(preset.expansion_id):
+		return false
+	if preset.class_type == CharacterData.ClassType.ASCENDANT and not is_expansion_enabled("ki_dlc"):
+		return false
+	if preset.class_type == CharacterData.ClassType.SHINOBI and not is_expansion_enabled("ninja_dlc"):
 		return false
 	return true
 

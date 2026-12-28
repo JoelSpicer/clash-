@@ -9,6 +9,7 @@ const CLASS_DEFS: Array[Dictionary] = [
 	{ "name": "Quick", "type": CharacterData.ClassType.QUICK, "advertised_speed": 4 },
 	{ "name": "Technical", "type": CharacterData.ClassType.TECHNICAL, "advertised_speed": 3 },
 	{ "name": "Ascendant", "type": CharacterData.ClassType.ASCENDANT, "advertised_speed": 3 },
+	{ "name": "Shinobi", "type": CharacterData.ClassType.SHINOBI, "advertised_speed": 4 },
 ]
 
 const ENVIRONMENTS: Array[String] = ["Cage", "Ring", "Subway", "Dojo", "Rooftop", "Street", "Colosseum"]
@@ -31,6 +32,8 @@ const PRESET_DEFS: Array[Dictionary] = [
 	{ "name": "Cipher_Sato_Lv6", "path": "res://Data/Presets/Cipher_Sato_Lv6.tres" },
 	{ "name": "Ren_Takahashi_Lv1", "path": "res://Data/Presets/Ren_Takahashi_Lv1.tres" },
 	{ "name": "Zeno_Kuroda_Lv6", "path": "res://Data/Presets/Zeno_Kuroda_Lv6.tres" },
+	{ "name": "Kuro_Hattori_Lv1", "path": "res://Data/Presets/Kuro_Hattori_Lv1.tres" },
+	{ "name": "Akane_Kage_Lv6", "path": "res://Data/Presets/Akane_Kage_Lv6.tres" },
 ]
 
 var _sim: CombatSimulator = null

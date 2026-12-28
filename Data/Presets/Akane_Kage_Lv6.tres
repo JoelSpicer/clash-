@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PresetCharacter" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/PresetCharacter.gd" id="1_ak6"]
+
+[resource]
+script = ExtResource("1_ak6")
+character_name = "Akane Kage"
+class_type = 6
+level = 6
+expansion_id = "ninja_dlc"
+description = "Master of Smoke, Shadow Clones, and lethal Injured Ambush finishers."
+extra_skills = Array[String]([])
+deck_override = Array[String](["Kunai Toss", "Silent Fang", "Phantom Slash", "Shuriken Fan", "Basic Light", "Substitution", "Smoke Bomb", "Mist Veil", "Shadow Step", "Basic Block"])

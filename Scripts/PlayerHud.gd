@@ -682,6 +682,8 @@ func _update_status_icons(character: CharacterData, opportunity: int, opening: i
 		_add_icon("Ki", "KI %d/%d" % [character.current_ki, character.max_ki], "Ki: %d/%d (Spent on Discharge actions)" % [character.current_ki, character.max_ki], ki_col)
 	if character.is_ascended():
 		_add_icon("Ascended", "✦ ASCENDED", "Ascended Form: Actions cost -1 SP (min 0) and gain +1 Momentum", UITheme.FOIL_GOLD)
+	if character.shadow_clone_active:
+		_add_icon("Clone", "CLONE", "Shadow Clone: Next damaging Offence gains +1 Dmg, OR absorbs 1 incoming damage", Color(0.76, 0.42, 1.0))
 
 	for s_name: Variant in character.statuses:
 		var s_str: String = str(s_name)

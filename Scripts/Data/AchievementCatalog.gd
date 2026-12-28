@@ -317,6 +317,29 @@ static func get_all() -> Array[Dictionary]:
 			"stat_key": "Ascendant",
 			"target": 5,
 		})
+	if SettingsManager == null or SettingsManager.is_ninja_dlc_enabled():
+		list.append({
+			"id": "ninja_clones",
+			"name": "Smoke & Mirrors",
+			"description": "Create 10 Shadow Clones across your career.",
+			"category": CATEGORY_COMBAT,
+			"token_reward": 10,
+			"title_reward": "Shadow",
+			"type": "career_stat",
+			"stat_key": "clones_created",
+			"target": 10,
+		})
+		list.append({
+			"id": "shinobi_master",
+			"name": "Shinobi Mastery",
+			"description": "Win 5 matches playing as the Shinobi class.",
+			"category": CATEGORY_COMBAT,
+			"token_reward": 10,
+			"title_reward": "Shadow Master",
+			"type": "class_wins",
+			"stat_key": "Shinobi",
+			"target": 5,
+		})
 	return list
 
 

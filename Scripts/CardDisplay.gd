@@ -143,6 +143,8 @@ func set_card_data(action: ActionData, override_cost: int = -1) -> void:
 	if action.charge_value > 0: trait_pills.append("[CHARGE %d]" % action.charge_value)
 	if action.discharge_target != ActionData.DischargeTarget.NONE:
 		trait_pills.append("[%s]" % action.get_discharge_label().to_upper())
+	if action.is_ambush: trait_pills.append("[AMBUSH]")
+	if action.is_smoke: trait_pills.append("[SMOKE]")
 
 	var pill_header: String = ("[font_size=11][b]" + " ".join(trait_pills) + "[/b][/font_size]\n") if not trait_pills.is_empty() else ""
 	var body_text: String = ""

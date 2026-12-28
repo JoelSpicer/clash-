@@ -440,6 +440,15 @@ func _populate_key_moments(tape: Dictionary) -> void:
 		elif tag_set.has("PARRY"):
 			badge = "PARRY"
 			accent = UITheme.ACCENT_CYAN
+		elif tag_set.has("DISCHARGE"):
+			badge = "DISCHARGE"
+			accent = Color(1.0, 0.86, 0.22, 1.0)
+		elif tag_set.has("ASCENDED"):
+			badge = "ASCENDED"
+			accent = UITheme.FOIL_GOLD
+		elif tag_set.has("AMBUSH"):
+			badge = "AMBUSH"
+			accent = Color(0.82, 0.48, 1.0, 1.0)
 		else:
 			continue
 

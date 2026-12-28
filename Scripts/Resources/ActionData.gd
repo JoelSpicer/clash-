@@ -77,9 +77,11 @@ func get_id() -> StringName:
 
 # --- EXPANSION / KI MECHANICS ---
 @export_group("Expansion & Ki")
-@export var expansion_id: String = ""    # Empty = Core Set; "ki_dlc" = Ki Expansion
+@export var expansion_id: String = ""    # Empty = Core Set; "ki_dlc" / "ninja_dlc"
 @export var charge_value: int = 0        # Gains X Ki (capped at MAX_KI)
 @export var discharge_target: DischargeTarget = DischargeTarget.NONE # Spends all Ki to boost target stat
+@export var is_ambush: bool = false      # +1 Damage & Guard Break if Shadow Clone active or target Injured
+@export var is_smoke: bool = false       # Creates a Shadow Clone & applies Create Opening 1
 
 
 func get_discharge_label() -> String:

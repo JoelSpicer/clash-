@@ -355,6 +355,8 @@ static func compute_compubox_stats(tape: Dictionary) -> Dictionary:
 	var p2_gbs: int = 0
 	var p1_wcs: int = 0
 	var p2_wcs: int = 0
+	var total_discharges: int = 0
+	var total_ambushes: int = 0
 	var p1_run: int = 0
 	var p2_run: int = 0
 	var p1_best_run: int = 0
@@ -414,6 +416,11 @@ static func compute_compubox_stats(tape: Dictionary) -> Dictionary:
 			p1_wcs += 1
 		elif wc_target == 1:
 			p2_wcs += 1
+		var e_tags: Array = entry.get("tags", []) as Array
+		if "DISCHARGE" in e_tags:
+			total_discharges += 1
+		if "AMBUSH" in e_tags:
+			total_ambushes += 1
 
 		var p1_hurt: bool = (d2 > 0 or p1_retal > 0 or wc_target == 1)
 		var p1_scored: bool = (d1 > 0 or p1_stopped_p2 or p1_countered or wc_target == 2)
@@ -440,6 +447,8 @@ static func compute_compubox_stats(tape: Dictionary) -> Dictionary:
 		"total_clashes": clashes.size(),
 		"p1_damage": p1_damage,
 		"p2_damage": p2_damage,
+		"total_discharges": total_discharges,
+		"total_ambushes": total_ambushes,
 		"p1_sig_strikes": p1_sig,
 		"p2_sig_strikes": p2_sig,
 		"p1_ring_control_pct": p1_ring_pct,

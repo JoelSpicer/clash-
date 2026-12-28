@@ -258,6 +258,18 @@ func _setup_combat_speed_and_dev_drawer() -> void:
 	)
 	video_vb.add_child(ki_dlc_cb)
 
+	var ninja_dlc_cb: CheckButton = CheckButton.new()
+	ninja_dlc_cb.name = "NinjaDlcToggle"
+	ninja_dlc_cb.text = "Shinobi Expansion DLC (Ninja & Booster)"
+	ninja_dlc_cb.custom_minimum_size = Vector2(0, 24)
+	ninja_dlc_cb.add_theme_font_size_override("font_size", 11)
+	ninja_dlc_cb.button_pressed = SettingsManager.is_ninja_dlc_enabled()
+	ninja_dlc_cb.toggled.connect(func(on: bool) -> void:
+		SettingsManager.update_ninja_dlc_enabled(on)
+		AudioManager.play_sfx("ui_click")
+	)
+	video_vb.add_child(ninja_dlc_cb)
+
 	video_vb.add_child(HSeparator.new())
 	var acc_hdr: Label = Label.new()
 	acc_hdr.text = "ACCESSIBILITY"

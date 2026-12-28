@@ -373,6 +373,8 @@ func resolve_clash() -> void:
 						RunManager.meta_data.career_stats["ascensions"] = int(RunManager.meta_data.career_stats.get("ascensions", 0)) + 1
 					elif c_text.begins_with("DISCHARGE!"):
 						RunManager.meta_data.career_stats["discharges"] = int(RunManager.meta_data.career_stats.get("discharges", 0)) + 1
+					elif c_text == "SHADOW CLONE!":
+						RunManager.meta_data.career_stats["clones_created"] = int(RunManager.meta_data.career_stats.get("clones_created", 0)) + 1
 				combat_callout.emit(c_target, c_text, ev.get("color", Color.WHITE) as Color)
 			"wall_crush":
 				wall_crush_occurred.emit(int(ev.get("target_id", 1)), int(ev.get("amount", 0)))
@@ -569,7 +571,7 @@ func _load_backgrounds() -> void:
 			environment_backgrounds[key] = loaded[key]
 
 func _update_dynamic_music() -> void:
-	if is_fast_simulating or p1_data == null or p1_data.max_hp <= 0: return
+	if is_fast_simulating or AudioManager == null or GlobalCinematics == null or p1_data == null or p1_data.max_hp <= 0: return
 	
 	var hp_percent: float = float(p1_data.current_hp) / float(p1_data.max_hp)
 	

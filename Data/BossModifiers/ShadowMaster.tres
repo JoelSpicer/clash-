@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BossModifierData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/BossModifierData.gd" id="1_s"]
+[ext_resource type="Resource" path="res://Data/AI/AITrickster.tres" id="2_ai"]
+
+[resource]
+script = ExtResource("1_s")
+item_name = "Shadow Master"
+description = "+1 Max HP, +1 Max SP, and unlocks Super."
+expansion_id = "ninja_dlc"
+bonus_max_hp = 1
+bonus_max_sp = 1
+boss_epithet = "THE SHADOW MASTER"
+boss_intro_line = "Blink once and you're already cut."
+preferred_ai_profile = ExtResource("2_ai")
+grant_super = true

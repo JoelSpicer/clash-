@@ -484,6 +484,7 @@ static func _score_sim_lookahead(
 	var my_has_asc: bool = bool(pre_me.get("has_ascended_mechanic", false))
 	var pre_opp_ki: int = int(pre_opp.get("current_ki", 0))
 	var opp_has_asc: bool = bool(pre_opp.get("has_ascended_mechanic", false))
+	var pre_my_clone: bool = bool(pre_me.get("shadow_clone_active", false))
 	var pre_my_statuses: int = _count_status_stacks(pre_me.get("statuses", {}))
 	var pre_opp_statuses: int = _count_status_stacks(pre_opp.get("statuses", {}))
 	var pre_opening: int = base_snap.match_state.p1_opening_stat if my_id == 1 else base_snap.match_state.p2_opening_stat
@@ -550,6 +551,9 @@ static func _score_sim_lookahead(
 				sc -= 7.0 * brain.sim_w_setup
 		if post_opp_ki > pre_opp_ki:
 			sc -= (4.0 if opp_has_asc else 2.5) * float(post_opp_ki - pre_opp_ki)
+		var post_my_clone: bool = bool(post_me.get("shadow_clone_active", false))
+		if post_my_clone and not pre_my_clone:
+			sc += 9.5 * brain.sim_w_setup
 		var opp_status_delta: int = post_opp_statuses - pre_opp_statuses
 		if opp_status_delta > 0:
 			sc += 5.5 * brain.sim_w_setup * float(opp_status_delta)

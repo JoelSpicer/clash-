@@ -42,14 +42,28 @@ const DECK_RECIPES: Array[Dictionary] = [
 		"class_type": CharacterData.ClassType.ASCENDANT,
 		"cards": ["Basic Positioning", "Ki Blast", "Ki Strike", "Piercing Beam", "Power Up", "Basic Block", "Meditative Guard", "Instant Transmission", "Energy Barrier", "Basic Parry"],
 	},
+	{
+		"name": "Shinobi Ambush",
+		"class_type": CharacterData.ClassType.SHINOBI,
+		"cards": ["Kunai Toss", "Silent Fang", "Phantom Slash", "Shuriken Fan", "Basic Light", "Substitution", "Smoke Bomb", "Mist Veil", "Shadow Step", "Basic Block"],
+	},
+	{
+		"name": "Shadow Bleed",
+		"class_type": CharacterData.ClassType.SHINOBI,
+		"cards": ["Kunai Toss", "Silent Fang", "Twist Arm", "Phantom Slash", "Basic Technical", "Substitution", "Smoke Bomb", "Shadow Step", "Basic Dodge", "Basic Block"],
+	},
 ]
 
 
 static func get_recipes() -> Array[Dictionary]:
 	var ki_on: bool = true if SettingsManager == null else SettingsManager.is_ki_dlc_enabled()
+	var ninja_on: bool = true if SettingsManager == null else SettingsManager.is_ninja_dlc_enabled()
 	var out: Array[Dictionary] = []
 	for rec: Dictionary in DECK_RECIPES:
-		if int(rec.get("class_type", 0)) == int(CharacterData.ClassType.ASCENDANT) and not ki_on:
+		var ct: int = int(rec.get("class_type", 0))
+		if ct == int(CharacterData.ClassType.ASCENDANT) and not ki_on:
+			continue
+		if ct == int(CharacterData.ClassType.SHINOBI) and not ninja_on:
 			continue
 		out.append(rec)
 	return out

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="EquipmentData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/EquipmentData.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+synergy_keywords = Array[String](["Dodge", "Smoke", "Shinobi"])
+item_name = "Smoke Pouch"
+description = "+1 Max SP and +1 starting Opportunity."
+shop_cost = 20
+expansion_id = "ninja_dlc"
+bonus_max_sp = 1
+starting_opportunity = 1

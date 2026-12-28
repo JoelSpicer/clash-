@@ -98,6 +98,17 @@ static func push_outcome_banner_event(
 	if wall_crush_target != 0: tape_tags.append("WALL CRUSH")
 	if (p1_card != null and p1_card.is_super) or (p2_card != null and p2_card.is_super): tape_tags.append("SUPER")
 	if is_fatal: tape_tags.append("KO")
+	for ev_t: Dictionary in events:
+		if str(ev_t.get("type", "")) == "callout":
+			var ct: String = str(ev_t.get("text", ""))
+			if ct.begins_with("DISCHARGE!") and not ("DISCHARGE" in tape_tags):
+				tape_tags.append("DISCHARGE")
+			elif ct == "ASCENDED!" and not ("ASCENDED" in tape_tags):
+				tape_tags.append("ASCENDED")
+			elif ct == "AMBUSH!" and not ("AMBUSH" in tape_tags):
+				tape_tags.append("AMBUSH")
+			elif (ct == "SHADOW CLONE!" or ct == "CLONE STRIKE!" or ct == "SUBSTITUTION!") and not ("CLONE" in tape_tags):
+				tape_tags.append("CLONE")
 
 	events.append({
 		"type": "outcome_banner",

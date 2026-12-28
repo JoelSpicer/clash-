@@ -81,6 +81,8 @@ static func resolve_clash(snapshot: CombatSnapshotScript, p1_input: Dictionary, 
 	var p2_started_injured: bool = _has_status(s, 2, "Injured")
 	var p1_ascended: bool = _is_ascended(s.p1)
 	var p2_ascended: bool = _is_ascended(s.p2)
+	var p1_had_clone: bool = bool(s.p1.get("shadow_clone_active", false))
+	var p2_had_clone: bool = bool(s.p2.get("shadow_clone_active", false))
 
 	var p1_hits: int = _pay_cost_for_hits(s, 1, st.p1_action_queue, p1_ascended, events)
 	var p2_hits: int = _pay_cost_for_hits(s, 2, st.p2_action_queue, p2_ascended, events)
@@ -89,8 +91,10 @@ static func resolve_clash(snapshot: CombatSnapshotScript, p1_input: Dictionary, 
 
 	if p1_active:
 		p1_hits = _apply_discharge(s, 1, st.p1_action_queue, p1_hits, events)
+		_apply_ambush_and_clone_offence(s, 1, 2, st.p1_action_queue, p1_had_clone, events)
 	if p2_active:
 		p2_hits = _apply_discharge(s, 2, st.p2_action_queue, p2_hits, events)
+		_apply_ambush_and_clone_offence(s, 2, 1, st.p2_action_queue, p2_had_clone, events)
 
 	var p1_consumed_bide: bool = false
 	var p2_consumed_bide: bool = false
@@ -135,9 +139,15 @@ static func resolve_clash(snapshot: CombatSnapshotScript, p1_input: Dictionary, 
 	if p2_active and st.p2_action_queue.dodge_value > 0 and st.p2_action_queue.dodge_value >= p1_total_cost:
 		p1_is_dodged = true
 		events.append({ "type": "callout", "target_id": 2, "text": "DODGED!", "color": Color(0.4, 0.9, 1.0) })
+		if bool(s.p2.get("has_shadow_clone_mechanic", false)) and not bool(s.p2.get("shadow_clone_active", false)):
+			s.p2["shadow_clone_active"] = true
+			events.append({ "type": "callout", "target_id": 2, "text": "SHADOW CLONE!", "color": Color(0.76, 0.42, 1.0) })
 	if p1_active and st.p1_action_queue.dodge_value > 0 and st.p1_action_queue.dodge_value >= p2_total_cost:
 		p2_is_dodged = true
 		events.append({ "type": "callout", "target_id": 1, "text": "DODGED!", "color": Color(0.4, 0.9, 1.0) })
+		if bool(s.p1.get("has_shadow_clone_mechanic", false)) and not bool(s.p1.get("shadow_clone_active", false)):
+			s.p1["shadow_clone_active"] = true
+			events.append({ "type": "callout", "target_id": 1, "text": "SHADOW CLONE!", "color": Color(0.76, 0.42, 1.0) })
 
 	var p1_parries: bool = (p1_active and st.p1_action_queue.is_parry)
 	var p2_parries: bool = (p2_active and st.p2_action_queue.is_parry)
@@ -318,6 +328,22 @@ static func _get_attacker(s: CombatSnapshotScript) -> int:
 static func _is_ascended(f: Dictionary) -> bool:
 	var max_ki: int = int(f.get("max_ki", CharacterData.MAX_KI))
 	return bool(f.get("has_ascended_mechanic", false)) and max_ki > 0 and int(f.get("current_ki", 0)) >= max_ki
+
+
+static func _apply_ambush_and_clone_offence(s: CombatSnapshotScript, owner_id: int, target_id: int, card: ActionData, had_clone: bool, events: Array[Dictionary]) -> void:
+	if card == null:
+		return
+	var f: Dictionary = _get_fighter(s, owner_id)
+	if card.is_ambush and (had_clone or _has_status(s, target_id, "Injured")):
+		card.damage += 1
+		card.guard_break = true
+		events.append({ "type": "callout", "target_id": owner_id, "text": "AMBUSH!", "color": Color(0.84, 0.46, 1.0) })
+		events.append({ "type": "log", "text": ">> P%d triggers AMBUSH! (+1 Dmg, Guard Break)" % owner_id })
+	if card.type == ActionData.Type.OFFENCE and card.damage > 0 and had_clone and bool(f.get("shadow_clone_active", false)):
+		card.damage += 1
+		f["shadow_clone_active"] = false
+		events.append({ "type": "callout", "target_id": owner_id, "text": "CLONE STRIKE!", "color": Color(0.72, 0.40, 1.0) })
+		events.append({ "type": "log", "text": ">> P%d's Shadow Clone empowers the strike (+1 Dmg)!" % owner_id })
 
 
 static func _apply_discharge(s: CombatSnapshotScript, player_id: int, card: ActionData, hits: int, events: Array[Dictionary]) -> int:
@@ -563,8 +589,21 @@ static func _apply_phase_2_combat_effects(
 			events.append({ "type": "log", "text": "P" + str(owner_id) + " creates an Opening! (Lvl " + str(my_card.create_opening) + ")" })
 			result["opening"] = my_card.create_opening
 
+		if my_card.is_smoke:
+			if not bool(character.get("shadow_clone_active", false)):
+				character["shadow_clone_active"] = true
+				events.append({ "type": "callout", "target_id": owner_id, "text": "SHADOW CLONE!", "color": Color(0.76, 0.42, 1.0) })
+			result["opening"] = maxi(int(result["opening"]), 1)
+			events.append({ "type": "log", "text": ">> P%d vanishes in SMOKE! (Clone + Opening 1)" % owner_id })
+
 		if my_card.opportunity > 0:
 			result["opportunity"] = my_card.opportunity
+
+		if net_damage > 0 and bool(target.get("shadow_clone_active", false)):
+			target["shadow_clone_active"] = false
+			net_damage = maxi(0, net_damage - 1)
+			events.append({ "type": "callout", "target_id": target_id, "text": "SUBSTITUTION!", "color": Color(0.76, 0.42, 1.0) })
+			events.append({ "type": "log", "text": ">> P%d's Shadow Clone absorbs 1 damage!" % target_id })
 
 		if net_damage > 0:
 			target["current_hp"] = int(target["current_hp"]) - net_damage

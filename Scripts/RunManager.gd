@@ -64,6 +64,8 @@ var sparring_draft_data: Dictionary = {}
 var is_training_mode: bool = false
 var training_config: Dictionary = {}
 var is_sealed_mode: bool = false
+var run_card_usage: Dictionary = {}
+var last_rival_adaptation_note: String = ""
 
 
 func _ready() -> void:
@@ -80,6 +82,51 @@ func notify_match_started() -> void:
 			if GameManager.multiplayer.get_unique_id() == GameManager.p2_network_id:
 				local_id = 2
 		telemetry.reset_match_tracking(local_id)
+
+
+func record_player_card_use(card: ActionData) -> void:
+	if card == null:
+		return
+	var k: String = card.display_name
+	run_card_usage[k] = int(run_card_usage.get(k, 0)) + 1
+
+
+func adapt_boss_to_player_habits(boss: CharacterData) -> String:
+	last_rival_adaptation_note = ""
+	if boss == null or run_card_usage.is_empty():
+		return ""
+	var block_uses: int = 0
+	var heavy_uses: int = 0
+	var mom_uses: int = 0
+	for cname: String in run_card_usage:
+		var cnt: int = int(run_card_usage[cname])
+		var act: ActionData = ClassFactory.find_action_resource(cname)
+		if act == null:
+			continue
+		if act.block_value >= 2:
+			block_uses += cnt
+		if act.cost >= 3:
+			heavy_uses += cnt
+		if act.momentum_gain >= 2:
+			mom_uses += cnt
+	var counter_name: String = ""
+	if block_uses >= heavy_uses and block_uses >= mom_uses and block_uses >= 3:
+		counter_name = "Basic Technical"
+		last_rival_adaptation_note = "Rival adapted to your Block-heavy style (+Guard Break)."
+	elif heavy_uses >= mom_uses and heavy_uses >= 3:
+		counter_name = "Weave"
+		last_rival_adaptation_note = "Rival adapted to your Heavy attacks (+Dodge)."
+	elif mom_uses >= 3:
+		counter_name = "Master Parry"
+		last_rival_adaptation_note = "Rival adapted to your Momentum pressure (+Parry)."
+	if counter_name != "":
+		var c_card: ActionData = ClassFactory.find_action_resource(counter_name)
+		if c_card != null and not boss.has_card_in_deck(c_card.display_name):
+			if boss.deck.size() >= ClassFactory.HAND_LIMIT:
+				boss.deck[boss.deck.size() - 1] = c_card.duplicate() as ActionData
+			else:
+				boss.deck.append(c_card.duplicate() as ActionData)
+	return last_rival_adaptation_note
 
 
 func check_achievements(custom_fighter_count: int = -1) -> Array[Dictionary]:
@@ -204,6 +251,7 @@ func _register_class_tree_root(p_data: CharacterData, source_class: ClassDefinit
 			CharacterData.ClassType.TECHNICAL: root_id = 74
 			CharacterData.ClassType.PATIENT: root_id = 75
 			CharacterData.ClassType.ASCENDANT: root_id = 77
+			CharacterData.ClassType.SHINOBI: root_id = 78
 
 	if root_id != 0 and not player_owned_tree_ids.has(root_id):
 		player_owned_tree_ids.append(root_id)

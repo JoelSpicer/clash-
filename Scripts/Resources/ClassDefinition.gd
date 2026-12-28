@@ -29,6 +29,7 @@ class_name ClassDefinition
 @export var has_keep_up_toggle: bool = false
 @export var has_technique_dropdown: bool = false
 @export var has_ascended_mechanic: bool = false
+@export var has_shadow_clone_mechanic: bool = false
 
 @export_group("Dialogue / Barks")
 # Keys: "INTRO", "WIN", "HURT", "SUPER", "LOW_HP"

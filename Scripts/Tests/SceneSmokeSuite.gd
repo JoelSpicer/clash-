@@ -109,7 +109,11 @@ func _run_all() -> void:
 		else:
 			var deck_sz: int = ch.deck.size() if ch != null else -1
 			_check("Preset '%s' instantiates cleanly with %d-card hand" % [pr.character_name, ClassFactory.HAND_LIMIT], false, "deck_size=%d" % deck_sz)
-	var expected_presets: int = 10 if (SettingsManager == null or SettingsManager.is_ki_dlc_enabled()) else 8
+	var expected_presets: int = 8
+	if SettingsManager == null or SettingsManager.is_ki_dlc_enabled():
+		expected_presets += 2
+	if SettingsManager == null or SettingsManager.is_ninja_dlc_enabled():
+		expected_presets += 2
 	_check("All %d Preset Fighters instantiate cleanly with 10-card hands" % expected_presets,
 		preset_ok_count == expected_presets, "ok=%d expected=%d" % [preset_ok_count, expected_presets])
 

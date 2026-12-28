@@ -193,6 +193,8 @@ static func serialize_action_snapshot(card: ActionData) -> Dictionary:
 		"expansion_id": card.expansion_id,
 		"charge_value": card.charge_value,
 		"discharge_target": int(card.discharge_target),
+		"is_ambush": card.is_ambush,
+		"is_smoke": card.is_smoke,
 		"statuses_to_apply": card.statuses_to_apply.duplicate(true),
 	}
 
@@ -230,6 +232,8 @@ static func deserialize_action_snapshot(data: Dictionary) -> ActionData:
 	card.expansion_id = str(data.get("expansion_id", ""))
 	card.charge_value = int(data.get("charge_value", 0))
 	card.discharge_target = int(data.get("discharge_target", 0)) as ActionData.DischargeTarget
+	card.is_ambush = bool(data.get("is_ambush", false))
+	card.is_smoke = bool(data.get("is_smoke", false))
 	var raw_statuses: Array = data.get("statuses_to_apply", [])
 	card.statuses_to_apply.clear()
 	for s: Variant in raw_statuses:

@@ -12,6 +12,7 @@ const PACK_COSTS: Dictionary = {
 	"offence": 8,
 	"defence": 8,
 	"ki_booster": 8,
+	"ninja_booster": 8,
 }
 const CARDS_PER_PACK: int = 3
 const DUST_REFUND_NORMAL: int = 25
@@ -73,6 +74,8 @@ static func get_starter_card_names() -> Array[String]:
 	if has_classes:
 		for key_v: Variant in ClassFactory.class_registry.keys():
 			if int(key_v) == int(CharacterData.ClassType.ASCENDANT) and not ClassFactory.is_class_enabled(CharacterData.ClassType.ASCENDANT):
+				continue
+			if int(key_v) == int(CharacterData.ClassType.SHINOBI) and not ClassFactory.is_class_enabled(CharacterData.ClassType.SHINOBI):
 				continue
 			var cdef: ClassDefinition = ClassFactory.class_registry[key_v] as ClassDefinition
 			if cdef != null:
@@ -225,6 +228,8 @@ static func open_pack(pack_type: String, use_free_if_available: bool = true, pat
 		return { "ok": false, "error": "Unknown pack type: " + pack_type }
 	if pack_type == "ki_booster" and SettingsManager != null and not SettingsManager.is_ki_dlc_enabled():
 		return { "ok": false, "error": "Ki Expansion DLC is disabled in Settings." }
+	if pack_type == "ninja_booster" and SettingsManager != null and not SettingsManager.is_ninja_dlc_enabled():
+		return { "ok": false, "error": "Shinobi Expansion DLC is disabled in Settings." }
 	var store: Dictionary = load_store(path)
 	var free_packs: int = int(store.get("free_packs", 0))
 	var cost: int = int(PACK_COSTS[pack_type])
@@ -246,6 +251,8 @@ static func open_pack(pack_type: String, use_free_if_available: bool = true, pat
 	var super_pool: Array[ActionData] = []
 	for a: ActionData in all_actions:
 		if pack_type == "ki_booster" and a.expansion_id != "ki_dlc":
+			continue
+		if pack_type == "ninja_booster" and a.expansion_id != "ninja_dlc":
 			continue
 		if pack_type == "offence" and a.type != ActionData.Type.OFFENCE:
 			continue

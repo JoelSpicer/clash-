@@ -9,7 +9,8 @@ var class_registry: Dictionary = {
 	CharacterData.ClassType.PATIENT: preload("res://Data/Classes/PatientClass.tres"),
 	CharacterData.ClassType.QUICK: preload("res://Data/Classes/QuickClass.tres"),
 	CharacterData.ClassType.TECHNICAL: preload("res://Data/Classes/TechnicalClass.tres"),
-	CharacterData.ClassType.ASCENDANT: preload("res://Data/Classes/AscendantClass.tres")
+	CharacterData.ClassType.ASCENDANT: preload("res://Data/Classes/AscendantClass.tres"),
+	CharacterData.ClassType.SHINOBI: preload("res://Data/Classes/ShinobiClass.tres")
 }
 # --- SHARED DATA: THE SKILL TREE MAP ---
 # (Moved here so both the UI and the Enemy Generator can read it)
@@ -24,7 +25,9 @@ const TREE_CONNECTIONS = {
 	65:[57,59,71,76], 68:[60,63,71], 71:[58,65,68],
 	73:[6,12,14], 74:[34,41,47], 75:[32,45,48], 76:[59,60,65],
 	77:[80,81], 80:[32,77,82,83], 81:[14,77,84,85],
-	82:[80,83], 83:[80,82,85], 84:[81,85], 85:[81,83,84,86], 86:[85]
+	82:[80,83], 83:[80,82,85], 84:[81,85], 85:[81,83,84,86], 86:[85],
+	78:[90,91], 90:[78,92,93], 91:[78,94,95],
+	92:[90,93], 93:[90,92,95], 94:[91,95], 95:[91,93,94,96], 96:[95]
 }
 
 # Also need the ID-to-Name mapping for the generator to find files
@@ -42,7 +45,10 @@ const ID_TO_NAME_MAP = {
 	73:"Quick", 74:"Technical", 75:"Patient", 76:"Heavy",
 	77:"Ascendant",
 	80:"Meditative Guard", 81:"Ki Strike", 82:"Instant Transmission",
-	83:"Energy Barrier", 84:"Ki Barrage", 85:"Piercing Beam", 86:"Spirit Beam"
+	83:"Energy Barrier", 84:"Ki Barrage", 85:"Piercing Beam", 86:"Spirit Beam",
+	78:"Shinobi",
+	90:"Smoke Bomb", 91:"Shuriken Fan", 92:"Shadow Step",
+	93:"Silent Fang", 94:"Phantom Slash", 95:"Mist Veil", 96:"Shadow Assault"
 }
 
 const ACTION_NAME_TO_FILE: Dictionary = {
@@ -51,12 +57,14 @@ const ACTION_NAME_TO_FILE: Dictionary = {
 	"create space": "push_kick",
 }
 
-const CLASS_ROOT_IDS: Array[int] = [73, 74, 75, 76, 77]
+const CLASS_ROOT_IDS: Array[int] = [73, 74, 75, 76, 77, 78]
 
 
 func is_class_enabled(type: CharacterData.ClassType) -> bool:
 	if type == CharacterData.ClassType.ASCENDANT:
 		return true if SettingsManager == null else SettingsManager.is_ki_dlc_enabled()
+	if type == CharacterData.ClassType.SHINOBI:
+		return true if SettingsManager == null else SettingsManager.is_ninja_dlc_enabled()
 	return class_registry.has(type)
 
 
@@ -69,6 +77,8 @@ func get_playable_classes() -> Array[CharacterData.ClassType]:
 	]
 	if is_class_enabled(CharacterData.ClassType.ASCENDANT):
 		types.append(CharacterData.ClassType.ASCENDANT)
+	if is_class_enabled(CharacterData.ClassType.SHINOBI):
+		types.append(CharacterData.ClassType.SHINOBI)
 	return types
 
 const AI_PRESETS: Array[AIBehavior] = [
@@ -194,6 +204,7 @@ func create_leveled_fighter(
 			CharacterData.ClassType.PATIENT: root_id = 75
 			CharacterData.ClassType.HEAVY: root_id = 76
 			CharacterData.ClassType.ASCENDANT: root_id = 77
+			CharacterData.ClassType.SHINOBI: root_id = 78
 
 		var distances: Dictionary = get_tree_distances(root_id)
 		var own_super: ActionData = get_class_super(selected_class)
@@ -205,13 +216,12 @@ func create_leveled_fighter(
 
 		for _i: int in range(cards_to_draft):
 			var eligible_ids: Array[int] = []
-			var ki_on: bool = true if SettingsManager == null else SettingsManager.is_ki_dlc_enabled()
 			for cand_id: int in candidate_ids:
 				var cand_name: Variant = ID_TO_NAME_MAP.get(cand_id)
 				if cand_name != null:
 					var cand_card: ActionData = find_action_resource(str(cand_name))
 					if cand_card != null and not _has_card(bot_data.unlocked_actions, cand_card):
-						if cand_card.expansion_id == "ki_dlc" and not ki_on:
+						if not ContentRegistryScript.is_expansion_enabled(cand_card.expansion_id):
 							continue
 						var super_ok: bool = (not cand_card.is_super) or (own_super != null and cand_card.display_name == own_super.display_name)
 						if super_ok and can_draft_action(cand_card, bot_data.unlocked_actions):
@@ -277,6 +287,8 @@ func get_class_super(type: CharacterData.ClassType) -> ActionData:
 			return find_action_resource("Final Strike")
 		CharacterData.ClassType.ASCENDANT:
 			return find_action_resource("Spirit Beam")
+		CharacterData.ClassType.SHINOBI:
+			return find_action_resource("Shadow Assault")
 	return null
 
 ## Procedurally generates a scaling boss fighter with one or more BossModifierData traits.
@@ -372,6 +384,7 @@ func get_class_sprite_frames(type: CharacterData.ClassType) -> SpriteFrames:
 		CharacterData.ClassType.QUICK: path = "res://Data/Sprites/QuickFrames.tres"
 		CharacterData.ClassType.TECHNICAL: path = "res://Data/Sprites/TechnicalFrames.tres"
 		CharacterData.ClassType.ASCENDANT: path = "res://Data/Sprites/AscendantFrames.tres"
+		CharacterData.ClassType.SHINOBI: path = "res://Data/Sprites/ShinobiFrames.tres"
 		_: path = "res://Data/Sprites/PatientFrames.tres"
 	var frames: SpriteFrames = ResourceLoader.load(path) as SpriteFrames if ResourceLoader.exists(path) else null
 	_sprite_frames_cache[key] = frames
@@ -588,6 +601,7 @@ func create_character(type: CharacterData.ClassType, player_name: String, bypass
 	char_data.has_keep_up_toggle = def.has_keep_up_toggle
 	char_data.has_technique_dropdown = def.has_technique_dropdown
 	char_data.has_ascended_mechanic = def.has_ascended_mechanic
+	char_data.has_shadow_clone_mechanic = def.has_shadow_clone_mechanic
 	
 	# 2. Library (Duplicate the array so we don't modify the Resource)
 	char_data.unlocked_actions = get_starting_deck(type)

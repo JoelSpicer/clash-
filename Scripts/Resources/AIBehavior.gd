@@ -134,6 +134,11 @@ func score_action(card: ActionData, me: CharacterData, opp: CharacterData, my_id
 		else:
 			score += float(me.current_ki) * 4.0
 
+	if card.is_smoke and not me.shadow_clone_active:
+		score += 11.0 * w_tech
+	if card.is_ambush and (me.shadow_clone_active or opp.statuses.has("Injured")):
+		score += 14.0 * w_dmg
+
 	# 6. Survival instinct (only when hurt)
 	if me.current_hp < panic_hp_threshold and me.current_hp < me.max_hp:
 		score += (float(card.block_value) * 8.0 * w_def) + (float(card.heal_value * hits) * 15.0 * w_def) + (14.0 * w_def)

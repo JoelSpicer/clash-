@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="ClassDefinition" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/ClassDefinition.gd" id="1_s"]
+[ext_resource type="Texture2D" path="res://Art/Portraits/Shinobi.png" id="2_p"]
+[ext_resource type="Script" path="res://Scripts/Resources/ActionData.gd" id="3_a"]
+[ext_resource type="Resource" path="res://Data/Actions/kunai_toss.tres" id="4_k"]
+[ext_resource type="Resource" path="res://Data/Actions/substitution.tres" id="5_sub"]
+
+[resource]
+script = ExtResource("1_s")
+class_named = "Shinobi"
+class_type = 6
+portrait = ExtResource("2_p")
+passive_description = "Shadow Clone: Cleanly dodging creates a Clone (max 1). Clones give +1 Dmg to your next attack or absorb 1 incoming damage."
+tree_description = "[b]Action: Kunai Toss[/b]\\nOpener, Cost 0, Dmg 1, Ambush\\n[b]Action: Substitution[/b]\\nCost 1, Dodge 1, Reversal, Smoke\\n[b]Passive: Shadow Clone[/b]\\nDodge cleanly to gain a Clone (+1 Dmg or -1 taken).\\n[b]Speed:[/b] 4"
+playstyle_summary = "Vanish into smoke, create Shadow Clones, and ambush Injured foes."
+arcade_description = "[center][b][font_size=28]SHINOBI[/font_size][/b][/center]
+[font_size=17][center][i][color=light_gray]A lethal shadow fighter driven by clones and ambushes.[/color][/i][/center]
+[b]HP:[/b] 5   [b]SP:[/b] 4  [b]Speed:[/b] 4
+----------------
+[color=yellow]Shadow Clone: Cleanly dodging creates a Clone (max 1). Clones grant +1 Dmg on offence or absorb 1 damage on defence.[/color][/font_size]"
+base_hp = 5
+base_sp = 4
+base_speed = 4
+starting_deck = Array[ExtResource("3_a")]([ExtResource("4_k"), ExtResource("5_sub")])
+skill_tree_root_id = 78
+has_shadow_clone_mechanic = true
+barks = {
+"HURT": ["Tch... sloppy.", "A scratch."],
+"INTRO_GENERIC": ["You won't even see the blade.", "Strike from the shadows."],
+"INTRO_VS_ASCENDANT": ["All that glowing makes you easy to track.", "Energy fades in darkness."],
+"INTRO_VS_HEAVY": ["Big targets leave big openings.", "You can't crush smoke."],
+"INTRO_VS_PATIENT": ["Waiting in the dark? That's my game.", "Check your blind spot."],
+"INTRO_VS_QUICK": ["Fast, sure. Silent? Hardly.", "Try catching a shadow."],
+"INTRO_VS_SHINOBI": ["Only one shadow leaves this dojo.", "Show me your art."],
+"INTRO_VS_TECHNICAL": ["Tricks vs shadows. Let's dance.", "You can't analyze what you can't see."],
+"LOW_HP": ["Time to vanish...", "One clean cut is all I need."],
+"SUPER": ["Shadow Assault!", "From nowhere!"],
+"WIN": ["Silence returns.", "Clean finish."]
+}

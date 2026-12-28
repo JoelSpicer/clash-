@@ -45,6 +45,10 @@ static func _test_all_28_dojo_trials(h: Node) -> void:
 		cases.append({"id": "puzzle_ki_barrage_flurry", "win": [ {"c": "Ki Barrage"}], "trap": [ {"c": "Basic Light"}]})
 		cases.append({"id": "puzzle_ki_spirit_beam_ko", "win": [ {"c": "Spirit Beam"}], "trap": [ {"c": "Basic Heavy"}]})
 
+	if SettingsManager == null or SettingsManager.is_ninja_dlc_enabled():
+		cases.append({"id": "passive_shinobi_clone", "win": [ {"c": "Shadow Step"}, {"c": "Basic Light"}], "trap": [ {"c": "Basic Block"}, {"c": "Basic Light"}]})
+		cases.append({"id": "puzzle_shinobi_ambush", "win": [ {"c": "Substitution"}, {"c": "Kunai Toss"}], "trap": [ {"c": "Basic Block"}, {"c": "Basic Light"}]})
+
 	h._check("Trial roster count matches test coverage (%d trials)" % TrialManager.get_all_trials().size(),
 		TrialManager.get_all_trials().size() == cases.size())
 

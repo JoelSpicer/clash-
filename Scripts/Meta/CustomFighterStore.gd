@@ -241,6 +241,7 @@ static func _get_class_root_id(class_type: CharacterData.ClassType) -> int:
 		CharacterData.ClassType.PATIENT: return 75
 		CharacterData.ClassType.HEAVY: return 76
 		CharacterData.ClassType.ASCENDANT: return 77
+		CharacterData.ClassType.SHINOBI: return 78
 	return 76
 
 
