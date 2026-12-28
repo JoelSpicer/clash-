@@ -48,6 +48,7 @@ static func _pack_fighter(c: CharacterData, modifiers: Array) -> Dictionary:
 			"has_bide_mechanic": false,
 			"has_ascended_mechanic": false,
 			"has_shadow_clone_mechanic": false,
+			"has_mind_game_mechanic": false,
 			"shadow_clone_active": false,
 			"current_ki": 0,
 			"max_ki": CharacterData.MAX_KI,
@@ -71,6 +72,7 @@ static func _pack_fighter(c: CharacterData, modifiers: Array) -> Dictionary:
 		"has_bide_mechanic": c.has_bide_mechanic,
 		"has_ascended_mechanic": c.has_ascended_mechanic,
 		"has_shadow_clone_mechanic": c.has_shadow_clone_mechanic,
+		"has_mind_game_mechanic": c.has_mind_game_mechanic,
 		"shadow_clone_active": c.shadow_clone_active,
 		"current_ki": c.current_ki,
 		"max_ki": c.max_ki,
@@ -151,6 +153,7 @@ func compute_checksum() -> int:
 		(p1.get("statuses", {}) as Dictionary).size(),
 		1 if match_state.p1_super_unlocked else 0,
 		match_state.p1_cost_limit,
+		match_state.p1_active_trap,
 		int(p2.get("current_hp", 0)),
 		int(p2.get("current_sp", 0)),
 		int(p2.get("current_ki", 0)),
@@ -158,6 +161,7 @@ func compute_checksum() -> int:
 		(p2.get("statuses", {}) as Dictionary).size(),
 		1 if match_state.p2_super_unlocked else 0,
 		match_state.p2_cost_limit,
+		match_state.p2_active_trap,
 	]
 	var h: int = 17
 	for v: int in vals:

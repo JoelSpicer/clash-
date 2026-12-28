@@ -11,8 +11,7 @@ const PACK_COSTS: Dictionary = {
 	"standard": 5,
 	"offence": 8,
 	"defence": 8,
-	"ki_booster": 8,
-	"ninja_booster": 8,
+	"anime_booster": 8,
 }
 const CARDS_PER_PACK: int = 3
 const DUST_REFUND_NORMAL: int = 25
@@ -76,6 +75,8 @@ static func get_starter_card_names() -> Array[String]:
 			if int(key_v) == int(CharacterData.ClassType.ASCENDANT) and not ClassFactory.is_class_enabled(CharacterData.ClassType.ASCENDANT):
 				continue
 			if int(key_v) == int(CharacterData.ClassType.SHINOBI) and not ClassFactory.is_class_enabled(CharacterData.ClassType.SHINOBI):
+				continue
+			if int(key_v) == int(CharacterData.ClassType.DUELIST) and not ClassFactory.is_class_enabled(CharacterData.ClassType.DUELIST):
 				continue
 			var cdef: ClassDefinition = ClassFactory.class_registry[key_v] as ClassDefinition
 			if cdef != null:
@@ -226,10 +227,8 @@ static func get_craft_cost(action: ActionData) -> int:
 static func open_pack(pack_type: String, use_free_if_available: bool = true, path: String = STORE_PATH) -> Dictionary:
 	if not PACK_COSTS.has(pack_type):
 		return { "ok": false, "error": "Unknown pack type: " + pack_type }
-	if pack_type == "ki_booster" and SettingsManager != null and not SettingsManager.is_ki_dlc_enabled():
-		return { "ok": false, "error": "Ki Expansion DLC is disabled in Settings." }
-	if pack_type == "ninja_booster" and SettingsManager != null and not SettingsManager.is_ninja_dlc_enabled():
-		return { "ok": false, "error": "Shinobi Expansion DLC is disabled in Settings." }
+	if pack_type == "anime_booster" and SettingsManager != null and not SettingsManager.is_anime_dlc_enabled():
+		return { "ok": false, "error": "Anime Expansion DLC is disabled in Settings." }
 	var store: Dictionary = load_store(path)
 	var free_packs: int = int(store.get("free_packs", 0))
 	var cost: int = int(PACK_COSTS[pack_type])
@@ -250,9 +249,7 @@ static func open_pack(pack_type: String, use_free_if_available: bool = true, pat
 	var normal_pool: Array[ActionData] = []
 	var super_pool: Array[ActionData] = []
 	for a: ActionData in all_actions:
-		if pack_type == "ki_booster" and a.expansion_id != "ki_dlc":
-			continue
-		if pack_type == "ninja_booster" and a.expansion_id != "ninja_dlc":
+		if pack_type == "anime_booster" and a.expansion_id != "anime_dlc":
 			continue
 		if pack_type == "offence" and a.type != ActionData.Type.OFFENCE:
 			continue

@@ -7,7 +7,7 @@
 script = ExtResource("1_script")
 item_name = "Ascended Overlord"
 description = "+2 Max HP, starts with 2 Ki, and unlocks Super."
-expansion_id = "ki_dlc"
+expansion_id = "anime_dlc"
 bonus_max_hp = 2
 starting_ki_bonus = 2
 boss_epithet = "THE ASCENDED ONE"

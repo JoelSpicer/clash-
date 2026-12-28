@@ -8,5 +8,5 @@ synergy_keywords = Array[String](["Charge", "Ascendant"])
 item_name = "Spirit Beads"
 description = "All Charge actions gain +1 extra Ki."
 shop_cost = 25
-expansion_id = "ki_dlc"
+expansion_id = "anime_dlc"
 bonus_charge_value = 1

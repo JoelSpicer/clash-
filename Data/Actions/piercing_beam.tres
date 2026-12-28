@@ -14,5 +14,5 @@ cost = 2
 damage = 2
 momentum_gain = 2
 guard_break = true
-expansion_id = "ki_dlc"
+expansion_id = "anime_dlc"
 discharge_target = 1

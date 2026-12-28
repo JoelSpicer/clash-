@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="EquipmentData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/EquipmentData.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+synergy_keywords = Array[String](["Trap", "Duelist"])
+item_name = "Millennium Charm"
+description = "+1 Max SP and +1 starting Opportunity."
+shop_cost = 22
+expansion_id = "anime_dlc"
+bonus_max_sp = 1
+starting_opportunity = 1

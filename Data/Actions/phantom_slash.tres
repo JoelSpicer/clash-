@@ -13,5 +13,5 @@ description = "Offence, Cost 2, Damage 2, Momentum 2, Ambush"
 cost = 2
 damage = 2
 momentum_gain = 2
-expansion_id = "ninja_dlc"
+expansion_id = "anime_dlc"
 is_ambush = true

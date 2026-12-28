@@ -157,10 +157,13 @@ func _populate_trial_list() -> void:
 	_add_category_section("TIER 1 — CORE INTERACTION DRILLS", TrialData.Category.INTERACTION_DRILL, Color(0.88, 0.88, 0.88))
 	_add_category_section("TIER 2 — CLASS PASSIVES & HYBRID TRAITS", TrialData.Category.PASSIVES_AND_HYBRIDS, Color(0.88, 0.88, 0.88))
 	_add_category_section("TIER 3 — TACTICAL PUZZLES", TrialData.Category.TACTICAL_PUZZLE, Color(0.88, 0.88, 0.88))
+	_add_category_section("EXPANSION — ANIME MECHANICS (KI, SHINOBI & DUELIST)", TrialData.Category.EXPANSION_MECHANICS, Color(1.0, 0.86, 0.42))
 
 
 func _add_category_section(header_text: String, cat: TrialData.Category, tint: Color) -> void:
 	var trials: Array[TrialData] = TrialManager.get_trials_by_category(cat)
+	if trials.is_empty():
+		return
 	var done: int = TrialManager.get_completed_count(cat)
 
 	var hdr: Label = Label.new()

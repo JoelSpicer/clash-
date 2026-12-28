@@ -801,18 +801,14 @@ static func _test_packs_bounties_recipes_and_ftue(h: Node) -> void:
 			all_ftue_cards_valid = false
 	h._check("All FTUE step player_card and bot_card names exist in ActionData catalog", all_ftue_cards_valid)
 
-	# 6. ContentRegistry ID + legacy display_name resolution + vaulted hiding + Ki & Shinobi DLC toggles
-	var prev_ki_dlc: bool = SettingsManager.is_ki_dlc_enabled()
-	var prev_ninja_dlc: bool = SettingsManager.is_ninja_dlc_enabled()
-	SettingsManager.update_ki_dlc_enabled(false)
-	SettingsManager.update_ninja_dlc_enabled(false)
+	# 6. ContentRegistry ID + legacy display_name resolution + vaulted hiding + unified Anime Expansion DLC toggle
+	var prev_anime_dlc: bool = SettingsManager.is_anime_dlc_enabled()
+	SettingsManager.update_anime_dlc_enabled(false)
 	var core_count: int = h.ContentRegistryScript.get_all_actions().size()
 	var classes_no_dlc: Array[CharacterData.ClassType] = ClassFactory.get_playable_classes()
 	var presets_no_dlc: Array[PresetCharacter] = h.ContentRegistryScript.get_enabled_presets()
-	var ki_pack_blocked: Dictionary = CardCollectionStore.open_pack("ki_booster", false, "user://__test_ki_pack.json")
-	var ninja_pack_blocked: Dictionary = CardCollectionStore.open_pack("ninja_booster", false, "user://__test_ninja_pack.json")
-	SettingsManager.update_ki_dlc_enabled(true)
-	SettingsManager.update_ninja_dlc_enabled(true)
+	var anime_pack_blocked: Dictionary = CardCollectionStore.open_pack("anime_booster", false, "user://__test_anime_pack.json")
+	SettingsManager.update_anime_dlc_enabled(true)
 	var dlc_count: int = h.ContentRegistryScript.get_all_actions().size()
 	var classes_with_dlc: Array[CharacterData.ClassType] = ClassFactory.get_playable_classes()
 	var presets_with_dlc: Array[PresetCharacter] = h.ContentRegistryScript.get_enabled_presets()
@@ -820,6 +816,8 @@ static func _test_packs_bounties_recipes_and_ftue(h: Node) -> void:
 	var zeno_ok: bool = false
 	var kuro_ok: bool = false
 	var akane_ok: bool = false
+	var yuki_ok: bool = false
+	var kaiba_ok: bool = false
 	for pr: PresetCharacter in presets_with_dlc:
 		if pr.character_name == "Ren Takahashi":
 			var ch_r: CharacterData = ClassFactory.create_from_preset(pr, true)
@@ -833,37 +831,40 @@ static func _test_packs_bounties_recipes_and_ftue(h: Node) -> void:
 		elif pr.character_name == "Akane Kage":
 			var ch_a: CharacterData = ClassFactory.create_from_preset(pr, true)
 			akane_ok = (ch_a != null and ch_a.deck.size() == ClassFactory.HAND_LIMIT)
-	var ki_actions: Array[ActionData] = h.ContentRegistryScript.get_actions_for_expansion("ki_dlc")
-	var ninja_actions: Array[ActionData] = h.ContentRegistryScript.get_actions_for_expansion("ninja_dlc")
+		elif pr.character_name == "Yuki Kanzaki":
+			var ch_y: CharacterData = ClassFactory.create_from_preset(pr, true)
+			yuki_ok = (ch_y != null and ch_y.deck.size() == ClassFactory.HAND_LIMIT)
+		elif pr.character_name == "Kaiba Rei":
+			var ch_kr: CharacterData = ClassFactory.create_from_preset(pr, true)
+			kaiba_ok = (ch_kr != null and ch_kr.deck.size() == ClassFactory.HAND_LIMIT)
+	var anime_actions: Array[ActionData] = h.ContentRegistryScript.get_actions_for_expansion("anime_dlc")
 	var saved_toks: int = RunManager.meta_data.circuit_tokens if RunManager.meta_data != null else 0
 	if RunManager.meta_data != null:
 		RunManager.meta_data.circuit_tokens = maxi(saved_toks, 20)
-	var ki_pack_ok: Dictionary = CardCollectionStore.open_pack("ki_booster", false, "user://__test_ki_pack.json")
-	var ninja_pack_ok: Dictionary = CardCollectionStore.open_pack("ninja_booster", false, "user://__test_ninja_pack.json")
+	var anime_pack_ok: Dictionary = CardCollectionStore.open_pack("anime_booster", false, "user://__test_anime_pack.json")
 	if RunManager.meta_data != null:
 		RunManager.meta_data.circuit_tokens = saved_toks
 		RunManager._save_global_data()
-	SettingsManager.update_ki_dlc_enabled(prev_ki_dlc)
-	SettingsManager.update_ninja_dlc_enabled(prev_ninja_dlc)
+	SettingsManager.update_anime_dlc_enabled(prev_anime_dlc)
 	# Adaptive rival sanity check
 	RunManager.run_card_usage = { "Basic Heavy": 4 }
 	var dummy_boss: CharacterData = ClassFactory.create_character(CharacterData.ClassType.HEAVY, "Rival", false)
 	var adapt_note: String = RunManager.adapt_boss_to_player_habits(dummy_boss)
 	RunManager.run_card_usage.clear()
-	h._check("ContentRegistry loads 55 Core (73 w/ both DLCs), separate Ki & Shinobi toggles gate boosters/presets/classes, and Adaptive Rival counters habits",
-		core_count == 55 and dlc_count == 73 and ki_actions.size() == 9 and ninja_actions.size() == 9
-		and presets_no_dlc.size() == 8 and presets_with_dlc.size() == 12
-		and ren_ok and zeno_ok and kuro_ok and akane_ok
+	h._check("ContentRegistry loads 55 Core (87 w/ Anime DLC), unified Anime toggle gates booster/presets/3 classes, and Adaptive Rival counters habits",
+		core_count == 55 and dlc_count == 87 and anime_actions.size() == 32
+		and presets_no_dlc.size() == 8 and presets_with_dlc.size() == 14
+		and ren_ok and zeno_ok and kuro_ok and akane_ok and yuki_ok and kaiba_ok
 		and not (CharacterData.ClassType.ASCENDANT in classes_no_dlc)
 		and not (CharacterData.ClassType.SHINOBI in classes_no_dlc)
+		and not (CharacterData.ClassType.DUELIST in classes_no_dlc)
 		and (CharacterData.ClassType.ASCENDANT in classes_with_dlc)
 		and (CharacterData.ClassType.SHINOBI in classes_with_dlc)
-		and not bool(ki_pack_blocked.get("ok", true))
-		and not bool(ninja_pack_blocked.get("ok", true))
-		and bool(ki_pack_ok.get("ok", false))
-		and bool(ninja_pack_ok.get("ok", false))
+		and (CharacterData.ClassType.DUELIST in classes_with_dlc)
+		and not bool(anime_pack_blocked.get("ok", true))
+		and bool(anime_pack_ok.get("ok", false))
 		and adapt_note != "",
-		"core=%d dlc=%d ki=%d ninja=%d p_off=%d p_on=%d adapt='%s'" % [core_count, dlc_count, ki_actions.size(), ninja_actions.size(), presets_no_dlc.size(), presets_with_dlc.size(), adapt_note])
+		"core=%d dlc=%d anime=%d p_off=%d p_on=%d adapt='%s'" % [core_count, dlc_count, anime_actions.size(), presets_no_dlc.size(), presets_with_dlc.size(), adapt_note])
 	var by_id: ActionData = h.ContentRegistryScript.get_action(&"active_block")
 	var by_name: ActionData = h.ContentRegistryScript.get_action("Guarded Parry")
 	var by_case: ActionData = h.ContentRegistryScript.get_action("guarded parry")

@@ -13,5 +13,5 @@ description = "Defence, Cost 2, Retaliate, Discharge: Block"
 type = 1
 cost = 2
 retaliate = true
-expansion_id = "ki_dlc"
+expansion_id = "anime_dlc"
 discharge_target = 2

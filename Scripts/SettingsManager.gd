@@ -21,8 +21,7 @@ var settings_data: Dictionary = {
 	},
 	"gameplay": {
 		"combat_speed": 1.0,
-		"ki_dlc_enabled": true,
-		"ninja_dlc_enabled": true
+		"anime_dlc_enabled": true
 	},
 	"accessibility": {
 		"reduce_motion": false,
@@ -59,8 +58,9 @@ func load_settings() -> void:
 	settings_data.video.brightness = config.get_value("video", "brightness", 0.0)
 	settings_data.video.contrast = config.get_value("video", "contrast", 1.0)
 	settings_data.gameplay.combat_speed = clampf(float(config.get_value("gameplay", "combat_speed", 1.0)), 0.5, 2.0)
-	settings_data.gameplay.ki_dlc_enabled = bool(config.get_value("gameplay", "ki_dlc_enabled", true))
-	settings_data.gameplay.ninja_dlc_enabled = bool(config.get_value("gameplay", "ninja_dlc_enabled", true))
+	var legacy_ki: bool = bool(config.get_value("gameplay", "ki_dlc_enabled", true))
+	var legacy_ninja: bool = bool(config.get_value("gameplay", "ninja_dlc_enabled", true))
+	settings_data.gameplay.anime_dlc_enabled = bool(config.get_value("gameplay", "anime_dlc_enabled", legacy_ki or legacy_ninja))
 	settings_data.accessibility.reduce_motion = bool(config.get_value("accessibility", "reduce_motion", false))
 	settings_data.accessibility.high_contrast_text = bool(config.get_value("accessibility", "high_contrast_text", false))
 	settings_data.accessibility.colorblind_markers = bool(config.get_value("accessibility", "colorblind_markers", false))
@@ -81,8 +81,7 @@ func save_settings() -> void:
 	config.set_value("video", "brightness", settings_data.video.brightness)
 	config.set_value("video", "contrast", settings_data.video.contrast)
 	config.set_value("gameplay", "combat_speed", settings_data.gameplay.combat_speed)
-	config.set_value("gameplay", "ki_dlc_enabled", settings_data.gameplay.ki_dlc_enabled)
-	config.set_value("gameplay", "ninja_dlc_enabled", settings_data.gameplay.ninja_dlc_enabled)
+	config.set_value("gameplay", "anime_dlc_enabled", settings_data.gameplay.anime_dlc_enabled)
 	config.set_value("accessibility", "reduce_motion", settings_data.accessibility.reduce_motion)
 	config.set_value("accessibility", "high_contrast_text", settings_data.accessibility.high_contrast_text)
 	config.set_value("accessibility", "colorblind_markers", settings_data.accessibility.colorblind_markers)
@@ -182,32 +181,39 @@ func update_combat_speed(mult: float) -> void:
 	save_settings()
 
 
+signal anime_dlc_toggled(enabled: bool)
 signal ki_dlc_toggled(enabled: bool)
 signal ninja_dlc_toggled(enabled: bool)
 
 
+func is_anime_dlc_enabled() -> bool:
+	return bool(settings_data.gameplay.get("anime_dlc_enabled", true))
+
+
+func update_anime_dlc_enabled(enabled: bool) -> void:
+	settings_data.gameplay.anime_dlc_enabled = enabled
+	save_settings()
+	ContentRegistry.invalidate_cache()
+	CardCollectionStore.invalidate_cache()
+	anime_dlc_toggled.emit(enabled)
+	ki_dlc_toggled.emit(enabled)
+	ninja_dlc_toggled.emit(enabled)
+
+
 func is_ki_dlc_enabled() -> bool:
-	return bool(settings_data.gameplay.get("ki_dlc_enabled", true))
+	return is_anime_dlc_enabled()
 
 
 func update_ki_dlc_enabled(enabled: bool) -> void:
-	settings_data.gameplay.ki_dlc_enabled = enabled
-	save_settings()
-	ContentRegistry.invalidate_cache()
-	CardCollectionStore.invalidate_cache()
-	ki_dlc_toggled.emit(enabled)
+	update_anime_dlc_enabled(enabled)
 
 
 func is_ninja_dlc_enabled() -> bool:
-	return bool(settings_data.gameplay.get("ninja_dlc_enabled", true))
+	return is_anime_dlc_enabled()
 
 
 func update_ninja_dlc_enabled(enabled: bool) -> void:
-	settings_data.gameplay.ninja_dlc_enabled = enabled
-	save_settings()
-	ContentRegistry.invalidate_cache()
-	CardCollectionStore.invalidate_cache()
-	ninja_dlc_toggled.emit(enabled)
+	update_anime_dlc_enabled(enabled)
 
 
 func get_combat_speed() -> float:

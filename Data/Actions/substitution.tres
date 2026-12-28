@@ -14,5 +14,5 @@ type = 1
 cost = 1
 dodge_value = 1
 reversal = true
-expansion_id = "ninja_dlc"
+expansion_id = "anime_dlc"
 is_smoke = true

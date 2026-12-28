@@ -13,5 +13,5 @@ description = "Defence, Cost 1, Block 2, Charge 1"
 type = 1
 cost = 1
 block_value = 2
-expansion_id = "ki_dlc"
+expansion_id = "anime_dlc"
 charge_value = 1

@@ -14,5 +14,5 @@ type = 1
 cost = 1
 fall_back_value = 1
 is_opener = true
-expansion_id = "ki_dlc"
+expansion_id = "anime_dlc"
 charge_value = 2

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ActionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/ActionData.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = "final_countdown"
+display_name = "Final Countdown"
+anim_pose = 5
+description = "Super. Guard Break. Deal 4 Dmg, Mom 3. Trap: Cost 2+ (1 unblockable Dmg if opponent spends 2+ SP next clash)."
+keywords = Array[String](["Super", "Guard Break", "Trap"])
+type = 0
+cost = 2
+damage = 4
+momentum_gain = 3
+is_super = true
+guard_break = true
+expansion_id = "anime_dlc"
+trap_condition = 1

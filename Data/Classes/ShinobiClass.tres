@@ -11,14 +11,14 @@ script = ExtResource("1_s")
 class_named = "Shinobi"
 class_type = 6
 portrait = ExtResource("2_p")
-passive_description = "Shadow Clone: Cleanly dodging creates a Clone (max 1). Clones give +1 Dmg to your next attack or absorb 1 incoming damage."
-tree_description = "[b]Action: Kunai Toss[/b]\\nOpener, Cost 0, Dmg 1, Ambush\\n[b]Action: Substitution[/b]\\nCost 1, Dodge 1, Reversal, Smoke\\n[b]Passive: Shadow Clone[/b]\\nDodge cleanly to gain a Clone (+1 Dmg or -1 taken).\\n[b]Speed:[/b] 4"
-playstyle_summary = "Vanish into smoke, create Shadow Clones, and ambush Injured foes."
+passive_description = "Shadow Clone: Whenever you cleanly Dodge an attack, create a Shadow Clone (max 1). Clones absorb 1 incoming damage, then vanish."
+tree_description = "[b]Action: Kunai Toss[/b]\\nOpener, Cost 0, Dmg 1, Ambush\\n[b]Action: Substitution[/b]\\nCost 1, Dodge 1, Reversal, Smoke\\n[b]Passive: Shadow Clone[/b]\\nDodge cleanly to gain a Clone (absorbs 1 damage).\\n[b]Speed:[/b] 4"
+playstyle_summary = "Vanish into smoke, hide behind a Shadow Clone, and strike with Ambush."
 arcade_description = "[center][b][font_size=28]SHINOBI[/font_size][/b][/center]
 [font_size=17][center][i][color=light_gray]A lethal shadow fighter driven by clones and ambushes.[/color][/i][/center]
 [b]HP:[/b] 5   [b]SP:[/b] 4  [b]Speed:[/b] 4
 ----------------
-[color=yellow]Shadow Clone: Cleanly dodging creates a Clone (max 1). Clones grant +1 Dmg on offence or absorb 1 damage on defence.[/color][/font_size]"
+[color=yellow]Shadow Clone: Whenever you cleanly Dodge an attack, create a Shadow Clone (max 1). Clones absorb 1 incoming damage, then vanish.[/color][/font_size]"
 base_hp = 5
 base_sp = 4
 base_speed = 4

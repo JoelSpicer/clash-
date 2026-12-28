@@ -14,5 +14,5 @@ type = 1
 cost = 1
 fall_back_value = 2
 is_parry = true
-expansion_id = "ninja_dlc"
+expansion_id = "anime_dlc"
 is_smoke = true

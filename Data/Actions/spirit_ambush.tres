@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ActionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/ActionData.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = "spirit_ambush"
+display_name = "Spirit Ambush"
+anim_pose = 2
+description = "Deal 1 Dmg, Mom 1. Ambush (Guard Break w/ Clone). Discharge: Damage."
+keywords = Array[String](["Ambush", "Discharge"])
+type = 0
+cost = 2
+damage = 1
+momentum_gain = 1
+expansion_id = "anime_dlc"
+discharge_target = 1
+is_ambush = true

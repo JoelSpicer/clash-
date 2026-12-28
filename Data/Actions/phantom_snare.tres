@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ActionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/ActionData.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = "phantom_snare"
+display_name = "Phantom Snare"
+anim_pose = 9
+description = "Fall Back 1. Smoke (create a Shadow Clone). Trap: Cost 0 (1 unblockable Dmg if opponent plays Cost 0 next clash)."
+keywords = Array[String](["Fall Back", "Smoke", "Trap"])
+type = 1
+cost = 1
+fall_back_value = 1
+expansion_id = "anime_dlc"
+is_smoke = true
+trap_condition = 2

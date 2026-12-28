@@ -185,9 +185,11 @@ func _apply_modern_panel_chrome() -> void:
 			legacy_diff_lbl.visible = false
 
 func _sync_dlc_classes() -> void:
+	var anime_on: bool = true if SettingsManager == null else SettingsManager.is_anime_dlc_enabled()
 	var dlc_defs: Array[Dictionary] = [
-		{ "type": CharacterData.ClassType.ASCENDANT, "on": true if SettingsManager == null else SettingsManager.is_ki_dlc_enabled() },
-		{ "type": CharacterData.ClassType.SHINOBI, "on": true if SettingsManager == null else SettingsManager.is_ninja_dlc_enabled() },
+		{ "type": CharacterData.ClassType.ASCENDANT, "on": anime_on },
+		{ "type": CharacterData.ClassType.SHINOBI, "on": anime_on },
+		{ "type": CharacterData.ClassType.DUELIST, "on": anime_on },
 	]
 	for dd: Dictionary in dlc_defs:
 		var ct: CharacterData.ClassType = dd["type"] as CharacterData.ClassType
@@ -221,7 +223,7 @@ func _generate_lists() -> void:
 	
 	for i in range(base_classes.size()):
 		var def: ClassDefinition = base_classes[i]
-		var is_unlocked: bool = (def.class_named == "Heavy") or ((def.class_type == CharacterData.ClassType.ASCENDANT or def.class_type == CharacterData.ClassType.SHINOBI) and ClassFactory.is_class_enabled(def.class_type)) or (def.class_named in RunManager.meta_data.unlocked_classes)
+		var is_unlocked: bool = (def.class_named == "Heavy") or ((def.class_type == CharacterData.ClassType.ASCENDANT or def.class_type == CharacterData.ClassType.SHINOBI or def.class_type == CharacterData.ClassType.DUELIST) and ClassFactory.is_class_enabled(def.class_type)) or (def.class_named in RunManager.meta_data.unlocked_classes)
 		
 		if is_unlocked:
 			_create_button(class_grid, i, def.class_named, def.portrait, false)

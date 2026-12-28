@@ -39,15 +39,15 @@ static func _test_all_28_dojo_trials(h: Node) -> void:
 		{"id": "puzzle_ten_hit_barrage", "win": [ {"c": "Roll Punch"}, {"c": "Ultimate Barrage"}], "trap": [ {"c": "Basic Heavy"}, {"c": "Ultimate Barrage"}]},
 	]
 
-	if SettingsManager == null or SettingsManager.is_ki_dlc_enabled():
+	if SettingsManager == null or SettingsManager.is_anime_dlc_enabled():
 		cases.append({"id": "passive_ascendant_form", "win": [ {"c": "Ki Strike"}, {"c": "Ki Blast"}], "trap": [ {"c": "Basic Light"}, {"c": "Ki Blast"}]})
 		cases.append({"id": "puzzle_ki_instant_transmission", "win": [ {"c": "Instant Transmission"}], "trap": [ {"c": "Basic Block"}]})
 		cases.append({"id": "puzzle_ki_barrage_flurry", "win": [ {"c": "Ki Barrage"}], "trap": [ {"c": "Basic Light"}]})
 		cases.append({"id": "puzzle_ki_spirit_beam_ko", "win": [ {"c": "Spirit Beam"}], "trap": [ {"c": "Basic Heavy"}]})
-
-	if SettingsManager == null or SettingsManager.is_ninja_dlc_enabled():
-		cases.append({"id": "passive_shinobi_clone", "win": [ {"c": "Shadow Step"}, {"c": "Basic Light"}], "trap": [ {"c": "Basic Block"}, {"c": "Basic Light"}]})
+		cases.append({"id": "passive_shinobi_clone", "win": [ {"c": "Shadow Step"}, {"c": "Kunai Toss"}], "trap": [ {"c": "Basic Block"}, {"c": "Kunai Toss"}]})
 		cases.append({"id": "puzzle_shinobi_ambush", "win": [ {"c": "Substitution"}, {"c": "Kunai Toss"}], "trap": [ {"c": "Basic Block"}, {"c": "Basic Light"}]})
+		cases.append({"id": "passive_duelist_mind_game", "win": [ {"c": "Read the Room"}, {"c": "Basic Light"}, {"c": "Grand Gambit"}], "trap": [ {"c": "Basic Light"}, {"c": "Basic Light"}, {"c": "Grand Gambit"}]})
+		cases.append({"id": "puzzle_duelist_trap_ko", "win": [ {"c": "Read the Room"}, {"c": "Basic Light"}], "trap": [ {"c": "Basic Light"}, {"c": "Basic Light"}]})
 
 	h._check("Trial roster count matches test coverage (%d trials)" % TrialManager.get_all_trials().size(),
 		TrialManager.get_all_trials().size() == cases.size())

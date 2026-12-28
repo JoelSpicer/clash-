@@ -8,6 +8,6 @@ synergy_keywords = Array[String](["Recovery", "Ki", "Ascendant"])
 item_name = "Senzu Pouch"
 description = "+1 Max SP and heal +1 HP after winning a match."
 shop_cost = 24
-expansion_id = "ki_dlc"
+expansion_id = "anime_dlc"
 bonus_max_sp = 1
 heal_on_win = 1

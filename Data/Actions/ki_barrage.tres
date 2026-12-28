@@ -13,5 +13,5 @@ description = "Offence, Cost 1, Damage 1, Momentum 2, Discharge: Repeat"
 cost = 1
 damage = 1
 momentum_gain = 2
-expansion_id = "ki_dlc"
+expansion_id = "anime_dlc"
 discharge_target = 4

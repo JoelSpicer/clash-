@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ActionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/ActionData.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = "chakra_mirage"
+display_name = "Chakra Mirage"
+anim_pose = 8
+description = "Dodge 1. Charge 1. Smoke (create a Shadow Clone)."
+keywords = Array[String](["Dodge", "Charge", "Smoke"])
+type = 1
+cost = 1
+dodge_value = 1
+expansion_id = "anime_dlc"
+charge_value = 1
+is_smoke = true

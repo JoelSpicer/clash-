@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ActionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/ActionData.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = "checkmate_jab"
+display_name = "Checkmate Jab"
+anim_pose = 1
+description = "Opener. Deal 2 Dmg, Mom 1. Trap: Block (1 unblockable Dmg if opponent Blocks next clash)."
+keywords = Array[String](["Opener", "Trap"])
+type = 0
+cost = 1
+damage = 2
+momentum_gain = 1
+is_opener = true
+expansion_id = "anime_dlc"
+trap_condition = 3

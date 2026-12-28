@@ -4,6 +4,7 @@ extends Resource
 # Enums allow for dropdown selection in the Inspector, preventing typos.
 enum Type { OFFENCE, DEFENCE }
 enum DischargeTarget { NONE, DAMAGE, BLOCK, DODGE, REPEAT, MOMENTUM }
+enum TrapCondition { NONE, COST_2_PLUS, COST_0, BLOCK, OFFENCE }
 enum AnimPose {
 	AUTO,
 	STRIKE_LIGHT,
@@ -77,11 +78,12 @@ func get_id() -> StringName:
 
 # --- EXPANSION / KI MECHANICS ---
 @export_group("Expansion & Ki")
-@export var expansion_id: String = ""    # Empty = Core Set; "ki_dlc" / "ninja_dlc"
+@export var expansion_id: String = ""    # Empty = Core Set; "anime_dlc"
 @export var charge_value: int = 0        # Gains X Ki (capped at MAX_KI)
 @export var discharge_target: DischargeTarget = DischargeTarget.NONE # Spends all Ki to boost target stat
-@export var is_ambush: bool = false      # +1 Damage & Guard Break if Shadow Clone active or target Injured
-@export var is_smoke: bool = false       # Creates a Shadow Clone & applies Create Opening 1
+@export var is_ambush: bool = false      # +1 Damage & Guard Break if Shadow Clone active
+@export var is_smoke: bool = false       # Creates a Shadow Clone (max 1)
+@export var trap_condition: TrapCondition = TrapCondition.NONE # Places a 1-clash Trap on opponent
 
 
 func get_discharge_label() -> String:
@@ -92,3 +94,32 @@ func get_discharge_label() -> String:
 		DischargeTarget.REPEAT: return "Discharge: Repeat"
 		DischargeTarget.MOMENTUM: return "Discharge: Momentum"
 	return ""
+
+
+func get_trap_label() -> String:
+	match trap_condition:
+		TrapCondition.COST_2_PLUS: return "Trap: Cost 2+"
+		TrapCondition.COST_0: return "Trap: Cost 0"
+		TrapCondition.BLOCK: return "Trap: Block"
+		TrapCondition.OFFENCE: return "Trap: Offence"
+	return ""
+
+
+static func get_trap_condition_label(cond: int) -> String:
+	match cond:
+		TrapCondition.COST_2_PLUS: return "COST 2+"
+		TrapCondition.COST_0: return "COST 0"
+		TrapCondition.BLOCK: return "BLOCK"
+		TrapCondition.OFFENCE: return "OFFENCE"
+	return ""
+
+
+static func card_triggers_trap(card: ActionData, cond: int) -> bool:
+	if card == null or cond == TrapCondition.NONE:
+		return false
+	match cond:
+		TrapCondition.COST_2_PLUS: return card.cost >= 2
+		TrapCondition.COST_0: return card.cost == 0
+		TrapCondition.BLOCK: return card.block_value > 0
+		TrapCondition.OFFENCE: return card.type == Type.OFFENCE
+	return false

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PresetCharacter" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/PresetCharacter.gd" id="1_yk1"]
+
+[resource]
+script = ExtResource("1_yk1")
+character_name = "Yuki Kanzaki"
+class_type = 7
+level = 1
+expansion_id = "anime_dlc"
+description = "Sharp Duelist fundamentals — 8 Basics plus Read the Room and Face-Down Guard."
+extra_skills = Array[String]([])
+deck_override = Array[String]([])

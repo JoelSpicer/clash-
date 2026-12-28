@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PresetCharacter" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/PresetCharacter.gd" id="1_kr6"]
+
+[resource]
+script = ExtResource("1_kr6")
+character_name = "Kaiba Rei"
+class_type = 7
+level = 6
+expansion_id = "anime_dlc"
+description = "High-pressure Trap master built around Checkmate Jab, Grand Gambit, and Final Countdown."
+extra_skills = Array[String]([])
+deck_override = Array[String](["Read the Room", "Checkmate Jab", "Calculated Strike", "Seal of Restraint", "Grand Gambit", "Final Countdown", "Face-Down Guard", "Bait & Switch", "Mirror Force", "Basic Block"])

@@ -317,7 +317,7 @@ static func get_all() -> Array[Dictionary]:
 			"stat_key": "Ascendant",
 			"target": 5,
 		})
-	if SettingsManager == null or SettingsManager.is_ninja_dlc_enabled():
+	if SettingsManager == null or SettingsManager.is_anime_dlc_enabled():
 		list.append({
 			"id": "ninja_clones",
 			"name": "Smoke & Mirrors",
@@ -339,6 +339,28 @@ static func get_all() -> Array[Dictionary]:
 			"type": "class_wins",
 			"stat_key": "Shinobi",
 			"target": 5,
+		})
+		list.append({
+			"id": "duelist_master",
+			"name": "Duelist Mastery",
+			"description": "Win 5 matches playing as the Duelist class.",
+			"category": CATEGORY_COMBAT,
+			"token_reward": 10,
+			"title_reward": "Duelist",
+			"type": "class_wins",
+			"stat_key": "Duelist",
+			"target": 5,
+		})
+		list.append({
+			"id": "duelist_mind_games",
+			"name": "You Activated My Trap",
+			"description": "Trigger or profit from 10 Traps across your career.",
+			"category": CATEGORY_COMBAT,
+			"token_reward": 10,
+			"title_reward": "King of Games",
+			"type": "career_stat",
+			"stat_key": "traps_resolved",
+			"target": 10,
 		})
 	return list
 

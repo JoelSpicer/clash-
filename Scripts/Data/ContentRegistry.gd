@@ -34,10 +34,8 @@ static func is_expansion_enabled(exp_id: String) -> bool:
 		return true
 	if SettingsManager == null:
 		return true
-	if exp_id == "ki_dlc":
-		return SettingsManager.is_ki_dlc_enabled()
-	if exp_id == "ninja_dlc":
-		return SettingsManager.is_ninja_dlc_enabled()
+	if exp_id == "anime_dlc" or exp_id == "ki_dlc" or exp_id == "ninja_dlc":
+		return SettingsManager.is_anime_dlc_enabled()
 	return true
 
 

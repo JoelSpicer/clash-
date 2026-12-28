@@ -195,6 +195,7 @@ static func serialize_action_snapshot(card: ActionData) -> Dictionary:
 		"discharge_target": int(card.discharge_target),
 		"is_ambush": card.is_ambush,
 		"is_smoke": card.is_smoke,
+		"trap_condition": int(card.trap_condition),
 		"statuses_to_apply": card.statuses_to_apply.duplicate(true),
 	}
 
@@ -234,6 +235,7 @@ static func deserialize_action_snapshot(data: Dictionary) -> ActionData:
 	card.discharge_target = int(data.get("discharge_target", 0)) as ActionData.DischargeTarget
 	card.is_ambush = bool(data.get("is_ambush", false))
 	card.is_smoke = bool(data.get("is_smoke", false))
+	card.trap_condition = int(data.get("trap_condition", 0)) as ActionData.TrapCondition
 	var raw_statuses: Array = data.get("statuses_to_apply", [])
 	card.statuses_to_apply.clear()
 	for s: Variant in raw_statuses:

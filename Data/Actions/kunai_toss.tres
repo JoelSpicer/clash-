@@ -12,5 +12,5 @@ anim_pose = 1
 description = "Offence, Opener, Cost 0, Damage 1, Ambush"
 damage = 1
 is_opener = true
-expansion_id = "ninja_dlc"
+expansion_id = "anime_dlc"
 is_ambush = true

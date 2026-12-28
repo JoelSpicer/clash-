@@ -218,6 +218,7 @@ func _update_keyword_tooltip(card: ActionData, diff_bbcode: String = "") -> void
 	if card.discharge_target != ActionData.DischargeTarget.NONE: active_keys.append("Discharge")
 	if card.is_ambush: active_keys.append("Ambush")
 	if card.is_smoke: active_keys.append("Smoke")
+	if card.trap_condition != ActionData.TrapCondition.NONE: active_keys.append("Trap")
 
 	if active_keys.is_empty() and diff_bbcode == "":
 		tooltip_panel.visible = false

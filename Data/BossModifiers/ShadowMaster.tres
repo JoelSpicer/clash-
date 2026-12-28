@@ -7,7 +7,7 @@
 script = ExtResource("1_s")
 item_name = "Shadow Master"
 description = "+1 Max HP, +1 Max SP, and unlocks Super."
-expansion_id = "ninja_dlc"
+expansion_id = "anime_dlc"
 bonus_max_hp = 1
 bonus_max_sp = 1
 boss_epithet = "THE SHADOW MASTER"

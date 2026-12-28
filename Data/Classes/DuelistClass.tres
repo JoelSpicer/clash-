@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="ClassDefinition" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/ClassDefinition.gd" id="1_s"]
+[ext_resource type="Texture2D" path="res://Art/Portraits/Technical.png" id="2_p"]
+[ext_resource type="Script" path="res://Scripts/Resources/ActionData.gd" id="3_a"]
+[ext_resource type="Resource" path="res://Data/Actions/read_the_room.tres" id="4_r"]
+[ext_resource type="Resource" path="res://Data/Actions/face_down_guard.tres" id="5_f"]
+
+[resource]
+script = ExtResource("1_s")
+class_named = "Duelist"
+class_type = 7
+portrait = ExtResource("2_p")
+passive_description = "Mind Game: Whenever your opponent avoids a Trap you set (it expires safely), gain +1 SP."
+tree_description = "[b]Action: Read the Room[/b]\nOpener, Cost 0, Dmg 1, Trap: Block\n[b]Action: Face-Down Guard[/b]\nCost 1, Block 1, Reversal, Trap: Cost 2+\n[b]Passive: Mind Game[/b]\nGain +1 SP when your opponent avoids your Trap.\n[b]Speed:[/b] 3"
+playstyle_summary = "Set face-down Traps that punish your opponent's next move—and profit even when they play around them."
+arcade_description = "[center][b][font_size=28]DUELIST[/font_size][/b][/center]
+[font_size=17][center][i][color=light_gray]A sharp tactician who fights two clashes ahead with face-down Traps.[/color][/i][/center]
+[b]HP:[/b] 5   [b]SP:[/b] 4  [b]Speed:[/b] 3
+----------------
+[color=yellow]Mind Game: Whenever your opponent avoids a Trap you set, gain +1 SP.[/color][/font_size]"
+base_hp = 5
+base_sp = 4
+base_speed = 3
+starting_deck = Array[ExtResource("3_a")]([ExtResource("4_r"), ExtResource("5_f")])
+skill_tree_root_id = 79
+has_mind_game_mechanic = true
+barks = {
+"HURT": ["Not according to script...", "Interesting line."],
+"INTRO_GENERIC": ["You've already activated my trap.", "Your next move is mine."],
+"INTRO_VS_ASCENDANT": ["All that power, telegraphed miles away.", "Charge up. Walk right in."],
+"INTRO_VS_DUELIST": ["A mirror match? Let's see who reads deeper.", "Show me your face-down."],
+"INTRO_VS_HEAVY": ["Predictable swing. Easy punish.", "Big moves trigger big traps."],
+"INTRO_VS_PATIENT": ["Waiting? I've got a trap for that too.", "Let's test your patience."],
+"INTRO_VS_QUICK": ["Speed won't outrun a trap.", "Fast enough to trip the wire."],
+"INTRO_VS_SHINOBI": ["Shadows can't hide from a read.", "Nice trick. Mine's better."],
+"INTRO_VS_TECHNICAL": ["Two tacticians enter—one leaves.", "Check your blind spot."],
+"LOW_HP": ["Time to believe in the draw...", "One trap turns it all."],
+"SUPER": ["Final Countdown!", "Checkmate!"],
+"WIN": ["Exactly as predicted.", "Next duel?"]
+}

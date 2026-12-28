@@ -2,7 +2,7 @@ extends RefCounted
 class_name CombatGlossary
 
 const KEYWORD_DEFS: Dictionary = {
-	"Ambush": "If you have a Shadow Clone or your opponent is Injured, gain +1 Damage and Guard Break.",
+	"Ambush": "If you have a Shadow Clone, gain Guard Break.",
 	"Block": "Reduce incoming damage by X",
 	"Charge": "Gain X Ki (max 3). Ki persists between clashes until Discharged.",
 	"Cost": "Lose X stamina",
@@ -26,7 +26,8 @@ const KEYWORD_DEFS: Dictionary = {
 	"Repeat": "Executes up to X times in one clash, paying SP for each hit while affordable. Block applies per hit; Opportunity applies to the first hit only.",
 	"Retaliate": "Your opponent takes the same damage as they deal to you in the current clash (reduced by their Block or Dodge)",
 	"Reversal": "If the momentum tracker moves closer to your side from this clash, the current combo ends and you take the offence, even if you do not have the momentum advantage. This applies even in the initial clash",
-	"Smoke": "Create a Shadow Clone (max 1) and apply Create Opening 1 to your opponent.",
+	"Smoke": "Create a Shadow Clone (max 1). Shadow Clones absorb 1 incoming damage, then vanish.",
 	"Super": "Unlocks for the rest of combat once the momentum tracker reaches the end of your side. Can only be used once per combat",
-	"Tiring": "Cause the opponent to lose X Stamina (drains HP from Heavy fighters if they are out of SP)"
+	"Tiring": "Cause the opponent to lose X Stamina (drains HP from Heavy fighters if they are out of SP)",
+	"Trap": "Places a 1-clash Trap on your opponent (max 1). If their next action matches the condition, they take 1 unblockable damage."
 }

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ActionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/ActionData.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = "face_down_guard"
+display_name = "Face-Down Guard"
+anim_pose = 6
+description = "Block 1. Reversal. Trap: Cost 2+ (1 unblockable Dmg if opponent spends 2+ SP next clash)."
+keywords = Array[String](["Block", "Reversal", "Trap"])
+type = 1
+cost = 1
+block_value = 1
+reversal = true
+expansion_id = "anime_dlc"
+trap_condition = 1

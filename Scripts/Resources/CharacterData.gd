@@ -9,7 +9,7 @@ extends Resource
 #
 #Add the if class == MAGE: logic in GameManager for their specific mechanic.
 
-enum ClassType { HEAVY, PATIENT, QUICK, TECHNICAL, NONE, ASCENDANT, SHINOBI }
+enum ClassType { HEAVY, PATIENT, QUICK, TECHNICAL, NONE, ASCENDANT, SHINOBI, DUELIST }
 const MAX_KI: int = 3
 
 # --- STATIC DATA ---
@@ -49,6 +49,7 @@ const MAX_KI: int = 3
 @export var has_technique_dropdown: bool = false
 @export var has_ascended_mechanic: bool = false
 @export var has_shadow_clone_mechanic: bool = false
+@export var has_mind_game_mechanic: bool = false
 @export var shadow_clone_active: bool = false
 @export var current_ki: int = 0
 @export var max_ki: int = MAX_KI
@@ -120,6 +121,13 @@ func _apply_level_up_stats(card_type: ActionData.Type) -> void:
 				max_hp += 1
 			elif card_type == ActionData.Type.DEFENCE:
 				max_sp += 2
+
+		ClassType.DUELIST:
+			if card_type == ActionData.Type.OFFENCE:
+				max_sp += 1
+			elif card_type == ActionData.Type.DEFENCE:
+				max_hp += 1
+				max_sp += 1
 
 	current_hp = max_hp
 	current_sp = max_sp

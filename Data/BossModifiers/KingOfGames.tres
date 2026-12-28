@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BossModifierData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/BossModifierData.gd" id="1_s"]
+[ext_resource type="Resource" path="res://Data/AI/AITrickster.tres" id="2_ai"]
+
+[resource]
+script = ExtResource("1_s")
+item_name = "King of Games"
+description = "+3 Max HP, +2 Max SP, scouts openers, and unlocks Super."
+expansion_id = "anime_dlc"
+bonus_max_hp = 3
+bonus_max_sp = 2
+reveal_enemy_opener = true
+boss_epithet = "THE KING OF GAMES"
+boss_intro_line = "It's time to duel!"
+preferred_ai_profile = ExtResource("2_ai")
+grant_super = true

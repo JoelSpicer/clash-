@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ActionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/ActionData.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = "calculated_strike"
+display_name = "Calculated Strike"
+anim_pose = 1
+description = "Deal 1 Dmg, Mom 1. Trap: Cost 0 (1 unblockable Dmg if opponent plays a Cost 0 move next clash)."
+keywords = Array[String](["Trap"])
+type = 0
+cost = 1
+damage = 1
+momentum_gain = 1
+expansion_id = "anime_dlc"
+trap_condition = 2

@@ -52,18 +52,25 @@ const DECK_RECIPES: Array[Dictionary] = [
 		"class_type": CharacterData.ClassType.SHINOBI,
 		"cards": ["Kunai Toss", "Silent Fang", "Twist Arm", "Phantom Slash", "Basic Technical", "Substitution", "Smoke Bomb", "Shadow Step", "Basic Dodge", "Basic Block"],
 	},
+	{
+		"name": "Duelist Trap Control",
+		"class_type": CharacterData.ClassType.DUELIST,
+		"cards": ["Read the Room", "Checkmate Jab", "Calculated Strike", "Seal of Restraint", "Grand Gambit", "Final Countdown", "Face-Down Guard", "Bait & Switch", "Mirror Force", "Basic Block"],
+	},
+	{
+		"name": "Mind Game Tempo",
+		"class_type": CharacterData.ClassType.DUELIST,
+		"cards": ["Read the Room", "Checkmate Jab", "Calculated Strike", "Go with the Flow", "Basic Light", "Face-Down Guard", "Bait & Switch", "Mirror Force", "Basic Parry", "Basic Block"],
+	},
 ]
 
 
 static func get_recipes() -> Array[Dictionary]:
-	var ki_on: bool = true if SettingsManager == null else SettingsManager.is_ki_dlc_enabled()
-	var ninja_on: bool = true if SettingsManager == null else SettingsManager.is_ninja_dlc_enabled()
+	var anime_on: bool = true if SettingsManager == null else SettingsManager.is_anime_dlc_enabled()
 	var out: Array[Dictionary] = []
 	for rec: Dictionary in DECK_RECIPES:
 		var ct: int = int(rec.get("class_type", 0))
-		if ct == int(CharacterData.ClassType.ASCENDANT) and not ki_on:
-			continue
-		if ct == int(CharacterData.ClassType.SHINOBI) and not ninja_on:
+		if (ct == int(CharacterData.ClassType.ASCENDANT) or ct == int(CharacterData.ClassType.SHINOBI) or ct == int(CharacterData.ClassType.DUELIST)) and not anime_on:
 			continue
 		out.append(rec)
 	return out

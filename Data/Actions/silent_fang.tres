@@ -17,5 +17,5 @@ statuses_to_apply = Array[Dictionary]([{
 "name": "Injured",
 "self": false
 }])
-expansion_id = "ninja_dlc"
+expansion_id = "anime_dlc"
 is_ambush = true

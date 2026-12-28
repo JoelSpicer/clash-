@@ -8,6 +8,6 @@ synergy_keywords = Array[String](["Ambush", "Offence", "Shinobi"])
 item_name = "Shadow Kunai"
 description = "+1 Attack Damage and scouts the opponent's opener."
 shop_cost = 24
-expansion_id = "ninja_dlc"
+expansion_id = "anime_dlc"
 damage_modifier = 1
 reveal_enemy_opener = true

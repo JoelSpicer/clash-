@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ActionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/ActionData.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = "bait_and_switch"
+display_name = "Bait & Switch"
+anim_pose = 8
+description = "Dodge 1. Opportunity 1. Trap: Cost 2+ (1 unblockable Dmg if opponent spends 2+ SP next clash)."
+keywords = Array[String](["Dodge", "Opportunity", "Trap"])
+type = 1
+cost = 1
+dodge_value = 1
+opportunity = 1
+expansion_id = "anime_dlc"
+trap_condition = 1

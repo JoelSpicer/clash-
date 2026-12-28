@@ -29,6 +29,7 @@ static func run(h: Node) -> void:
 	_test_clash_outcome_banner_signals(h)
 	_test_ki_charge_discharge_and_ascended(h)
 	_test_shinobi_clone_smoke_and_ambush(h)
+	_test_duelist_traps_and_mind_game(h)
 
 static func _test_block_and_sp_recovery(h: Node) -> void:
 	h._setup_match(CharacterData.ClassType.NONE, 5, 5, CharacterData.ClassType.NONE, 10, 5, 5, 2)
@@ -573,15 +574,15 @@ static func _test_shinobi_clone_smoke_and_ambush(h: Node) -> void:
 		GameManager.p1_data.shadow_clone_active and GameManager.p1_data.current_hp == 5,
 		"clone=%s hp=%d" % [str(GameManager.p1_data.shadow_clone_active), GameManager.p1_data.current_hp])
 
-	# 2. Smoke creates Shadow Clone + Opening 1; Ambush + Clone Strike = +2 Dmg + Guard Break
+	# 2. Smoke creates Shadow Clone (without extra Opening); Ambush = +1 Dmg + Guard Break while keeping Clone
 	h._setup_match(CharacterData.ClassType.SHINOBI, 5, 4, CharacterData.ClassType.NONE, 10, 5, 5, 2)
 	h._clash(h._action("Substitution"), h._action("Basic Light"))
-	var clone_from_smoke: bool = GameManager.p1_data.shadow_clone_active and GameManager.state.p1_opening_stat >= 1
+	var clone_from_smoke: bool = GameManager.p1_data.shadow_clone_active and GameManager.state.p1_opening_stat == 0
 	GameManager.state.momentum = 3
 	GameManager.state.current_combo_attacker = 1
 	h._clash(h._action("Kunai Toss"), h._action("Perfect Block"))
-	h._check("Smoke + Ambush + Clone Strike breaks Perfect Block for 3 dmg & consumes Clone",
-		clone_from_smoke and GameManager.p2_data.current_hp == 7 and not GameManager.p1_data.shadow_clone_active,
+	h._check("Smoke + Ambush breaks Perfect Block for 1 dmg & keeps decoy Clone active",
+		clone_from_smoke and GameManager.p2_data.current_hp == 9 and GameManager.p1_data.shadow_clone_active,
 		"smoke=%s p2_hp=%d clone=%s" % [str(clone_from_smoke), GameManager.p2_data.current_hp, str(GameManager.p1_data.shadow_clone_active)])
 
 	# 3. Shadow Clone Substitution absorbs 1 incoming damage on Defence
@@ -591,5 +592,32 @@ static func _test_shinobi_clone_smoke_and_ambush(h: Node) -> void:
 	h._check("Shadow Clone Substitution absorbs 1 incoming damage & consumes Clone",
 		GameManager.p1_data.current_hp == 3 and not GameManager.p1_data.shadow_clone_active,
 		"p1_hp=%d clone=%s" % [GameManager.p1_data.current_hp, str(GameManager.p1_data.shadow_clone_active)])
+
+
+static func _test_duelist_traps_and_mind_game(h: Node) -> void:
+	# 1. Setting Trap: Block springs for 2 unblockable dmg when opponent plays Block
+	h._setup_match(CharacterData.ClassType.DUELIST, 5, 4, CharacterData.ClassType.NONE, 10, 5, 3, 1)
+	h._clash(h._action("Read the Room"), h._action("Basic Block"))
+	var trap_armed: bool = (GameManager.state.p2_active_trap == ActionData.TrapCondition.BLOCK)
+	h._clash(h._action("Basic Light"), h._action("Perfect Block"))
+	h._check("Duelist Trap: Block springs through Perfect Block for 1 unblockable dmg & clears",
+		trap_armed and GameManager.p2_data.current_hp == 9 and GameManager.state.p2_active_trap == ActionData.TrapCondition.NONE,
+		"armed=%s p2_hp=%d trap_after=%d" % [str(trap_armed), GameManager.p2_data.current_hp, GameManager.state.p2_active_trap])
+
+	# 2. Avoiding Trap triggers Mind Game passive (+1 SP: 2 SP - 1 Basic Light + 1 Mind Game = 2 SP)
+	h._setup_match(CharacterData.ClassType.DUELIST, 5, 4, CharacterData.ClassType.NONE, 10, 5, 3, 1)
+	GameManager.p1_data.current_sp = 2
+	h._clash(h._action("Read the Room"), h._action("Basic Block"))
+	h._clash(h._action("Basic Light"), h._action("Basic Dodge"))
+	h._check("Duelist Mind Game grants +1 SP when opponent avoids Trap",
+		GameManager.p1_data.current_sp == 2 and GameManager.p2_data.current_hp == 10 and GameManager.state.p2_active_trap == ActionData.TrapCondition.NONE,
+		"p1_sp=%d p2_hp=%d" % [GameManager.p1_data.current_sp, GameManager.p2_data.current_hp])
+
+	# 3. Dodge prevents Trap from being placed
+	h._setup_match(CharacterData.ClassType.DUELIST, 5, 4, CharacterData.ClassType.NONE, 10, 5, 3, 1)
+	h._clash(h._action("Read the Room"), h._action("Basic Dodge"))
+	h._check("Clean Dodge prevents Trap from being placed",
+		GameManager.state.p2_active_trap == ActionData.TrapCondition.NONE,
+		"p2_trap=%d" % GameManager.state.p2_active_trap)
 
 

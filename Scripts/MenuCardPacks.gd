@@ -7,8 +7,7 @@ var _free_lbl: Label = null
 var _std_btn: Button = null
 var _off_btn: Button = null
 var _def_btn: Button = null
-var _ki_btn: Button = null
-var _ninja_btn: Button = null
+var _anime_btn: Button = null
 var _rates_lbl: Label = null
 var _reveal_status_lbl: Label = null
 var _reveal_all_btn: Button = null
@@ -137,21 +136,13 @@ func _build_ui() -> void:
 	_def_btn.pressed.connect(func() -> void: _on_buy_pack("defence"))
 	left_vb.add_child(_def_btn)
 
-	_ki_btn = Button.new()
-	_ki_btn.name = "KiBoosterPackBtn"
-	_ki_btn.custom_minimum_size = Vector2(0, 30)
-	_ki_btn.add_theme_font_size_override("font_size", 12)
-	_ki_btn.add_theme_color_override("font_color", Color(1.0, 0.88, 0.35))
-	_ki_btn.pressed.connect(func() -> void: _on_buy_pack("ki_booster"))
-	left_vb.add_child(_ki_btn)
-
-	_ninja_btn = Button.new()
-	_ninja_btn.name = "NinjaBoosterPackBtn"
-	_ninja_btn.custom_minimum_size = Vector2(0, 30)
-	_ninja_btn.add_theme_font_size_override("font_size", 12)
-	_ninja_btn.add_theme_color_override("font_color", Color(0.80, 0.56, 1.0))
-	_ninja_btn.pressed.connect(func() -> void: _on_buy_pack("ninja_booster"))
-	left_vb.add_child(_ninja_btn)
+	_anime_btn = Button.new()
+	_anime_btn.name = "AnimeBoosterPackBtn"
+	_anime_btn.custom_minimum_size = Vector2(0, 30)
+	_anime_btn.add_theme_font_size_override("font_size", 12)
+	_anime_btn.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
+	_anime_btn.pressed.connect(func() -> void: _on_buy_pack("anime_booster"))
+	left_vb.add_child(_anime_btn)
 
 	_rates_lbl = Label.new()
 	_rates_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -384,10 +375,8 @@ func _update_pack_buttons_locked() -> void:
 		_off_btn.disabled = locked
 	if _def_btn != null:
 		_def_btn.disabled = locked
-	if _ki_btn != null:
-		_ki_btn.disabled = locked
-	if _ninja_btn != null:
-		_ninja_btn.disabled = locked
+	if _anime_btn != null:
+		_anime_btn.disabled = locked
 
 
 func _refresh_all() -> void:
@@ -421,12 +410,9 @@ func _refresh_all() -> void:
 		_off_btn.text = "OFFENCE PACK (%dT)" % int(CardCollectionStore.PACK_COSTS["offence"])
 	if _def_btn:
 		_def_btn.text = "DEFENCE PACK (%dT)" % int(CardCollectionStore.PACK_COSTS["defence"])
-	if _ki_btn:
-		_ki_btn.visible = true if SettingsManager == null else SettingsManager.is_ki_dlc_enabled()
-		_ki_btn.text = "KI EXPANSION PACK (%dT)" % int(CardCollectionStore.PACK_COSTS["ki_booster"])
-	if _ninja_btn:
-		_ninja_btn.visible = true if SettingsManager == null else SettingsManager.is_ninja_dlc_enabled()
-		_ninja_btn.text = "SHINOBI EXPANSION PACK (%dT)" % int(CardCollectionStore.PACK_COSTS["ninja_booster"])
+	if _anime_btn:
+		_anime_btn.visible = true if SettingsManager == null else SettingsManager.is_anime_dlc_enabled()
+		_anime_btn.text = "ANIME EXPANSION PACK (%dT)" % int(CardCollectionStore.PACK_COSTS["anime_booster"])
 	_update_pack_buttons_locked()
 
 	var deal: Dictionary = CardCollectionStore.get_daily_deal()

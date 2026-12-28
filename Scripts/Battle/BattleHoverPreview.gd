@@ -139,11 +139,16 @@ static func build_hover_preview(card: ActionData, effective_cost: int, ctx: Dict
 	if sim_card.discharge_target != ActionData.DischargeTarget.NONE and actor.current_ki > 0 and not is_special:
 		badges.append("[color=#ffd966]%s (+%d)[/color]" % [sim_card.get_discharge_label().to_upper(), actor.current_ki])
 	if actor.shadow_clone_active and not is_special:
-		badges.append("[color=#c084fc]CLONE ACTIVE (+1 DMG / -1 TAKEN)[/color]")
+		badges.append("[color=#c084fc]CLONE ACTIVE (-1 TAKEN · AMBUSH READY)[/color]")
 	if sim_card.is_ambush and not is_special:
 		badges.append("[color=#d8b4fe]AMBUSH[/color]")
 	if sim_card.is_smoke and not is_special:
-		badges.append("[color=#c084fc]SMOKE (CLONE + OPEN 1)[/color]")
+		badges.append("[color=#c084fc]SMOKE (CREATE CLONE)[/color]")
+	var my_trap: int = (GameManager.state.p1_active_trap if pid == 1 else GameManager.state.p2_active_trap) if GameManager.state != null else 0
+	if not is_special and ActionData.card_triggers_trap(sim_card, my_trap):
+		badges.append("[color=#ff5566][b]⚠ TRIGGERS TRAP (-1 HP)[/b][/color]")
+	if sim_card.trap_condition != ActionData.TrapCondition.NONE and not is_special:
+		badges.append("[color=#ffb84d]SETS %s[/color]" % sim_card.get_trap_label().to_upper())
 	if tech_idx == 1:
 		badges.append("[color=#7fd8ff]TECH: +OPENER[/color]")
 	elif tech_idx == 2:

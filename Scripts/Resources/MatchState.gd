@@ -12,6 +12,8 @@ var p1_opening_stat: int = 0
 var p2_opening_stat: int = 0
 var p1_opportunity_stat: int = 0
 var p2_opportunity_stat: int = 0
+var p1_active_trap: int = 0
+var p2_active_trap: int = 0
 
 var p1_must_opener: bool = false
 var p2_must_opener: bool = false
@@ -50,6 +52,8 @@ func to_dict() -> Dictionary:
 		"p2_opening_stat": p2_opening_stat,
 		"p1_opportunity_stat": p1_opportunity_stat,
 		"p2_opportunity_stat": p2_opportunity_stat,
+		"p1_active_trap": p1_active_trap,
+		"p2_active_trap": p2_active_trap,
 		"p1_must_opener": p1_must_opener,
 		"p2_must_opener": p2_must_opener,
 		"p1_from_multi": p1_from_multi,
@@ -79,6 +83,8 @@ func from_dict(data: Dictionary) -> void:
 	p2_opening_stat = data.get("p2_opening_stat", 0)
 	p1_opportunity_stat = data.get("p1_opportunity_stat", 0)
 	p2_opportunity_stat = data.get("p2_opportunity_stat", 0)
+	p1_active_trap = int(data.get("p1_active_trap", 0))
+	p2_active_trap = int(data.get("p2_active_trap", 0))
 	p1_must_opener = data.get("p1_must_opener", false)
 	p2_must_opener = data.get("p2_must_opener", false)
 	p1_from_multi = data.get("p1_from_multi", false)

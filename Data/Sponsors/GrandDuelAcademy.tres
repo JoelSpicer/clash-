@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SponsorData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/SponsorData.gd" id="1_s"]
+[ext_resource type="Script" path="res://Scripts/Resources/EquipmentData.gd" id="2_e"]
+[ext_resource type="Script" path="res://Scripts/Resources/ActionData.gd" id="3_a"]
+[ext_resource type="Resource" path="res://Data/Equipment/MillenniumCharm.tres" id="4_mc"]
+
+[resource]
+script = ExtResource("1_s")
+synergy_keywords = Array[String](["Trap", "Duelist"])
+item_name = "Grand Duel Academy"
+description = "+1 Max SP, scout enemy openers, and begin with a Millennium Charm."
+shop_cost = 0
+expansion_id = "anime_dlc"
+bonus_max_sp = 1
+reveal_enemy_opener = true
+flavor_quote = "\"Set your trap. Seal their fate.\""
+starting_equipment = Array[ExtResource("2_e")]([ExtResource("4_mc")])
+starting_cards = Array[ExtResource("3_a")]([])
+rival_character_name = "Shadow Champion"
+rival_custom_intro = "Your deck can't save you now!"
+rival_boss_hp_buff = 2
+rival_boss_sp_buff = 1
+rival_reward_currency_bonus = 10

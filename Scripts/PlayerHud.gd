@@ -683,7 +683,11 @@ func _update_status_icons(character: CharacterData, opportunity: int, opening: i
 	if character.is_ascended():
 		_add_icon("Ascended", "✦ ASCENDED", "Ascended Form: Actions cost -1 SP (min 0) and gain +1 Momentum", UITheme.FOIL_GOLD)
 	if character.shadow_clone_active:
-		_add_icon("Clone", "CLONE", "Shadow Clone: Next damaging Offence gains +1 Dmg, OR absorbs 1 incoming damage", Color(0.76, 0.42, 1.0))
+		_add_icon("Clone", "CLONE", "Shadow Clone: Absorbs 1 incoming damage, then vanishes. Enables Ambush.", Color(0.76, 0.42, 1.0))
+	var my_trap: int = (GameManager.state.p2_active_trap if _is_player_2 else GameManager.state.p1_active_trap) if (GameManager != null and GameManager.state != null) else 0
+	if my_trap != ActionData.TrapCondition.NONE:
+		var t_lbl: String = ActionData.get_trap_condition_label(my_trap)
+		_add_icon("Trap", "TRAP: %s" % t_lbl, "Trap Armed: Playing %s next clash deals 1 unblockable damage!" % t_lbl, Color(1.0, 0.36, 0.46))
 
 	for s_name: Variant in character.statuses:
 		var s_str: String = str(s_name)

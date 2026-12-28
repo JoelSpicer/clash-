@@ -13,5 +13,5 @@ description = "Offence, Cost 2, Damage 2, Momentum 1, Charge 1"
 cost = 2
 damage = 2
 momentum_gain = 1
-expansion_id = "ki_dlc"
+expansion_id = "anime_dlc"
 charge_value = 1

@@ -136,8 +136,15 @@ func score_action(card: ActionData, me: CharacterData, opp: CharacterData, my_id
 
 	if card.is_smoke and not me.shadow_clone_active:
 		score += 11.0 * w_tech
-	if card.is_ambush and (me.shadow_clone_active or opp.statuses.has("Injured")):
+	if card.is_ambush and me.shadow_clone_active:
 		score += 14.0 * w_dmg
+
+	var opp_active_trap: int = match_state.p2_active_trap if my_id == 1 else match_state.p1_active_trap
+	var my_active_trap: int = match_state.p1_active_trap if my_id == 1 else match_state.p2_active_trap
+	if card.trap_condition != ActionData.TrapCondition.NONE and opp_active_trap == ActionData.TrapCondition.NONE:
+		score += 12.0 * w_tech
+	if ActionData.card_triggers_trap(card, my_active_trap) and not (raw_total_dmg >= opp.current_hp and opp.current_hp > 0):
+		score -= 45.0 if me.current_hp <= 1 else 18.0
 
 	# 6. Survival instinct (only when hurt)
 	if me.current_hp < panic_hp_threshold and me.current_hp < me.max_hp:

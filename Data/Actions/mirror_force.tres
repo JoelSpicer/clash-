@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ActionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/ActionData.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = "mirror_force"
+display_name = "Mirror Force"
+anim_pose = 6
+description = "Block 2. Retaliate. Trap: Cost 2+ (1 unblockable Dmg if opponent spends 2+ SP next clash)."
+keywords = Array[String](["Block", "Retaliate", "Trap"])
+type = 1
+cost = 2
+block_value = 2
+retaliate = true
+expansion_id = "anime_dlc"
+trap_condition = 1

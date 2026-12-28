@@ -83,6 +83,10 @@ static func resolve_clash(snapshot: CombatSnapshotScript, p1_input: Dictionary, 
 	var p2_ascended: bool = _is_ascended(s.p2)
 	var p1_had_clone: bool = bool(s.p1.get("shadow_clone_active", false))
 	var p2_had_clone: bool = bool(s.p2.get("shadow_clone_active", false))
+	var p1_armed_trap: int = st.p1_active_trap
+	var p2_armed_trap: int = st.p2_active_trap
+	st.p1_active_trap = 0
+	st.p2_active_trap = 0
 
 	var p1_hits: int = _pay_cost_for_hits(s, 1, st.p1_action_queue, p1_ascended, events)
 	var p2_hits: int = _pay_cost_for_hits(s, 2, st.p2_action_queue, p2_ascended, events)
@@ -95,6 +99,23 @@ static func resolve_clash(snapshot: CombatSnapshotScript, p1_input: Dictionary, 
 	if p2_active:
 		p2_hits = _apply_discharge(s, 2, st.p2_action_queue, p2_hits, events)
 		_apply_ambush_and_clone_offence(s, 2, 1, st.p2_action_queue, p2_had_clone, events)
+
+	var p1_trap_fatal: bool = _resolve_armed_trap(s, 1, 2, p1_armed_trap, st.p1_action_queue, p1_active, events)
+	var p2_trap_fatal: bool = _resolve_armed_trap(s, 2, 1, p2_armed_trap, st.p2_action_queue, p2_active, events)
+	if p1_trap_fatal or p2_trap_fatal:
+		var trap_res_empty: Dictionary = { "fatal": false, "opening": 0, "opportunity": 0, "dmg_dealt": 0, "blocked": false, "guard_broken": false, "retaliated": 0, "trap_placed": 0 }
+		var trap_choreo: Dictionary = _build_choreography_payload(
+			winner_id, is_initial_clash, pre_clash_mom, st.momentum,
+			st.p1_action_queue, st.p2_action_queue, p1_active, p2_active, p1_hits, p2_hits,
+			false, false, false, false, false, false, 0, trap_res_empty, trap_res_empty, true
+		)
+		_push_outcome_banner_event(
+			s, winner_id, is_initial_clash, initial_clash_reason, pre_clash_mom, st.momentum,
+			st.p1_action_queue, st.p2_action_queue, p1_active, p2_active,
+			false, false, false, false, false, false, 0, trap_res_empty, trap_res_empty, true, events, trap_choreo
+		)
+		_handle_death(s, winner_id, events)
+		return { "snapshot": s, "events": events, "winner_id": winner_id, "p1_card": st.p1_action_queue, "p2_card": st.p2_action_queue, "fatal": true, "choreography": trap_choreo }
 
 	var p1_consumed_bide: bool = false
 	var p2_consumed_bide: bool = false
@@ -330,20 +351,32 @@ static func _is_ascended(f: Dictionary) -> bool:
 	return bool(f.get("has_ascended_mechanic", false)) and max_ki > 0 and int(f.get("current_ki", 0)) >= max_ki
 
 
-static func _apply_ambush_and_clone_offence(s: CombatSnapshotScript, owner_id: int, target_id: int, card: ActionData, had_clone: bool, events: Array[Dictionary]) -> void:
+static func _apply_ambush_and_clone_offence(_s: CombatSnapshotScript, owner_id: int, _target_id: int, card: ActionData, had_clone: bool, events: Array[Dictionary]) -> void:
 	if card == null:
 		return
-	var f: Dictionary = _get_fighter(s, owner_id)
-	if card.is_ambush and (had_clone or _has_status(s, target_id, "Injured")):
-		card.damage += 1
+	if card.is_ambush and had_clone:
 		card.guard_break = true
 		events.append({ "type": "callout", "target_id": owner_id, "text": "AMBUSH!", "color": Color(0.84, 0.46, 1.0) })
-		events.append({ "type": "log", "text": ">> P%d triggers AMBUSH! (+1 Dmg, Guard Break)" % owner_id })
-	if card.type == ActionData.Type.OFFENCE and card.damage > 0 and had_clone and bool(f.get("shadow_clone_active", false)):
-		card.damage += 1
-		f["shadow_clone_active"] = false
-		events.append({ "type": "callout", "target_id": owner_id, "text": "CLONE STRIKE!", "color": Color(0.72, 0.40, 1.0) })
-		events.append({ "type": "log", "text": ">> P%d's Shadow Clone empowers the strike (+1 Dmg)!" % owner_id })
+		events.append({ "type": "log", "text": ">> P%d triggers AMBUSH! (Guard Break)" % owner_id })
+
+
+static func _resolve_armed_trap(s: CombatSnapshotScript, target_id: int, owner_id: int, armed_trap: int, target_card: ActionData, target_active: bool, events: Array[Dictionary]) -> bool:
+	if armed_trap == ActionData.TrapCondition.NONE:
+		return false
+	var target: Dictionary = _get_fighter(s, target_id)
+	var owner: Dictionary = _get_fighter(s, owner_id)
+	if target_active and target_card != null and ActionData.card_triggers_trap(target_card, armed_trap):
+		target["current_hp"] = int(target["current_hp"]) - 1
+		events.append({ "type": "callout", "target_id": target_id, "text": "TRAP! -1 HP", "color": Color(1.0, 0.32, 0.52) })
+		events.append({ "type": "damage", "target_id": target_id, "amount": 1, "is_blocked": false })
+		events.append({ "type": "log", "text": ">> P%d springs P%d's Trap (%s)! -1 HP" % [target_id, owner_id, ActionData.get_trap_condition_label(armed_trap)] })
+		return int(target["current_hp"]) <= 0
+	events.append({ "type": "log", "text": ">> P%d avoided P%d's Trap." % [target_id, owner_id] })
+	if bool(owner.get("has_mind_game_mechanic", false)):
+		owner["current_sp"] = mini(int(owner["current_sp"]) + 1, int(owner["max_sp"]))
+		events.append({ "type": "callout", "target_id": owner_id, "text": "MIND GAME +1 SP", "color": Color(0.42, 0.88, 1.0) })
+		events.append({ "type": "log", "text": ">> P%d's Mind Game triggers (+1 SP)!" % owner_id })
+	return false
 
 
 static func _apply_discharge(s: CombatSnapshotScript, player_id: int, card: ActionData, hits: int, events: Array[Dictionary]) -> int:
@@ -513,6 +546,7 @@ static func _apply_phase_2_combat_effects(
 	var result: Dictionary = {
 		"fatal": false, "opening": 0, "opportunity": 0,
 		"dmg_dealt": 0, "blocked": false, "guard_broken": false, "retaliated": 0,
+		"trap_placed": 0,
 	}
 
 	if target_is_immune:
@@ -593,8 +627,12 @@ static func _apply_phase_2_combat_effects(
 			if not bool(character.get("shadow_clone_active", false)):
 				character["shadow_clone_active"] = true
 				events.append({ "type": "callout", "target_id": owner_id, "text": "SHADOW CLONE!", "color": Color(0.76, 0.42, 1.0) })
-			result["opening"] = maxi(int(result["opening"]), 1)
-			events.append({ "type": "log", "text": ">> P%d vanishes in SMOKE! (Clone + Opening 1)" % owner_id })
+			events.append({ "type": "log", "text": ">> P%d vanishes in SMOKE! (Shadow Clone)" % owner_id })
+
+		if i == 0 and my_card.trap_condition != ActionData.TrapCondition.NONE:
+			result["trap_placed"] = int(my_card.trap_condition)
+			events.append({ "type": "callout", "target_id": owner_id, "text": "TRAP SET!", "color": Color(1.0, 0.72, 0.25) })
+			events.append({ "type": "log", "text": ">> P%d sets %s on P%d!" % [owner_id, my_card.get_trap_label(), target_id] })
 
 		if my_card.opportunity > 0:
 			result["opportunity"] = my_card.opportunity
@@ -732,6 +770,8 @@ static func _update_turn_constraints(
 	st.p2_opening_stat = next_p2_opening
 	st.p1_opportunity_stat = int(p1_res.get("opportunity", 0))
 	st.p2_opportunity_stat = int(p2_res.get("opportunity", 0))
+	st.p2_active_trap = int(p1_res.get("trap_placed", 0))
+	st.p1_active_trap = int(p2_res.get("trap_placed", 0))
 	if st.p1_opportunity_stat > 0:
 		events.append({ "type": "log", "text": "P1 gains Opportunity." })
 	if st.p2_opportunity_stat > 0:

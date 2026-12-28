@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ActionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/ActionData.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = "trapped_gambit"
+display_name = "Trapped Gambit"
+anim_pose = 1
+description = "Opener. Deal 1 Dmg, Mom 1. Ambush (Guard Break w/ Clone). Trap: Block."
+keywords = Array[String](["Opener", "Ambush", "Trap"])
+type = 0
+cost = 1
+damage = 1
+momentum_gain = 1
+is_opener = true
+expansion_id = "anime_dlc"
+is_ambush = true
+trap_condition = 3

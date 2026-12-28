@@ -15,5 +15,5 @@ damage = 2
 momentum_gain = 3
 is_super = true
 guard_break = true
-expansion_id = "ki_dlc"
+expansion_id = "anime_dlc"
 discharge_target = 1
