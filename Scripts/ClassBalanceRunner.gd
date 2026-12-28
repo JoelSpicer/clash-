@@ -29,6 +29,8 @@ const PRESET_DEFS: Array[Dictionary] = [
 	{ "name": "Vesper_Kaine_Lv6", "path": "res://Data/Presets/Vesper_Kaine_Lv6.tres" },
 	{ "name": "Volt_Reyes_Lv6", "path": "res://Data/Presets/Volt_Reyes_Lv6.tres" },
 	{ "name": "Cipher_Sato_Lv6", "path": "res://Data/Presets/Cipher_Sato_Lv6.tres" },
+	{ "name": "Ren_Takahashi_Lv1", "path": "res://Data/Presets/Ren_Takahashi_Lv1.tres" },
+	{ "name": "Zeno_Kuroda_Lv6", "path": "res://Data/Presets/Zeno_Kuroda_Lv6.tres" },
 ]
 
 var _sim: CombatSimulator = null
@@ -258,7 +260,7 @@ func _run_presets_suite(games_per_pair: int) -> Dictionary:
 	var loaded: Array[Dictionary] = []
 	for pdef: Dictionary in PRESET_DEFS:
 		var res_preset: PresetCharacter = load(str(pdef["path"])) as PresetCharacter
-		if res_preset:
+		if res_preset and ContentRegistry.is_preset_enabled(res_preset):
 			loaded.append({ "name": str(pdef["name"]), "preset": res_preset })
 
 	var stats: Dictionary = {}

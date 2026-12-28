@@ -371,7 +371,7 @@ func get_class_sprite_frames(type: CharacterData.ClassType) -> SpriteFrames:
 		CharacterData.ClassType.PATIENT: path = "res://Data/Sprites/PatientFrames.tres"
 		CharacterData.ClassType.QUICK: path = "res://Data/Sprites/QuickFrames.tres"
 		CharacterData.ClassType.TECHNICAL: path = "res://Data/Sprites/TechnicalFrames.tres"
-		CharacterData.ClassType.ASCENDANT: path = "res://Data/Sprites/PatientFrames.tres"
+		CharacterData.ClassType.ASCENDANT: path = "res://Data/Sprites/AscendantFrames.tres"
 		_: path = "res://Data/Sprites/PatientFrames.tres"
 	var frames: SpriteFrames = ResourceLoader.load(path) as SpriteFrames if ResourceLoader.exists(path) else null
 	_sprite_frames_cache[key] = frames

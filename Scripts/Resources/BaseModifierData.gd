@@ -10,6 +10,7 @@ class_name BaseModifierData
 @export_multiline var description: String = ""
 @export var icon: Texture2D
 @export var shop_cost: int = 20
+@export var expansion_id: String = ""
 
 @export_category("Starting Stats")
 @export var bonus_max_hp: int = 0
@@ -18,6 +19,7 @@ class_name BaseModifierData
 @export var starting_barrier: int = 0
 @export var starting_sp_bonus: int = 0
 @export var starting_opportunity: int = 0
+@export var starting_ki_bonus: int = 0
 
 @export_category("Combat Passives")
 @export var damage_modifier: int = 0
@@ -26,6 +28,7 @@ class_name BaseModifierData
 @export var wall_crush_damage_bonus: int = 0
 @export var heal_on_win: int = 0
 @export var combo_sp_regen_bonus: int = 0
+@export var bonus_charge_value: int = 0
 
 @export_category("Run Modifiers")
 @export var extra_draft_options: int = 0

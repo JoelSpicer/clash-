@@ -57,6 +57,10 @@ var _is_previewing: bool = false
 
 var _hp_pips: BarPipOverlay = null
 var _sp_pips: BarPipOverlay = null
+var _ki_holder: Control = null
+var _ki_bar: ProgressBar = null
+var _ki_pips: BarPipOverlay = null
+var _ki_text: Label = null
 var _hp_tag: Label = null
 var _sp_tag: Label = null
 var _header_row: HBoxContainer = null
@@ -162,6 +166,44 @@ func _setup_bar_polish() -> void:
 	if sp_text:
 		sp_text.z_index = 2
 		sp_text.add_theme_font_size_override("font_size", 12)
+
+	if vbox != null and sp_holder != null and _ki_holder == null:
+		_ki_holder = Control.new()
+		_ki_holder.name = "KiBarHolder"
+		_ki_holder.custom_minimum_size = Vector2(0.0, 14.0)
+		_ki_holder.visible = false
+		vbox.add_child(_ki_holder)
+		vbox.move_child(_ki_holder, sp_holder.get_index() + 1)
+
+		_ki_bar = ProgressBar.new()
+		_ki_bar.show_percentage = false
+		_ki_bar.min_value = 0.0
+		_ki_bar.max_value = float(CharacterData.MAX_KI)
+		_ki_bar.value = 0.0
+		_ki_bar.set_anchors_preset(Control.PRESET_FULL_RECT)
+		var ki_bg: StyleBoxFlat = StyleBoxFlat.new()
+		ki_bg.bg_color = Color(0.05, 0.08, 0.14, 0.92)
+		ki_bg.set_corner_radius_all(3)
+		_ki_bar.add_theme_stylebox_override("background", ki_bg)
+		_ki_holder.add_child(_ki_bar)
+
+		_ki_pips = BarPipOverlay.new()
+		_ki_pips.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_ki_pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_ki_pips.z_index = 1
+		_ki_pips.set_segments(CharacterData.MAX_KI)
+		_ki_holder.add_child(_ki_pips)
+
+		_ki_text = Label.new()
+		_ki_text.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_ki_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_ki_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_ki_text.z_index = 2
+		_ki_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_ki_text.add_theme_font_size_override("font_size", 9)
+		_ki_text.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.9))
+		_ki_text.add_theme_constant_override("shadow_outline_size", 2)
+		_ki_holder.add_child(_ki_text)
 
 
 func _create_bar_tag(tag_text: String, col: Color) -> Label:
@@ -380,6 +422,27 @@ func _update_bar_visual_state(character: CharacterData) -> void:
 	else:
 		sp_text.text = str(character.current_sp) + "/" + str(character.max_sp)
 		sp_text.modulate = Color.WHITE
+
+	if _ki_holder != null and _ki_bar != null and _ki_text != null:
+		var ki_on: bool = true if SettingsManager == null else SettingsManager.is_ki_dlc_enabled()
+		var show_ki: bool = ki_on and (character.has_ascended_mechanic or character.current_ki > 0)
+		_ki_holder.visible = show_ki
+		if show_ki:
+			_ki_bar.max_value = float(maxi(1, character.max_ki))
+			_ki_bar.value = float(character.current_ki)
+			if _ki_pips != null:
+				_ki_pips.set_segments(maxi(1, character.max_ki))
+			var ki_fill: StyleBoxFlat = StyleBoxFlat.new()
+			ki_fill.set_corner_radius_all(3)
+			if character.is_ascended():
+				ki_fill.bg_color = Color(1.0, 0.85, 0.18, 1.0)
+				_ki_text.text = "✦ ASCENDED  %d/%d KI" % [character.current_ki, character.max_ki]
+				_ki_text.modulate = Color(0.10, 0.06, 0.0, 1.0)
+			else:
+				ki_fill.bg_color = Color(0.16, 0.86, 1.0, 1.0)
+				_ki_text.text = "KI  %d/%d" % [character.current_ki, character.max_ki]
+				_ki_text.modulate = Color.WHITE
+			_ki_bar.add_theme_stylebox_override("fill", ki_fill)
 
 
 func _start_danger_pulse() -> void:

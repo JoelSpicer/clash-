@@ -10,7 +10,7 @@ const CARD_DISPLAY_SCENE: PackedScene = preload("res://Scenes/CardDisplay.tscn")
 static func _get_class_order() -> Array[CharacterData.ClassType]:
 	return ClassFactory.get_playable_classes()
 
-const DECK_RECIPES: Array[Dictionary] = DeckRecipeCatalogScript.DECK_RECIPES
+var _recipes_cache: Array[Dictionary] = DeckRecipeCatalogScript.get_recipes()
 
 var _saved_fighters: Array[Dictionary] = []
 var _editing_id: String = ""
@@ -48,9 +48,8 @@ var _share_code_output: LineEdit = null
 
 
 func _ready() -> void:
-	for res: Resource in ResourceCatalog.load_dir("res://Data/Presets/"):
-		if res is PresetCharacter:
-			_sparring_presets.append(res as PresetCharacter)
+	for p: PresetCharacter in ContentRegistry.get_enabled_presets("res://Data/Presets/"):
+		_sparring_presets.append(p)
 	_build_ui()
 	_reload_saved_list()
 	if not RunManager.sparring_draft_data.is_empty():
@@ -355,7 +354,8 @@ func _build_ui() -> void:
 
 	_recipe_option = OptionButton.new()
 	_recipe_option.custom_minimum_size = Vector2(150, 28)
-	for rec: Dictionary in DECK_RECIPES:
+	_recipes_cache = DeckRecipeCatalogScript.get_recipes()
+	for rec: Dictionary in _recipes_cache:
 		_recipe_option.add_item(str(rec["name"]))
 	_recipe_option.item_selected.connect(func(_idx: int) -> void: _refresh_recipe_status())
 	recipe_hb.add_child(_recipe_option)
@@ -640,8 +640,8 @@ static func evaluate_recipe(recipe_cards: Array, path: String = CardCollectionSt
 func _refresh_recipe_status() -> void:
 	if _recipe_option == null or _recipe_status_lbl == null or _recipe_craft_btn == null:
 		return
-	var idx: int = clampi(_recipe_option.selected, 0, DECK_RECIPES.size() - 1)
-	var rec: Dictionary = DECK_RECIPES[idx]
+	var idx: int = clampi(_recipe_option.selected, 0, _recipes_cache.size() - 1)
+	var rec: Dictionary = _recipes_cache[idx]
 	var cards: Array = rec.get("cards", []) as Array
 	var eval: Dictionary = evaluate_recipe(cards)
 	var owned_arr: Array[String] = eval["owned"] as Array[String]
@@ -663,8 +663,8 @@ func _refresh_recipe_status() -> void:
 func _on_apply_recipe_pressed() -> void:
 	if _recipe_option == null:
 		return
-	var idx: int = clampi(_recipe_option.selected, 0, DECK_RECIPES.size() - 1)
-	var rec: Dictionary = DECK_RECIPES[idx]
+	var idx: int = clampi(_recipe_option.selected, 0, _recipes_cache.size() - 1)
+	var rec: Dictionary = _recipes_cache[idx]
 	_selected_class = rec.get("class_type", CharacterData.ClassType.HEAVY) as CharacterData.ClassType
 	var cls_idx: int = _get_class_order().find(_selected_class)
 	if cls_idx >= 0 and _class_option != null:
@@ -692,8 +692,8 @@ func _on_apply_recipe_pressed() -> void:
 func _on_craft_recipe_pressed() -> void:
 	if _recipe_option == null:
 		return
-	var idx: int = clampi(_recipe_option.selected, 0, DECK_RECIPES.size() - 1)
-	var rec: Dictionary = DECK_RECIPES[idx]
+	var idx: int = clampi(_recipe_option.selected, 0, _recipes_cache.size() - 1)
+	var rec: Dictionary = _recipes_cache[idx]
 	var eval: Dictionary = evaluate_recipe(rec.get("cards", []) as Array)
 	var miss_arr: Array[String] = eval["missing"] as Array[String]
 	var dust_needed: int = int(eval["total_dust"])

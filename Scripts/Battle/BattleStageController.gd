@@ -6,23 +6,102 @@ const BattleStageAtmosphereScript = preload("res://Scripts/Battle/BattleStageAtm
 const SUPER_CUTIN_SEC: float = 0.87
 
 var host_layer: CanvasLayer = null
+var _effects_ctrl: Node = null
 var p1_actor: FighterActor = null
 var p2_actor: FighterActor = null
 var _arena_fx_root: Node2D = null
+var _stage_ambient_visual: _StageAmbientVisual = null
 var _vfx_root: Node2D = null
 var _atmosphere: Node = null
 var _choreographed_this_clash: bool = false
 var _choreo_tween: Tween = null
+var _last_layout: Dictionary = {}
+var _framing_tween: Tween = null
 
 
-func setup(p_host_layer: CanvasLayer) -> void:
+class _StageAmbientVisual extends Node2D:
+	var floor_y: float = 466.0
+	var target_focal_x: float = 576.0
+	var current_focal_x: float = 576.0
+	var target_span_x: float = 400.0
+	var current_span_x: float = 400.0
+	var arena_key: String = "ring"
+	var corner_pressure: float = 0.0
+	var initialized: bool = false
+
+	func _process(delta: float) -> void:
+		if DisplayServer.get_name() == "headless":
+			return
+		var dx: float = absf(target_focal_x - current_focal_x)
+		var ds: float = absf(target_span_x - current_span_x)
+		if dx > 0.4 or ds > 0.4:
+			var t: float = minf(1.0, delta * 7.5)
+			current_focal_x = lerpf(current_focal_x, target_focal_x, t)
+			current_span_x = lerpf(current_span_x, target_span_x, t)
+			if absf(target_focal_x - current_focal_x) <= 0.4:
+				current_focal_x = target_focal_x
+			if absf(target_span_x - current_span_x) <= 0.4:
+				current_span_x = target_span_x
+			queue_redraw()
+
+	func update_layout(layout: Dictionary, p_arena_name: String, animate: bool = true) -> void:
+		floor_y = float(layout.get("floor_y", 466.0))
+		target_focal_x = float(layout.get("focal_x", 576.0))
+		var p1_x: float = float(layout.get("p1_x", 432.0))
+		var p2_x: float = float(layout.get("p2_x", 720.0))
+		target_span_x = maxf(180.0, absf(p2_x - p1_x) + 110.0)
+		corner_pressure = float(layout.get("corner_pressure", 0.0))
+		arena_key = p_arena_name.to_lower()
+		if not initialized or not animate:
+			current_focal_x = target_focal_x
+			current_span_x = target_span_x
+			initialized = true
+		queue_redraw()
+
+	func _arena_light_tint() -> Color:
+		if arena_key.find("dojo") != -1 or arena_key.find("colosseum") != -1:
+			return Color(1.0, 0.84, 0.58, 1.0)
+		if arena_key.find("street") != -1 or arena_key.find("subway") != -1 or arena_key.find("rooftop") != -1:
+			return Color(0.56, 0.86, 1.0, 1.0)
+		return Color(1.0, 0.96, 0.88, 1.0)
+
+	func _draw_soft_ellipse(center: Vector2, rx: float, ry: float, col: Color) -> void:
+		const SEGMENTS: int = 28
+		var pts: PackedVector2Array = PackedVector2Array()
+		pts.resize(SEGMENTS)
+		for i: int in range(SEGMENTS):
+			var ang: float = TAU * float(i) / float(SEGMENTS)
+			pts[i] = center + Vector2(cos(ang) * rx, sin(ang) * ry)
+		draw_colored_polygon(pts, col)
+
+	func _draw() -> void:
+		var center: Vector2 = Vector2(current_focal_x, floor_y + 4.0)
+		var shadow_rx_factors: Array[float] = [0.56, 0.46, 0.37, 0.28]
+		var shadow_rys: Array[float] = [28.0, 22.0, 17.0, 13.0]
+		var shadow_alphas: Array[float] = [0.045, 0.045, 0.05, 0.055]
+		for i: int in range(shadow_rx_factors.size()):
+			var col: Color = Color(0.01, 0.02, 0.04, shadow_alphas[i])
+			_draw_soft_ellipse(center, current_span_x * shadow_rx_factors[i], shadow_rys[i], col)
+
+		var tint: Color = _arena_light_tint()
+		_draw_soft_ellipse(center + Vector2(0.0, -2.0), current_span_x * 0.36, 16.0, Color(tint.r, tint.g, tint.b, 0.035))
+		_draw_soft_ellipse(center + Vector2(0.0, -2.0), current_span_x * 0.20, 9.0, Color(tint.r, tint.g, tint.b, 0.045))
+
+
+func setup(p_host_layer: CanvasLayer, p_effects_ctrl: Node = null) -> void:
 	host_layer = p_host_layer
+	_effects_ctrl = p_effects_ctrl
 	z_index = -50
 
 	_arena_fx_root = Node2D.new()
 	_arena_fx_root.name = "ArenaAtmosphereRoot"
 	_arena_fx_root.z_index = -10
 	add_child(_arena_fx_root)
+
+	_stage_ambient_visual = _StageAmbientVisual.new()
+	_stage_ambient_visual.name = "StageAmbientVisual"
+	_stage_ambient_visual.z_index = -15
+	add_child(_stage_ambient_visual)
 
 	p1_actor = FighterActorScript.new()
 	p1_actor.name = "P1_FighterActor"
@@ -64,6 +143,9 @@ func _exit_tree() -> void:
 	if _choreo_tween != null and _choreo_tween.is_valid():
 		_choreo_tween.kill()
 		_choreo_tween = null
+	if _framing_tween != null and _framing_tween.is_valid():
+		_framing_tween.kill()
+		_framing_tween = null
 	if GameManager.damage_dealt.is_connected(_on_damage_dealt):
 		GameManager.damage_dealt.disconnect(_on_damage_dealt)
 	if GameManager.healing_received.is_connected(_on_healing_received):
@@ -93,26 +175,155 @@ func initialize_fighters(p1_data: CharacterData, p2_data: CharacterData) -> void
 	update_momentum_positions(GameManager.state.momentum, false)
 
 
+static func compute_stage_positions(vp: Vector2, momentum_val: int, total_slots: int) -> Dictionary:
+	var slots: int = maxi(2, total_slots)
+	var left_wall_x: float = vp.x * 0.04
+	var right_wall_x: float = vp.x * 0.96
+	var wall_pad: float = clampf(vp.x * 0.055, 50.0, 68.0)
+	var floor_y: float = vp.y * 0.72
+	var min_x: float = left_wall_x + wall_pad
+	var max_x: float = right_wall_x - wall_pad
+
+	var slot_xs: Array[float] = []
+	for i: int in range(slots):
+		var t: float = float(i) / float(slots - 1)
+		slot_xs.append(lerpf(max_x, min_x, t))
+
+	var p1_x: float = vp.x * 0.5
+	var p2_x: float = vp.x * 0.5
+	var focal_x: float = vp.x * 0.5
+	var corner_pressure: float = 0.0
+	var cornered_player: int = 0
+	var near_wall_player: int = 0
+
+	if momentum_val <= 0:
+		var neutral_half: float = clampf(vp.x * 0.145, 128.0, 182.0)
+		p1_x = vp.x * 0.5 - neutral_half
+		p2_x = vp.x * 0.5 + neutral_half
+	else:
+		var clamped_mom: int = clampi(momentum_val, 1, slots)
+		var norm: float = clampf(float(clamped_mom - 1) / float(slots - 1), 0.0, 1.0)
+		var edge_closeness: float = absf(norm - 0.5) * 2.0
+		var mid_gap: float = clampf(vp.x * 0.25, 220.0, 310.0)
+		var wall_gap: float = clampf(vp.x * 0.145, 148.0, 196.0)
+		var pair_gap: float = lerpf(mid_gap, wall_gap, edge_closeness)
+
+		if clamped_mom == 1:
+			p2_x = max_x
+			p1_x = p2_x - pair_gap
+			focal_x = (p1_x + p2_x) * 0.5
+			cornered_player = 2
+			near_wall_player = 2
+			corner_pressure = 1.0
+		elif clamped_mom == slots:
+			p1_x = min_x
+			p2_x = p1_x + pair_gap
+			focal_x = (p1_x + p2_x) * 0.5
+			cornered_player = 1
+			near_wall_player = 1
+			corner_pressure = 1.0
+		else:
+			focal_x = lerpf(max_x - pair_gap * 0.5, min_x + pair_gap * 0.5, norm)
+			p1_x = clampf(focal_x - pair_gap * 0.5, min_x, max_x - pair_gap)
+			p2_x = p1_x + pair_gap
+			focal_x = (p1_x + p2_x) * 0.5
+			if clamped_mom <= 2:
+				near_wall_player = 2
+				corner_pressure = 0.55
+			elif clamped_mom >= slots - 1:
+				near_wall_player = 1
+				corner_pressure = 0.55
+			else:
+				corner_pressure = clampf(edge_closeness * 0.35, 0.0, 0.35)
+
+	var camera_focus_offset_x: float = (focal_x - vp.x * 0.5) * 0.14
+	var camera_zoom_boost: float = 0.045 if cornered_player != 0 else (0.02 if near_wall_player != 0 else 0.0)
+	var bg_pan_norm: float = clampf((focal_x - vp.x * 0.5) / maxf(1.0, (max_x - min_x) * 0.36), -1.0, 1.0)
+
+	return {
+		"vp_x": vp.x,
+		"vp_y": vp.y,
+		"p1_x": p1_x,
+		"p2_x": p2_x,
+		"floor_y": floor_y,
+		"left_wall_x": left_wall_x,
+		"right_wall_x": right_wall_x,
+		"wall_pad": wall_pad,
+		"focal_x": focal_x,
+		"corner_pressure": corner_pressure,
+		"cornered_player": cornered_player,
+		"near_wall_player": near_wall_player,
+		"camera_focus_offset_x": camera_focus_offset_x,
+		"camera_zoom_boost": camera_zoom_boost,
+		"bg_pan_norm": bg_pan_norm,
+		"slot_xs": slot_xs,
+	}
+
+
+static func compute_contact_lunge_px(attacker_x: float, defender_x: float, contact_margin: float = 54.0) -> float:
+	return clampf(absf(defender_x - attacker_x) - contact_margin, 24.0, 240.0)
+
+
 func update_momentum_positions(momentum_val: int, animate: bool = true, move_duration: float = 0.28) -> void:
 	if p1_actor == null or p2_actor == null or host_layer == null:
 		return
 	var vp: Vector2 = host_layer.get_viewport().get_visible_rect().size
-	var floor_y: float = vp.y * 0.72
 	var total_slots: int = maxi(2, GameManager.TOTAL_MOMENTUM_SLOTS)
+	var layout: Dictionary = compute_stage_positions(vp, momentum_val, total_slots)
+	_last_layout = layout
 
-	# Neutral (0) centers both fighters; advantage shifts the focal point toward defender's wall
-	var center_t: float = 0.5
-	if momentum_val > 0:
-		var norm: float = float(momentum_val - 1) / float(total_slots - 1)
-		center_t = lerpf(0.62, 0.38, clampf(norm, 0.0, 1.0))
+	var floor_y: float = float(layout["floor_y"])
+	var left_wall_x: float = float(layout["left_wall_x"])
+	var right_wall_x: float = float(layout["right_wall_x"])
+	var wall_pad: float = float(layout["wall_pad"])
+	var p1_x: float = float(layout["p1_x"])
+	var p2_x: float = float(layout["p2_x"])
+	var cornered_p: int = int(layout["cornered_player"])
+	var near_wall_p: int = int(layout["near_wall_player"])
 
-	var focal_x: float = vp.x * center_t
-	var half_gap: float = clampf(vp.x * 0.11, 105.0, 155.0)
-	var p1_x: float = clampf(focal_x - half_gap, vp.x * 0.24, vp.x * 0.62)
-	var p2_x: float = clampf(focal_x + half_gap, vp.x * 0.38, vp.x * 0.76)
+	p1_actor.set_arena_bounds(left_wall_x + wall_pad, right_wall_x - wall_pad)
+	p2_actor.set_arena_bounds(left_wall_x + wall_pad, right_wall_x - wall_pad)
+	p1_actor.set_cornered_state(cornered_p == 1, near_wall_p == 1)
+	p2_actor.set_cornered_state(cornered_p == 2, near_wall_p == 2)
+
+	if animate and absf(p1_x - p1_actor.position.x) >= 18.0:
+		_spawn_foot_dust(p1_actor.position, 1.0 if p1_x > p1_actor.position.x else -1.0)
+	if animate and absf(p2_x - p2_actor.position.x) >= 18.0:
+		_spawn_foot_dust(p2_actor.position, 1.0 if p2_x > p2_actor.position.x else -1.0)
 
 	p1_actor.set_home_position(Vector2(p1_x, floor_y), animate, move_duration)
 	p2_actor.set_home_position(Vector2(p2_x, floor_y), animate, move_duration)
+
+	if _stage_ambient_visual != null:
+		_stage_ambient_visual.update_layout(layout, GameManager.current_environment_name if GameManager != null else "Ring", animate)
+
+	var cam_off_x: float = float(layout["camera_focus_offset_x"])
+	var cam_zoom_b: float = float(layout["camera_zoom_boost"])
+	var bg_pan_norm: float = float(layout.get("bg_pan_norm", 0.0))
+	if _effects_ctrl != null and _effects_ctrl.has_method("set_stage_framing"):
+		_effects_ctrl.call("set_stage_framing", cam_off_x, cam_zoom_b, bg_pan_norm, cornered_p, near_wall_p)
+
+	# Apply gentle corner-pressure framing directly on the stage node so HUD stays unclipped
+	if DisplayServer.get_name() != "headless":
+		var reduce: bool = (SettingsManager != null and SettingsManager.is_reduce_motion())
+		var target_scale: float = 1.0 if reduce else (1.0 + cam_zoom_b)
+		var target_pos: Vector2 = Vector2.ZERO
+		if not reduce:
+			var pivot_x: float = vp.x * 0.5
+			var pivot_y: float = floor_y * 0.72
+			target_pos = Vector2(
+				pivot_x * (1.0 - target_scale) - cam_off_x * 0.55,
+				pivot_y * (1.0 - target_scale)
+			)
+		if _framing_tween != null and _framing_tween.is_valid():
+			_framing_tween.kill()
+		if animate:
+			_framing_tween = create_tween().set_parallel(true)
+			_framing_tween.tween_property(self, "scale", Vector2(target_scale, target_scale), maxf(0.18, move_duration)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			_framing_tween.tween_property(self, "position", target_pos, maxf(0.18, move_duration)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		else:
+			scale = Vector2(target_scale, target_scale)
+			position = target_pos
 
 
 static func compute_reveal_plan(p1_card: ActionData, p2_card: ActionData, choreography: Dictionary, dt: float) -> Dictionary:
@@ -262,18 +473,23 @@ func play_clash_choreography(p1_card: ActionData, p2_card: ActionData, choreogra
 		if not is_instance_valid(self) or not is_inside_tree():
 			return
 		if simultaneous_reveal:
+			var trade_lunge: float = compute_contact_lunge_px(p1_actor.home_position.x, p2_actor.home_position.x, 76.0) * 0.58
 			if p1_actor != null:
-				p1_actor.play_approach(FighterAnimResolver.resolve_action_anim(p1_card), 1.0, 92.0, beat1_action_dur, true, p1_feint)
+				p1_actor.play_approach(FighterAnimResolver.resolve_action_anim(p1_card), 1.0, trade_lunge, beat1_action_dur, true, p1_feint)
 			if p2_actor != null:
-				p2_actor.play_approach(FighterAnimResolver.resolve_action_anim(p2_card), -1.0, 92.0, beat1_action_dur, true, p2_feint)
+				p2_actor.play_approach(FighterAnimResolver.resolve_action_anim(p2_card), -1.0, trade_lunge, beat1_action_dur, true, p2_feint)
 		else:
 			var first_actor: FighterActor = _get_actor(first_id)
+			var other_actor: FighterActor = _get_actor(second_id)
 			var first_dir: float = 1.0 if first_id == 1 else -1.0
 			var first_anim: StringName = FighterAnimResolver.resolve_action_anim(first_card)
 			if first_actor != null:
 				if (first_card != null and first_card.type == ActionData.Type.OFFENCE) or initiator_id == first_id:
 					var is_big: bool = (first_card != null and (first_card.is_super or first_card.damage >= 3 or first_card.guard_break))
-					var approach_px: float = 128.0 if (first_card != null and first_card.is_super) else (104.0 if is_big else 84.0)
+					var contact_margin: float = 42.0 if (first_card != null and first_card.is_super) else (48.0 if is_big else 58.0)
+					var approach_px: float = 92.0
+					if other_actor != null:
+						approach_px = compute_contact_lunge_px(first_actor.home_position.x, other_actor.home_position.x, contact_margin)
 					first_actor.play_approach(first_anim, first_dir, approach_px, beat1_action_dur, is_big, has_feint)
 					_spawn_foot_dust(first_actor.position, first_dir)
 					AudioManager.play_whoosh(1.12 if is_big else 1.28)
@@ -308,6 +524,9 @@ func play_clash_choreography(p1_card: ActionData, p2_card: ActionData, choreogra
 				def_actor.play_approach(&"counter", def_dir, 22.0, beat2_action_dur, false, false)
 			elif outcome_kind == "positioning":
 				def_actor.play_action(FighterAnimResolver.resolve_action_anim(second_card), def_dir, spd)
+			elif first_card != null and second_card != null and first_card.type == ActionData.Type.OFFENCE and second_card.type == ActionData.Type.OFFENCE:
+				# Neutral opener-vs-opener: slower fighter begins wind-up and gets visibly stuffed
+				def_actor.play_approach(FighterAnimResolver.resolve_action_anim(second_card), def_dir, 26.0, beat2_action_dur, false, false)
 			elif second_card != null and second_card.block_value > 0:
 				def_actor.play_defend_brace(def_dir, beat2_action_dur)
 			else:
@@ -342,11 +561,15 @@ func play_clash_choreography(p1_card: ActionData, p2_card: ActionData, choreogra
 					else:
 						def_a.play_hit(f_def_knock, is_last and total_dmg >= 3)
 						var spark_y_offsets: Array[float] = [-24.0, 10.0, -10.0, 16.0]
+						var arc_angles: Array[float] = [-24.0, 20.0, -14.0, 26.0]
 						var spark_pos: Vector2 = torso + Vector2(0.0, spark_y_offsets[step_i % spark_y_offsets.size()])
+						var spark_col: Color = Color(1.0, 0.45, 0.18) if is_last else Color(1.0, 0.92, 0.65)
+						_spawn_strike_arc(spark_pos, f_att_dir, spark_col, 108.0 if is_last else 84.0, arc_angles[step_i % arc_angles.size()], 0.22 if is_last else 0.16)
+						_spawn_impact_star(spark_pos, spark_col, 88.0 if is_last else 52.0, 10 if is_last else 6, 0.20 if is_last else 0.14)
 						_spawn_hit_sparks(
 							spark_pos,
 							f_def_knock,
-							Color(1.0, 0.45, 0.18) if is_last else Color(1.0, 0.92, 0.65),
+							spark_col,
 							16 if is_last else (8 + step_i * 3),
 							400.0 if is_last else (240.0 + float(step_i) * 45.0)
 						)
@@ -355,6 +578,7 @@ func play_clash_choreography(p1_card: ActionData, p2_card: ActionData, choreogra
 							AudioManager.play_sub_thump(0.56, -5.5)
 						if is_last and total_dmg >= 3:
 							trigger_hitstop(0.065, f_def_id)
+							_trigger_sakuga_frame(spark_pos, spark_col, 0.16)
 							_trigger_ring_crowd_flash()
 			)
 			if not is_last:
@@ -441,7 +665,10 @@ func _play_beat2_outcome(
 				att_actor.play_recoil(parrier_dir, 54.0, 0.22 * dt)
 			var mid_pos: Vector2 = _get_midpoint_pos(parrier_actor, att_actor)
 			_spawn_geometric_burst(mid_pos, 6, Color(1.0, 0.85, 0.2), 130.0, 6.5, 0.36)
+			_spawn_impact_star(mid_pos, Color(1.0, 0.88, 0.25), 96.0, 8, 0.24)
+			_spawn_strike_arc(mid_pos, parrier_dir, Color(1.0, 0.90, 0.35), 112.0, -35.0, 0.22)
 			_spawn_hit_sparks(mid_pos, parrier_dir, Color(1.0, 0.9, 0.35), 16, 320.0)
+			_trigger_sakuga_frame(mid_pos, Color(1.0, 0.86, 0.22), 0.16)
 			trigger_hitstop(0.075, att_id)
 			AudioManager.play_sfx("parry", 0.03, pitch)
 			AudioManager.play_sub_thump(0.62, -6.5)
@@ -454,7 +681,8 @@ func _play_beat2_outcome(
 			var rev_dmg: int = p1_dmg if rev_id == 1 else p2_dmg
 			var pitch: float = _get_class_pitch(rev_id)
 			if rev_actor != null:
-				rev_actor.play_approach(&"counter", rev_dir, 96.0, 0.12 * dt, true, false)
+				var rev_lunge: float = compute_contact_lunge_px(rev_actor.home_position.x, opp_actor.home_position.x, 48.0) if opp_actor != null else 96.0
+				rev_actor.play_approach(&"counter", rev_dir, rev_lunge, 0.12 * dt, true, false)
 			if opp_actor != null:
 				if rev_dmg > 0:
 					opp_actor.play_hit(rev_dir, rev_dmg >= 3)
@@ -462,7 +690,10 @@ func _play_beat2_outcome(
 					opp_actor.play_recoil(rev_dir, 48.0, 0.22 * dt)
 			var mid_r: Vector2 = _get_midpoint_pos(rev_actor, opp_actor)
 			_spawn_geometric_burst(mid_r, 6, Color(0.35, 1.0, 0.85), 125.0, 6.0, 0.34)
+			_spawn_impact_star(mid_r, Color(0.35, 1.0, 0.85), 92.0, 8, 0.22)
+			_spawn_strike_arc(mid_r, rev_dir, Color(0.45, 1.0, 0.88), 114.0, 14.0, 0.22)
 			_spawn_hit_sparks(mid_r, rev_dir, Color(0.45, 1.0, 0.88), 15, 320.0)
+			_trigger_sakuga_frame(mid_r, Color(0.35, 1.0, 0.85), 0.16)
 			trigger_hitstop(0.07, opp_id)
 			AudioManager.play_sfx("reversal", 0.04, pitch)
 		"dodge":
@@ -490,8 +721,11 @@ func _play_beat2_outcome(
 				def_actor_g.play_hit(def_knock_g, true)
 				_spawn_geometric_burst(pos_g, 4, Color(0.35, 0.9, 1.0), 125.0, 6.5, 0.34)
 				_spawn_guard_break_shield(pos_g)
+				_spawn_impact_star(pos_g, Color(1.0, 0.58, 0.22), 108.0, 10, 0.24)
+				_spawn_strike_arc(pos_g, def_knock_g, Color(0.35, 0.92, 1.0), 122.0, -18.0, 0.24)
 				_spawn_hit_sparks(pos_g, def_knock_g, Color(1.0, 0.58, 0.22), 18, 390.0)
 				_spawn_foot_dust(def_actor_g.position, -def_knock_g)
+				_trigger_sakuga_frame(pos_g, Color(0.35, 0.92, 1.0), 0.18)
 			trigger_hitstop(0.08, def_id_g)
 			_trigger_ring_crowd_flash()
 			AudioManager.play_sfx("guard_break", 0.03, pitch_g)
@@ -501,13 +735,19 @@ func _play_beat2_outcome(
 			var victim_id: int = wall_crush_target
 			var v_actor: FighterActor = _get_actor(victim_id)
 			var v_knock: float = -1.0 if victim_id == 1 else 1.0
+			var vp_x: float = float(_last_layout.get("vp_x", 1152.0))
+			var edge_x: float = 6.0 if victim_id == 1 else (vp_x - 6.0)
+			if _effects_ctrl != null and _effects_ctrl.has_method("trigger_wall_impact"):
+				_effects_ctrl.call("trigger_wall_impact", victim_id)
 			if v_actor != null:
 				var pos_w: Vector2 = v_actor.get_torso_global_position()
 				v_actor.play_hit(v_knock, true)
 				_spawn_geometric_burst(pos_w, 8, Color(1.0, 0.25, 0.2), 165.0, 8.0, 0.42)
+				_spawn_impact_star(pos_w, Color(1.0, 0.28, 0.22), 118.0, 12, 0.26)
 				_spawn_hit_sparks(pos_w, -v_knock, Color(1.0, 0.38, 0.22), 24, 480.0)
-				_spawn_wall_crack(victim_id)
+				_spawn_wall_crack(victim_id, edge_x)
 				_spawn_foot_dust(v_actor.position, -v_knock)
+				_trigger_sakuga_frame(pos_w, Color(1.0, 0.22, 0.18), 0.20)
 			trigger_hitstop(0.085, victim_id)
 			_trigger_ring_crowd_flash()
 			AudioManager.play_sfx("wall_crush", 0.04)
@@ -531,25 +771,36 @@ func _play_beat2_outcome(
 				p2_actor.play_hit(1.0, p1_dmg >= 3)
 			var mid_t: Vector2 = _get_midpoint_pos(p1_actor, p2_actor)
 			_spawn_geometric_burst(mid_t, 6, Color(1.0, 0.72, 0.35), 115.0, 5.5, 0.30)
+			_spawn_impact_star(mid_t, Color(1.0, 0.78, 0.35), 88.0, 8, 0.22)
 			_spawn_hit_sparks(mid_t, 0.0, Color(1.0, 0.78, 0.35), 18, 360.0)
+			if p1_dmg >= 3 or p2_dmg >= 3:
+				_trigger_sakuga_frame(mid_t, Color(1.0, 0.72, 0.30), 0.16)
 			trigger_hitstop(0.065)
 			AudioManager.play_sfx("hit_heavy", 0.05)
 		"hit":
 			var target_id: int = 2 if p1_dmg > 0 else 1
+			var att_id_h: int = 3 - target_id
+			var att_card_h: ActionData = _get_card(att_id_h, p1_card, p2_card)
 			var dmg: int = p1_dmg if target_id == 2 else p2_dmg
 			var t_actor: FighterActor = _get_actor(target_id)
 			var t_knock: float = -1.0 if target_id == 1 else 1.0
-			var is_heavy: bool = dmg >= 3
+			var is_heavy: bool = dmg >= 3 or (att_card_h != null and att_card_h.is_super)
 			if t_actor != null:
+				var pos_h: Vector2 = t_actor.get_torso_global_position()
+				var hit_col: Color = Color(1.0, 0.42, 0.15) if is_heavy else Color(1.0, 0.92, 0.65)
 				t_actor.play_hit(t_knock, is_heavy)
 				_spawn_foot_dust(t_actor.position, -t_knock)
+				_spawn_strike_arc(pos_h, t_knock, hit_col, 114.0 if is_heavy else 86.0, -16.0 if is_heavy else 10.0, 0.22 if is_heavy else 0.16)
+				_spawn_impact_star(pos_h, hit_col, 96.0 if is_heavy else 58.0, 10 if is_heavy else 6, 0.22 if is_heavy else 0.14)
 				_spawn_hit_sparks(
-					t_actor.get_torso_global_position(),
+					pos_h,
 					t_knock,
-					Color(1.0, 0.42, 0.15) if is_heavy else Color(1.0, 0.92, 0.65),
+					hit_col,
 					18 if is_heavy else 10,
 					420.0 if is_heavy else 260.0
 				)
+				if is_heavy:
+					_trigger_sakuga_frame(pos_h, hit_col, 0.17)
 			trigger_hitstop(0.075 if dmg >= 5 else (0.060 if is_heavy else 0.035), target_id)
 			if is_heavy:
 				_trigger_ring_crowd_flash()
@@ -658,11 +909,16 @@ func _on_wall_crush(target_id: int, _damage: int) -> void:
 	var actor: FighterActor = p1_actor if target_id == 1 else p2_actor
 	if actor != null:
 		var knock_dir: float = -1.0 if target_id == 1 else 1.0
+		var vp_x: float = float(_last_layout.get("vp_x", 1152.0))
+		var edge_x: float = 6.0 if target_id == 1 else (vp_x - 6.0)
+		if _effects_ctrl != null and _effects_ctrl.has_method("trigger_wall_impact"):
+			_effects_ctrl.call("trigger_wall_impact", target_id)
 		actor.play_hit(knock_dir, true)
 		trigger_hitstop(0.085)
 		var pos: Vector2 = actor.get_torso_global_position()
 		_spawn_geometric_burst(pos, 8, Color(1.0, 0.25, 0.2), 165.0, 8.0, 0.42)
 		_spawn_hit_sparks(pos, -knock_dir, Color(1.0, 0.38, 0.22), 24, 480.0)
+		_spawn_wall_crack(target_id, edge_x)
 		_trigger_ring_crowd_flash()
 
 
@@ -694,9 +950,24 @@ func _spawn_foot_dust(world_pos: Vector2, dir_x: float) -> void:
 		_atmosphere.call("spawn_foot_dust", world_pos, dir_x)
 
 
-func _spawn_wall_crack(victim_id: int) -> void:
+func _spawn_wall_crack(victim_id: int, wall_x: float = -1.0) -> void:
 	if _atmosphere != null:
-		_atmosphere.call("spawn_wall_crack", victim_id)
+		_atmosphere.call("spawn_wall_crack", victim_id, wall_x)
+
+
+func _spawn_strike_arc(world_pos: Vector2, dir_x: float, arc_color: Color, radius: float = 96.0, angle_offset_deg: float = 0.0, duration: float = 0.20) -> void:
+	if _atmosphere != null:
+		_atmosphere.call("spawn_strike_arc", world_pos, dir_x, arc_color, radius, angle_offset_deg, duration)
+
+
+func _spawn_impact_star(world_pos: Vector2, star_color: Color, outer_r: float = 78.0, points: int = 8, duration: float = 0.22) -> void:
+	if _atmosphere != null:
+		_atmosphere.call("spawn_impact_star", world_pos, star_color, outer_r, points, duration)
+
+
+func _trigger_sakuga_frame(focal_pos: Vector2, accent_color: Color, duration_sec: float = 0.16) -> void:
+	if _effects_ctrl != null and _effects_ctrl.has_method("play_sakuga_impact_frame"):
+		_effects_ctrl.call("play_sakuga_impact_frame", focal_pos, accent_color, duration_sec)
 
 
 func _spawn_guard_break_shield(world_pos: Vector2) -> void:
@@ -737,3 +1008,10 @@ func _on_game_over(winner_id: int) -> void:
 	elif winner_id == 2:
 		p2_actor.play_victory()
 		p1_actor.play_ko(-1.0)
+
+
+func update_fighter_ki_auras(p1: CharacterData, p2: CharacterData) -> void:
+	if p1_actor != null and p1 != null:
+		p1_actor.set_ki_state(p1.current_ki, p1.max_ki, p1.is_ascended())
+	if p2_actor != null and p2 != null:
+		p2_actor.set_ki_state(p2.current_ki, p2.max_ki, p2.is_ascended())

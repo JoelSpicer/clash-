@@ -512,9 +512,9 @@ static func _test_ki_charge_discharge_and_ascended(h: Node) -> void:
 	GameManager.p1_data.current_sp = 1
 	GameManager.p2_data.current_hp = 10
 	h._clash(h._action("Piercing Beam"), h._action("Basic Block"))
-	# Piercing Beam: cost 2 (-1 Ascended = 1 SP -> 0 SP left), dmg 1 + 3 Ki = 4 (Guard Break ignores Block), Ki resets to 0
-	h._check("Ascended Piercing Beam discounts SP, deals 4 Guard Break dmg, and drains Ki to 0",
-		GameManager.p1_data.current_sp == 0 and GameManager.p2_data.current_hp == 6 and GameManager.p1_data.current_ki == 0 and not GameManager.p1_data.is_ascended(),
+	# Piercing Beam: cost 2 (-1 Ascended = 1 SP -> 0 SP left), dmg 2 + 3 Ki = 5 (Guard Break ignores Block), Ki resets to 0
+	h._check("Ascended Piercing Beam discounts SP, deals 5 Guard Break dmg, and drains Ki to 0",
+		GameManager.p1_data.current_sp == 0 and GameManager.p2_data.current_hp == 5 and GameManager.p1_data.current_ki == 0 and not GameManager.p1_data.is_ascended(),
 		"p1_sp=%d p2_hp=%d p1_ki=%d" % [GameManager.p1_data.current_sp, GameManager.p2_data.current_hp, GameManager.p1_data.current_ki])
 
 	# 3. Discharge works at 0 Ki at base stats
@@ -547,5 +547,20 @@ static func _test_ki_charge_discharge_and_ascended(h: Node) -> void:
 	h._check("Discharge: Dodge scales with 2 Ki to dodge Cost 3 attack",
 		GameManager.p1_data.current_hp == 5 and GameManager.p1_data.current_ki == 0,
 		"p1_hp=%d p1_ki=%d" % [GameManager.p1_data.current_hp, GameManager.p1_data.current_ki])
+
+	# 6. Ki Equipment modifiers (Weighted Gi starting_ki_bonus + Spirit Beads bonus_charge_value) & AscendantFrames
+	h._setup_match(CharacterData.ClassType.ASCENDANT, 5, 3, CharacterData.ClassType.NONE, 10, 5, 5, 2)
+	var gi: EquipmentData = load("res://Data/Equipment/WeightedGi.tres") as EquipmentData
+	var beads: EquipmentData = load("res://Data/Equipment/SpiritBeads.tres") as EquipmentData
+	GameManager.p1_data.equipment = [gi, beads]
+	GameManager.start_combat(GameManager.p1_data, GameManager.p2_data)
+	GameManager.state.momentum = 5
+	GameManager.state.current_combo_attacker = 2
+	var start_ki_ok: bool = (GameManager.p1_data.current_ki == 1)
+	h._clash(h._action("Meditative Guard"), h._action("Basic Light"))
+	var frames_ok: bool = (ClassFactory.get_class_sprite_frames(CharacterData.ClassType.ASCENDANT) != null and ClassFactory.get_class_sprite_frames(CharacterData.ClassType.ASCENDANT).has_animation(&"super"))
+	h._check("Ki Equipment (Weighted Gi + Spirit Beads) & AscendantFrames.tres work cleanly",
+		start_ki_ok and GameManager.p1_data.current_ki == 3 and frames_ok,
+		"start_ki_ok=%s end_ki=%d frames_ok=%s" % [str(start_ki_ok), GameManager.p1_data.current_ki, str(frames_ok)])
 
 

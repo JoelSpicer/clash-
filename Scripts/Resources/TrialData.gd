@@ -20,6 +20,8 @@ enum Category {
 @export_multiline var lesson_summary: String = ""
 @export var token_reward: int = 5
 @export var environment: String = "Dojo"
+@export var expansion_id: String = ""
+@export var start_p1_ki: int = 0
 
 # --- FIGHTER SETUP ---
 @export var p1_name: String = "Challenger"

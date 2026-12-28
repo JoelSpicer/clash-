@@ -806,10 +806,21 @@ static func _test_packs_bounties_recipes_and_ftue(h: Node) -> void:
 	SettingsManager.update_ki_dlc_enabled(false)
 	var core_count: int = h.ContentRegistryScript.get_all_actions().size()
 	var classes_no_dlc: Array[CharacterData.ClassType] = ClassFactory.get_playable_classes()
+	var presets_no_dlc: Array[PresetCharacter] = h.ContentRegistryScript.get_enabled_presets()
 	var ki_pack_blocked: Dictionary = CardCollectionStore.open_pack("ki_booster", false, "user://__test_ki_pack.json")
 	SettingsManager.update_ki_dlc_enabled(true)
 	var dlc_count: int = h.ContentRegistryScript.get_all_actions().size()
 	var classes_with_dlc: Array[CharacterData.ClassType] = ClassFactory.get_playable_classes()
+	var presets_with_dlc: Array[PresetCharacter] = h.ContentRegistryScript.get_enabled_presets()
+	var ren_ok: bool = false
+	var zeno_ok: bool = false
+	for pr: PresetCharacter in presets_with_dlc:
+		if pr.character_name == "Ren Takahashi":
+			var ch_r: CharacterData = ClassFactory.create_from_preset(pr, true)
+			ren_ok = (ch_r != null and ch_r.deck.size() == ClassFactory.HAND_LIMIT)
+		elif pr.character_name == "Zeno Kuroda":
+			var ch_z: CharacterData = ClassFactory.create_from_preset(pr, true)
+			zeno_ok = (ch_z != null and ch_z.deck.size() == ClassFactory.HAND_LIMIT)
 	var ki_actions: Array[ActionData] = h.ContentRegistryScript.get_actions_for_expansion("ki_dlc")
 	var saved_toks: int = RunManager.meta_data.circuit_tokens if RunManager.meta_data != null else 0
 	if RunManager.meta_data != null:
@@ -819,14 +830,15 @@ static func _test_packs_bounties_recipes_and_ftue(h: Node) -> void:
 		RunManager.meta_data.circuit_tokens = saved_toks
 		RunManager._save_global_data()
 	SettingsManager.update_ki_dlc_enabled(prev_ki_dlc)
-	h._check("ContentRegistry loads 55 Core Set actions (64 with Ki DLC) & Ki DLC toggle gates Ascendant/booster",
+	h._check("ContentRegistry loads 55 Core Set actions (64 with Ki DLC) & Ki DLC toggle gates Ascendant/booster/presets",
 		core_count == 55 and dlc_count == 64 and ki_actions.size() == 9
+		and presets_no_dlc.size() == 8 and presets_with_dlc.size() == 10 and ren_ok and zeno_ok
 		and not (CharacterData.ClassType.ASCENDANT in classes_no_dlc)
 		and (CharacterData.ClassType.ASCENDANT in classes_with_dlc)
 		and not bool(ki_pack_blocked.get("ok", true))
 		and bool(ki_pack_ok.get("ok", false))
 		and (ki_pack_ok.get("cards", []) as Array).size() == 3,
-		"core=%d dlc=%d ki=%d blocked=%s ok=%s" % [core_count, dlc_count, ki_actions.size(), str(ki_pack_blocked.get("ok", true)), str(ki_pack_ok.get("ok", false))])
+		"core=%d dlc=%d ki=%d p_off=%d p_on=%d ren=%s zeno=%s blocked=%s ok=%s" % [core_count, dlc_count, ki_actions.size(), presets_no_dlc.size(), presets_with_dlc.size(), str(ren_ok), str(zeno_ok), str(ki_pack_blocked.get("ok", true)), str(ki_pack_ok.get("ok", false))])
 	var by_id: ActionData = h.ContentRegistryScript.get_action(&"active_block")
 	var by_name: ActionData = h.ContentRegistryScript.get_action("Guarded Parry")
 	var by_case: ActionData = h.ContentRegistryScript.get_action("guarded parry")

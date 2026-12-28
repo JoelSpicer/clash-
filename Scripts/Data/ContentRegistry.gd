@@ -4,6 +4,7 @@ class_name ContentRegistry
 const ACTIONS_DIR: String = "res://Data/Actions"
 const EQUIPMENT_DIR: String = "res://Data/Equipment"
 const SPONSORS_DIR: String = "res://Data/Sponsors"
+const PRESETS_DIR: String = "res://Data/Presets"
 
 const LEGACY_DISPLAY_TO_ID: Dictionary = {
 	"guarded parry": &"active_block",
@@ -59,12 +60,16 @@ static func ensure_loaded() -> void:
 	for eq_res: Resource in ResourceCatalog.load_dir(EQUIPMENT_DIR):
 		if eq_res is EquipmentData:
 			var eq: EquipmentData = eq_res as EquipmentData
+			if eq.expansion_id == "ki_dlc" and not ki_on:
+				continue
 			var eid: StringName = StringName(eq.resource_path.get_file().get_basename())
 			_equipment_by_id[eid] = eq
 
 	for sp_res: Resource in ResourceCatalog.load_dir(SPONSORS_DIR):
 		if sp_res is SponsorData:
 			var sp: SponsorData = sp_res as SponsorData
+			if sp.expansion_id == "ki_dlc" and not ki_on:
+				continue
 			var sid: StringName = StringName(sp.resource_path.get_file().get_basename())
 			_sponsors_by_id[sid] = sp
 
@@ -121,3 +126,39 @@ static func get_action(id_or_name: Variant) -> ActionData:
 static func get_display_name(id_or_name: Variant) -> String:
 	var a: ActionData = get_action(id_or_name)
 	return a.display_name if a != null else str(id_or_name)
+
+
+static func is_modifier_enabled(mod: BaseModifierData) -> bool:
+	if mod == null:
+		return false
+	if mod.expansion_id == "ki_dlc" and SettingsManager != null and not SettingsManager.is_ki_dlc_enabled():
+		return false
+	return true
+
+
+static func is_preset_enabled(preset: PresetCharacter) -> bool:
+	if preset == null:
+		return false
+	var is_ki: bool = (preset.expansion_id == "ki_dlc" or preset.class_type == CharacterData.ClassType.ASCENDANT)
+	if is_ki and SettingsManager != null and not SettingsManager.is_ki_dlc_enabled():
+		return false
+	return true
+
+
+static func get_enabled_presets(dir_path: String = PRESETS_DIR) -> Array[PresetCharacter]:
+	var out: Array[PresetCharacter] = []
+	for res: Resource in ResourceCatalog.load_dir(dir_path):
+		if res is PresetCharacter:
+			var p: PresetCharacter = res as PresetCharacter
+			if is_preset_enabled(p):
+				out.append(p)
+	return out
+
+
+static func get_enabled_preset_paths(dir_path: String = PRESETS_DIR) -> Array[String]:
+	var out: Array[String] = []
+	for path: String in ResourceCatalog.list_paths(dir_path):
+		var res: Resource = load(path)
+		if res is PresetCharacter and is_preset_enabled(res as PresetCharacter):
+			out.append(path)
+	return out

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BossModifierData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/BossModifierData.gd" id="1_script"]
+[ext_resource type="Resource" path="res://Data/AI/AIAggressive.tres" id="2_ai"]
+
+[resource]
+script = ExtResource("1_script")
+item_name = "Ascended Overlord"
+description = "+2 Max HP, starts with 2 Ki, and unlocks Super."
+expansion_id = "ki_dlc"
+bonus_max_hp = 2
+starting_ki_bonus = 2
+boss_epithet = "THE ASCENDED ONE"
+boss_intro_line = "Witness the power of a fighter who broke every limit!"
+preferred_ai_profile = ExtResource("2_ai")
+grant_super = true

@@ -9,6 +9,9 @@ const FighterSpritePreviewScript = preload("res://Scripts/UI/FighterSpritePrevie
 
 enum MatchMode { P1_VS_CPU = 0, CPU_VS_CPU = 1, LOCAL_2P = 2, ONLINE_1V1 = 3 }
 
+@onready var margin_container: MarginContainer = $MarginContainer
+@onready var main_hbox: HBoxContainer = $MarginContainer/HBoxContainer
+@onready var p1_column: VBoxContainer = $MarginContainer/HBoxContainer/P1_Column
 @onready var p1_option: OptionButton = $MarginContainer/HBoxContainer/P1_Column/ClassOption
 @onready var p1_portrait: TextureRect = $MarginContainer/HBoxContainer/P1_Column/Portrait
 @onready var p1_stats_label: Label = $MarginContainer/HBoxContainer/P1_Column/StatsLabel
@@ -50,6 +53,7 @@ func _ready() -> void:
 	_add_custom_builder_button()
 	_setup_sprite_previews()
 	_build_online_panel()
+	_apply_responsive_layout()
 
 	if NetworkManager != null and NetworkManager.pending_online_lobby:
 		_match_mode = MatchMode.ONLINE_1V1
@@ -99,11 +103,74 @@ func _exit_tree() -> void:
 		NetworkManager.server_notice_received.disconnect(_on_server_notice_received)
 
 
+func _apply_responsive_layout() -> void:
+	if margin_container != null:
+		margin_container.add_theme_constant_override("margin_left", 14)
+		margin_container.add_theme_constant_override("margin_right", 14)
+		margin_container.add_theme_constant_override("margin_top", 10)
+		margin_container.add_theme_constant_override("margin_bottom", 10)
+
+	if main_hbox != null:
+		main_hbox.add_theme_constant_override("separation", 22)
+
+	if p1_column != null:
+		p1_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		p1_column.custom_minimum_size = Vector2(220.0, 0.0)
+		p1_column.add_theme_constant_override("separation", 10)
+
+	if p2_column != null:
+		p2_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		p2_column.custom_minimum_size = Vector2(220.0, 0.0)
+		p2_column.add_theme_constant_override("separation", 10)
+
+	if vs_column != null:
+		vs_column.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		vs_column.custom_minimum_size = Vector2(204.0, 0.0)
+		vs_column.add_theme_constant_override("separation", 8)
+
+	for opt: OptionButton in [p1_option, p2_option]:
+		if opt != null:
+			opt.fit_to_longest_item = false
+			opt.clip_text = true
+			opt.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			opt.custom_minimum_size = Vector2(200.0, 36.0)
+			opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	if p2_mode_btn != null:
+		p2_mode_btn.clip_text = true
+		p2_mode_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		p2_mode_btn.custom_minimum_size = Vector2(200.0, 36.0)
+		p2_mode_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		p2_mode_btn.add_theme_font_size_override("font_size", 14)
+
+	for lbl: Label in [p1_stats_label, p2_stats_label]:
+		if lbl != null:
+			lbl.custom_minimum_size = Vector2(200.0, 56.0)
+			lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+	for opt_c: OptionButton in [arena_option, difficulty_option, _ai_style_opt]:
+		if opt_c != null:
+			opt_c.fit_to_longest_item = false
+			opt_c.clip_text = true
+			opt_c.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			opt_c.custom_minimum_size = Vector2(196.0, 34.0)
+			opt_c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	if fight_btn != null:
+		fight_btn.custom_minimum_size = Vector2(196.0, 50.0)
+		fight_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	if builder_btn != null:
+		builder_btn.custom_minimum_size = Vector2(196.0, 38.0)
+		builder_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+
 func _setup_sprite_previews() -> void:
 	if p1_portrait != null and _p1_sprite_preview == null:
 		_p1_sprite_preview = FighterSpritePreviewScript.new()
 		_p1_sprite_preview.name = "P1SpritePreview"
-		_p1_sprite_preview.custom_minimum_size = Vector2(200, 210)
+		_p1_sprite_preview.custom_minimum_size = Vector2(180.0, 185.0)
 		_p1_sprite_preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_p1_sprite_preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		var p1_parent: Node = p1_portrait.get_parent()
@@ -115,7 +182,7 @@ func _setup_sprite_previews() -> void:
 	if p2_portrait != null and _p2_sprite_preview == null:
 		_p2_sprite_preview = FighterSpritePreviewScript.new()
 		_p2_sprite_preview.name = "P2SpritePreview"
-		_p2_sprite_preview.custom_minimum_size = Vector2(200, 210)
+		_p2_sprite_preview.custom_minimum_size = Vector2(180.0, 185.0)
 		_p2_sprite_preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_p2_sprite_preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		var p2_parent: Node = p2_portrait.get_parent()
@@ -161,14 +228,14 @@ func _build_online_panel() -> void:
 	_room_input.placeholder_text = "PUBLIC (OR 4-CHAR)"
 	_room_input.max_length = 4
 	_room_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_room_input.custom_minimum_size = Vector2(0, 28)
+	_room_input.custom_minimum_size = Vector2(80, 28)
 	_room_input.text = NetworkManager.pending_room_code if NetworkManager != null else ""
 	room_hb.add_child(_room_input)
 
 	_gen_room_btn = Button.new()
 	_gen_room_btn.name = "GenRoomBtn"
 	_gen_room_btn.text = "RANDOM"
-	_gen_room_btn.custom_minimum_size = Vector2(78, 28)
+	_gen_room_btn.custom_minimum_size = Vector2(72, 28)
 	_gen_room_btn.add_theme_font_size_override("font_size", 11)
 	_gen_room_btn.pressed.connect(func() -> void:
 		if NetworkManager != null and _room_input != null:
@@ -178,7 +245,7 @@ func _build_online_panel() -> void:
 
 	var copy_room_btn: Button = Button.new()
 	copy_room_btn.text = "COPY"
-	copy_room_btn.custom_minimum_size = Vector2(54, 28)
+	copy_room_btn.custom_minimum_size = Vector2(48, 28)
 	copy_room_btn.add_theme_font_size_override("font_size", 11)
 	copy_room_btn.pressed.connect(func() -> void:
 		var code_txt: String = _room_input.text.strip_edges() if _room_input != null else ""
@@ -216,6 +283,7 @@ func _build_online_panel() -> void:
 	_local_server_toggle = CheckButton.new()
 	_local_server_toggle.name = "LocalServerToggle"
 	_local_server_toggle.text = "Local Server (localhost:8080)"
+	_local_server_toggle.clip_text = true
 	_local_server_toggle.custom_minimum_size = Vector2(0, 24)
 	_local_server_toggle.add_theme_font_size_override("font_size", 11)
 	_local_server_toggle.button_pressed = NetworkManager.use_local_server if NetworkManager != null else false
@@ -264,18 +332,16 @@ func _load_roster() -> void:
 	preset_entries.clear()
 
 	# 1. Authored Premade Presets
-	for res: Resource in ResourceCatalog.load_dir(PRESETS_DIR):
-		if res is PresetCharacter:
-			var p: PresetCharacter = res as PresetCharacter
-			var entry: Dictionary = {
-				"kind": "premade",
-				"label": "%s [Premade]" % p.character_name,
-				"origin_tag": "Premade",
-				"preset": p,
-				"path": p.resource_path,
-			}
-			roster_entries.append(entry)
-			preset_entries.append(entry)
+	for p: PresetCharacter in ContentRegistry.get_enabled_presets(PRESETS_DIR):
+		var entry: Dictionary = {
+			"kind": "premade",
+			"label": "%s [Premade]" % p.character_name,
+			"origin_tag": "Premade",
+			"preset": p,
+			"path": p.resource_path,
+		}
+		roster_entries.append(entry)
+		preset_entries.append(entry)
 
 	# 2. Player-Created Custom Fighters (Class & Sandbox)
 	for fdata: Dictionary in CustomFighterStoreScript.list_fighters():

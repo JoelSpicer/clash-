@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PresetCharacter" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/PresetCharacter.gd" id="1_rt1"]
+
+[resource]
+script = ExtResource("1_rt1")
+character_name = "Ren Takahashi"
+class_type = 5
+level = 1
+expansion_id = "ki_dlc"
+description = "Disciplined Ascendant fundamentals — 8 Basics plus Power Up and Ki Blast."
+extra_skills = Array[String]([])
+deck_override = Array[String]([])

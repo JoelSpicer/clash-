@@ -483,9 +483,11 @@ func _load_sponsors() -> void:
 	
 	for res: Resource in ResourceCatalog.load_dir("res://Data/Sponsors/"):
 		var sponsor: SponsorData = res as SponsorData
-		if sponsor and (sponsor.item_name in RunManager.meta_data.unlocked_sponsors or sponsor.item_name == "CRASH Supplements" or sponsor.item_name == "SLAM Supplements"):
-			available_sponsors.append(sponsor)
-			sponsor_option.add_item(sponsor.item_name)
+		if sponsor and ContentRegistry.is_modifier_enabled(sponsor):
+			var is_default: bool = (sponsor.item_name == "CRASH Supplements" or sponsor.item_name == "SLAM Supplements" or sponsor.expansion_id == "ki_dlc")
+			if sponsor.item_name in RunManager.meta_data.unlocked_sponsors or is_default:
+				available_sponsors.append(sponsor)
+				sponsor_option.add_item(sponsor.item_name)
 			
 	if not sponsor_option.item_selected.is_connected(_on_sponsor_selected):
 		sponsor_option.item_selected.connect(_on_sponsor_selected)

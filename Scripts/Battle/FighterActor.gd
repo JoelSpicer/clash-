@@ -27,6 +27,13 @@ var _hitstop_remaining: float = 0.0
 var _hitstop_vibrate_px: float = 0.0
 var _hitstop_base_visual_x: float = 0.0
 var _phase2_boosted: bool = false
+var _min_arena_x: float = -10000.0
+var _max_arena_x: float = 10000.0
+var _is_cornered: bool = false
+var _near_wall: bool = false
+var _corner_pulse: float = 0.0
+var _ki_level: int = 0
+var _ki_ascended: bool = false
 
 
 static func resolve_variant_accent(character: CharacterData, treat_as_rival: bool = false) -> Color:
@@ -78,14 +85,23 @@ func _process(delta: float) -> void:
 		return
 	if _is_ko or _in_action:
 		return
-	_idle_time += delta * 3.4
-	var breath_y: float = 1.0 + sin(_idle_time) * 0.028
-	var breath_x: float = 1.0 - sin(_idle_time) * 0.013
-	var bob_y: float = sin(_idle_time * 0.5) * 2.5
+	var idle_rate: float = 5.6 if _is_cornered else (4.2 if _near_wall else 3.4)
+	_idle_time += delta * idle_rate
+	var breath_amp: float = 0.044 if _is_cornered else 0.028
+	var breath_y: float = 1.0 + sin(_idle_time) * breath_amp
+	var breath_x: float = 1.0 - sin(_idle_time) * (breath_amp * 0.48)
+	var bob_y: float = sin(_idle_time * 0.5) * (3.5 if _is_cornered else 2.5)
+	var crouch_y: float = 6.0 if _is_cornered else (2.5 if _near_wall else 0.0)
 	var visual: Node2D = _get_active_visual()
 	if visual != null:
 		visual.scale = Vector2(_base_scale.x * breath_x, _base_scale.y * breath_y)
-		visual.position.y = (-TARGET_HEIGHT_PX * 0.48) + bob_y
+		visual.position.y = _base_visual_y + crouch_y + bob_y
+		if _is_cornered:
+			_corner_pulse += delta * 6.5
+			var forward_lean: float = 3.2 if not is_player_2 else -3.2
+			visual.rotation_degrees = forward_lean + sin(_corner_pulse) * 0.9
+		else:
+			visual.rotation_degrees = lerpf(visual.rotation_degrees, 0.0, minf(1.0, delta * 10.0))
 	if boss_aura != null and boss_aura.visible:
 		var pulse: float = 1.0 + sin(_idle_time * 1.4) * 0.08
 		boss_aura.scale = Vector2(pulse, pulse)
@@ -93,10 +109,16 @@ func _process(delta: float) -> void:
 
 func _build_visual_nodes() -> void:
 	if shadow_poly == null:
+		var shadow_penumbra: Polygon2D = Polygon2D.new()
+		shadow_penumbra.name = "GroundShadowPenumbra"
+		shadow_penumbra.color = Color(0.0, 0.0, 0.0, 0.22)
+		shadow_penumbra.polygon = _make_ellipse(82.0, 22.0, 20)
+		add_child(shadow_penumbra)
+
 		shadow_poly = Polygon2D.new()
 		shadow_poly.name = "GroundShadow"
-		shadow_poly.color = Color(0.0, 0.0, 0.0, 0.45)
-		shadow_poly.polygon = _make_ellipse(68.0, 18.0, 20)
+		shadow_poly.color = Color(0.0, 0.0, 0.0, 0.44)
+		shadow_poly.polygon = _make_ellipse(56.0, 14.0, 20)
 		add_child(shadow_poly)
 
 	if boss_aura == null:
@@ -258,6 +280,65 @@ func trigger_phase2_aura() -> void:
 		aura_particles.color = Color(boost_col.r, boost_col.g, boost_col.b, 0.90)
 
 
+func set_ki_state(ki_level: int, max_ki: int, is_ascended: bool) -> void:
+	if DisplayServer.get_name() == "headless":
+		_ki_level = ki_level
+		_ki_ascended = is_ascended
+		return
+	var was_asc: bool = _ki_ascended
+	_ki_level = maxi(0, ki_level)
+	_ki_ascended = is_ascended
+	var visual: Node2D = _get_active_visual()
+	if is_ascended and max_ki > 0:
+		var gold: Color = Color(1.0, 0.88, 0.20, 1.0)
+		if visual != null:
+			var mat: ShaderMaterial = ShaderMaterial.new()
+			mat.shader = AURA_SHADER
+			mat.set_shader_parameter("rim_color", gold)
+			mat.set_shader_parameter("tint_color", Color(1.0, 0.96, 0.72, 1.0))
+			mat.set_shader_parameter("rim_strength", 1.35)
+			mat.set_shader_parameter("tint_mix", 0.24)
+			mat.set_shader_parameter("pulse_speed", 6.5)
+			visual.material = mat
+		if boss_aura != null:
+			boss_aura.visible = true
+			boss_aura.color = Color(1.0, 0.86, 0.18, 0.45)
+		if aura_particles != null:
+			aura_particles.emitting = true
+			aura_particles.amount = 28
+			aura_particles.color = Color(1.0, 0.90, 0.25, 0.92)
+		if not was_asc and visual != null and (SettingsManager == null or not SettingsManager.is_reduce_motion()):
+			var tw: Tween = create_tween()
+			tw.tween_property(visual, "scale", _base_scale * 1.14, 0.10).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+			tw.tween_property(visual, "scale", _base_scale, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	elif _ki_level > 0:
+		var cyan: Color = Color(0.20, 0.88, 1.0, 1.0)
+		if visual != null and not is_boss and not is_rival:
+			var mat_c: ShaderMaterial = ShaderMaterial.new()
+			mat_c.shader = AURA_SHADER
+			mat_c.set_shader_parameter("rim_color", cyan)
+			mat_c.set_shader_parameter("tint_color", cyan.lerp(Color.WHITE, 0.55))
+			mat_c.set_shader_parameter("rim_strength", 0.55 + 0.25 * float(_ki_level))
+			mat_c.set_shader_parameter("tint_mix", 0.10 + 0.04 * float(_ki_level))
+			mat_c.set_shader_parameter("pulse_speed", 3.5)
+			visual.material = mat_c
+		if boss_aura != null and not is_boss and not is_rival:
+			boss_aura.visible = true
+			boss_aura.color = Color(0.18, 0.86, 1.0, 0.22 + 0.06 * float(_ki_level))
+		if aura_particles != null and not is_boss and not is_rival:
+			aura_particles.emitting = true
+			aura_particles.amount = 8 * _ki_level
+			aura_particles.color = Color(0.28, 0.92, 1.0, 0.78)
+	else:
+		if not is_boss and not is_rival:
+			if visual != null:
+				visual.material = null
+			if boss_aura != null:
+				boss_aura.visible = false
+			if aura_particles != null:
+				aura_particles.emitting = false
+
+
 func apply_hitstop(duration_sec: float, vibrate_px: float = 0.0) -> void:
 	if DisplayServer.get_name() == "headless" or duration_sec <= 0.0:
 		return
@@ -285,15 +366,44 @@ func _resume_from_hitstop() -> void:
 		sprite.play()
 
 
+func set_arena_bounds(min_x: float, max_x: float) -> void:
+	_min_arena_x = min_x
+	_max_arena_x = maxf(min_x, max_x)
+
+
+func set_cornered_state(cornered: bool, near_wall: bool) -> void:
+	_is_cornered = cornered
+	_near_wall = near_wall or cornered
+
+
+func _clamp_x(x: float) -> float:
+	return clampf(x, _min_arena_x, _max_arena_x)
+
+
 func set_home_position(pos: Vector2, animate: bool = true, duration_sec: float = 0.28) -> void:
 	home_position = pos
 	if not animate or DisplayServer.get_name() == "headless":
 		position = pos
 		return
+	var dx: float = pos.x - position.x
+	var dur: float = maxf(0.06, duration_sec)
 	if _move_tween != null and _move_tween.is_valid():
 		_move_tween.kill()
 	_move_tween = create_tween()
-	_move_tween.tween_property(self, "position", pos, maxf(0.06, duration_sec)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_move_tween.tween_property(self, "position", pos, dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if absf(dx) >= 16.0 and not _is_ko and not _in_action:
+		var visual: Node2D = _get_active_visual()
+		if visual != null:
+			var lean_dir: float = 1.0 if dx > 0.0 else -1.0
+			var step_tw: Tween = create_tween()
+			step_tw.set_parallel(true)
+			step_tw.tween_property(visual, "position:y", _base_visual_y - 7.0, dur * 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			step_tw.tween_property(visual, "rotation_degrees", lean_dir * 3.5, dur * 0.45)
+			step_tw.set_parallel(false)
+			step_tw.set_parallel(true)
+			step_tw.tween_property(visual, "position:y", _base_visual_y, dur * 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			step_tw.tween_property(visual, "rotation_degrees", 0.0, dur * 0.55)
+			step_tw.set_parallel(false)
 
 
 func get_torso_global_position() -> Vector2:
@@ -413,34 +523,60 @@ func play_approach(anim_name: StringName, toward_dir: float, lunge_px: float, du
 
 	_action_tween = create_tween()
 	if is_feint:
+		var feint_p1: float = _clamp_x(home_position.x + toward_dir * (lunge_px * 0.45))
+		var feint_p2: float = _clamp_x(home_position.x - toward_dir * 18.0)
+		var feint_p3: float = _clamp_x(home_position.x + toward_dir * lunge_px)
 		_action_tween.set_parallel(true)
-		_action_tween.tween_property(self, "position:x", home_position.x + toward_dir * (lunge_px * 0.45), dur * 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * 1.06, _base_scale.y * 0.94), dur * 0.32)
+		_action_tween.tween_property(self, "position:x", feint_p1, dur * 0.30).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * 1.09, _base_scale.y * 0.90), dur * 0.30)
+		_action_tween.tween_property(visual, "rotation_degrees", toward_dir * 6.5, dur * 0.30)
 		_action_tween.set_parallel(false)
 		_action_tween.tween_callback(_spawn_afterimage)
 		_action_tween.set_parallel(true)
-		_action_tween.tween_property(self, "position:x", home_position.x - toward_dir * 18.0, dur * 0.20).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
-		_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * 1.04, _base_scale.y * 0.96), dur * 0.20)
+		_action_tween.tween_property(self, "position:x", feint_p2, dur * 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+		_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * 1.06, _base_scale.y * 0.92), dur * 0.22)
+		_action_tween.tween_property(visual, "position:y", _base_visual_y + 8.0, dur * 0.22)
+		_action_tween.tween_property(visual, "rotation_degrees", -toward_dir * 7.0, dur * 0.22)
 		_action_tween.set_parallel(false)
 		_action_tween.tween_callback(_spawn_afterimage)
 		_action_tween.set_parallel(true)
-		_action_tween.tween_property(self, "position:x", home_position.x + toward_dir * lunge_px, dur * 0.48).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-		_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * 1.12, _base_scale.y * 0.93), dur * 0.48)
+		_action_tween.tween_property(self, "position:x", feint_p3, dur * 0.48).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+		_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * 1.16, _base_scale.y * 0.91), dur * 0.36)
+		_action_tween.tween_property(visual, "position:y", _base_visual_y - 12.0, dur * 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_action_tween.tween_property(visual, "rotation_degrees", toward_dir * 10.5, dur * 0.36)
 		_action_tween.set_parallel(false)
 	else:
 		var is_heavy_app: bool = (anim_name == &"strike_heavy" or anim_name == &"super")
 		var pullback: float = 34.0 if is_heavy_app else 20.0
-		var squash_x: float = 1.10 if is_heavy_app else 1.07
-		var squash_y: float = 0.88 if is_heavy_app else 0.91
+		var squash_x: float = 1.12 if is_heavy_app else 1.08
+		var squash_y: float = 0.86 if is_heavy_app else 0.90
+		var back_x: float = _clamp_x(home_position.x - toward_dir * pullback)
+		var target_x: float = _clamp_x(home_position.x + toward_dir * lunge_px)
+		var mid_x: float = lerpf(back_x, target_x, 0.55)
 		_action_tween.set_parallel(true)
-		_action_tween.tween_property(self, "position:x", home_position.x - toward_dir * pullback, dur * 0.34).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_action_tween.tween_property(self, "position:x", back_x, dur * 0.34).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * squash_x, _base_scale.y * squash_y), dur * 0.34)
+		_action_tween.tween_property(visual, "position:y", _base_visual_y + 10.0, dur * 0.34)
+		_action_tween.tween_property(visual, "rotation_degrees", -toward_dir * (8.5 if is_heavy_app else 4.5), dur * 0.34)
+		if is_heavy_app:
+			_action_tween.tween_property(visual, "modulate", Color(1.38, 1.32, 1.15, 1.0), dur * 0.34)
 		_action_tween.set_parallel(false)
-		if with_afterimage:
+		if with_afterimage or is_heavy_app:
 			_action_tween.tween_callback(_spawn_afterimage)
 		_action_tween.set_parallel(true)
-		_action_tween.tween_property(self, "position:x", home_position.x + toward_dir * lunge_px, dur * 0.66).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-		_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * 1.12, _base_scale.y * 0.93), dur * 0.66)
+		_action_tween.tween_property(self, "position:x", mid_x, dur * 0.32).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+		_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * 1.18, _base_scale.y * 0.90), dur * 0.32)
+		_action_tween.tween_property(visual, "position:y", _base_visual_y - (18.0 if is_heavy_app else 9.0), dur * 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_action_tween.tween_property(visual, "rotation_degrees", toward_dir * (12.0 if is_heavy_app else 7.5), dur * 0.32)
+		_action_tween.set_parallel(false)
+		if with_afterimage or is_heavy_app:
+			_action_tween.tween_callback(_spawn_afterimage)
+		_action_tween.set_parallel(true)
+		_action_tween.tween_property(self, "position:x", target_x, dur * 0.34).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+		_action_tween.tween_property(visual, "position:y", _base_visual_y, dur * 0.34)
+		_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * 1.12, _base_scale.y * 0.94), dur * 0.34)
+		if is_heavy_app:
+			_action_tween.tween_property(visual, "modulate", Color.WHITE, dur * 0.25)
 		_action_tween.set_parallel(false)
 
 
@@ -460,8 +596,10 @@ func play_defend_brace(toward_dir: float, duration_sec: float) -> void:
 
 	_action_tween = create_tween()
 	_action_tween.set_parallel(true)
-	_action_tween.tween_property(self, "position:x", home_position.x - toward_dir * 14.0, minf(0.09, dur * 0.35)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * 1.05, _base_scale.y * 0.94), minf(0.09, dur * 0.35))
+	_action_tween.tween_property(self, "position:x", _clamp_x(home_position.x - toward_dir * 14.0), minf(0.09, dur * 0.35)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * 1.06, _base_scale.y * 0.92), minf(0.09, dur * 0.35))
+	_action_tween.tween_property(visual, "position:y", _base_visual_y + 6.0, minf(0.09, dur * 0.35))
+	_action_tween.tween_property(visual, "rotation_degrees", -toward_dir * 4.5, minf(0.09, dur * 0.35))
 	_action_tween.set_parallel(false)
 	_action_tween.tween_interval(maxf(0.02, dur - minf(0.09, dur * 0.35)))
 
@@ -477,17 +615,21 @@ func play_parry_clash(toward_dir: float, hold_sec: float, return_sec: float) -> 
 	if visual == null:
 		return
 	visual.scale = _base_scale
-	visual.rotation = 0.0
+	visual.rotation_degrees = 0.0
 
 	_action_tween = create_tween()
 	_action_tween.set_parallel(true)
-	_action_tween.tween_property(self, "position:x", home_position.x + toward_dir * 52.0, 0.07).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * 1.06, _base_scale.y * 0.96), 0.07)
+	_action_tween.tween_property(self, "position:x", _clamp_x(home_position.x + toward_dir * 52.0), 0.07).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * 1.08, _base_scale.y * 0.94), 0.07)
+	_action_tween.tween_property(visual, "rotation_degrees", toward_dir * 9.0, 0.07)
+	_action_tween.tween_property(visual, "modulate", Color(1.5, 1.35, 0.75, 1.0), 0.07)
 	_action_tween.set_parallel(false)
 	_action_tween.tween_interval(maxf(0.02, hold_sec))
 	_action_tween.set_parallel(true)
 	_action_tween.tween_property(self, "position:x", home_position.x, maxf(0.08, return_sec)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_action_tween.tween_property(visual, "scale", _base_scale, maxf(0.08, return_sec))
+	_action_tween.tween_property(visual, "rotation_degrees", 0.0, maxf(0.08, return_sec))
+	_action_tween.tween_property(visual, "modulate", Color.WHITE, maxf(0.08, return_sec))
 	_action_tween.set_parallel(false)
 	_action_tween.tween_callback(_return_to_idle)
 
@@ -503,21 +645,26 @@ func play_dodge_evade(toward_dir: float, duration_sec: float) -> void:
 	if visual == null:
 		return
 	visual.scale = _base_scale
-	visual.rotation = 0.0
+	visual.rotation_degrees = 0.0
 	var dur: float = maxf(0.10, duration_sec)
 	_spawn_afterimage()
 
 	_action_tween = create_tween()
 	_action_tween.set_parallel(true)
-	_action_tween.tween_property(self, "position:x", home_position.x - toward_dir * 66.0, dur * 0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_action_tween.tween_property(visual, "position:y", _base_visual_y + 12.0, dur * 0.32)
-	_action_tween.tween_property(visual, "modulate:a", 0.48, dur * 0.32)
+	_action_tween.tween_property(self, "position:x", _clamp_x(home_position.x - toward_dir * 66.0), dur * 0.30).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_action_tween.tween_property(visual, "position:y", _base_visual_y + 22.0, dur * 0.30)
+	_action_tween.tween_property(visual, "rotation_degrees", -toward_dir * 13.0, dur * 0.30)
+	_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * 1.06, _base_scale.y * 0.88), dur * 0.30)
+	_action_tween.tween_property(visual, "modulate:a", 0.44, dur * 0.30)
 	_action_tween.set_parallel(false)
-	_action_tween.tween_interval(dur * 0.33)
+	_action_tween.tween_callback(_spawn_afterimage)
+	_action_tween.tween_interval(dur * 0.32)
 	_action_tween.set_parallel(true)
-	_action_tween.tween_property(self, "position:x", home_position.x, dur * 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	_action_tween.tween_property(visual, "position:y", _base_visual_y, dur * 0.35)
-	_action_tween.tween_property(visual, "modulate:a", 1.0, dur * 0.35)
+	_action_tween.tween_property(self, "position:x", home_position.x, dur * 0.38).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_action_tween.tween_property(visual, "position:y", _base_visual_y, dur * 0.38)
+	_action_tween.tween_property(visual, "rotation_degrees", 0.0, dur * 0.38)
+	_action_tween.tween_property(visual, "scale", _base_scale, dur * 0.38)
+	_action_tween.tween_property(visual, "modulate:a", 1.0, dur * 0.38)
 	_action_tween.set_parallel(false)
 	_action_tween.tween_callback(_return_to_idle)
 
@@ -535,12 +682,14 @@ func play_recoil(away_dir: float, dist_px: float, duration_sec: float) -> void:
 
 	_action_tween = create_tween()
 	_action_tween.set_parallel(true)
-	_action_tween.tween_property(self, "position:x", home_position.x + away_dir * dist_px, dur * 0.35).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	_action_tween.tween_property(self, "position:x", _clamp_x(home_position.x + away_dir * dist_px), dur * 0.35).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
 	_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * 0.94, _base_scale.y * 1.06), dur * 0.35)
+	_action_tween.tween_property(visual, "rotation_degrees", away_dir * 11.0, dur * 0.35)
 	_action_tween.set_parallel(false)
 	_action_tween.set_parallel(true)
 	_action_tween.tween_property(self, "position:x", home_position.x, dur * 0.65).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_action_tween.tween_property(visual, "scale", _base_scale, dur * 0.65)
+	_action_tween.tween_property(visual, "rotation_degrees", 0.0, dur * 0.65)
 	_action_tween.set_parallel(false)
 	_action_tween.tween_callback(_return_to_idle)
 
@@ -558,16 +707,23 @@ func play_flurry_step(toward_dir: float, step_idx: int, total_steps: int, step_s
 	var dur: float = maxf(0.04, step_sec)
 	if step_idx % 2 == 0 or step_idx == total_steps - 1:
 		_spawn_afterimage()
-	var reach: float = 108.0 if step_idx == total_steps - 1 else (78.0 + float(step_idx % 2) * 14.0)
+	var is_last: bool = (step_idx == total_steps - 1)
+	var reach: float = 112.0 if is_last else (78.0 + float(step_idx % 2) * 16.0)
+	var height_off: float = -12.0 if is_last else (-8.0 if step_idx % 2 == 0 else 6.0)
+	var tilt: float = toward_dir * (12.0 if is_last else (6.0 if step_idx % 2 == 0 else 10.5))
 
 	_action_tween = create_tween()
 	_action_tween.set_parallel(true)
-	_action_tween.tween_property(self, "position:x", home_position.x + toward_dir * reach, dur * 0.55).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * 1.09, _base_scale.y * 0.95), dur * 0.55)
+	_action_tween.tween_property(self, "position:x", _clamp_x(home_position.x + toward_dir * reach), dur * 0.55).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * (1.14 if is_last else 1.09), _base_scale.y * 0.93), dur * 0.55)
+	_action_tween.tween_property(visual, "position:y", _base_visual_y + height_off, dur * 0.55)
+	_action_tween.tween_property(visual, "rotation_degrees", tilt, dur * 0.55)
 	_action_tween.set_parallel(false)
 	_action_tween.set_parallel(true)
-	_action_tween.tween_property(self, "position:x", home_position.x + toward_dir * 34.0, dur * 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_action_tween.tween_property(self, "position:x", _clamp_x(home_position.x + toward_dir * 34.0), dur * 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_action_tween.tween_property(visual, "scale", _base_scale, dur * 0.45)
+	_action_tween.tween_property(visual, "position:y", _base_visual_y, dur * 0.45)
+	_action_tween.tween_property(visual, "rotation_degrees", 0.0, dur * 0.45)
 	_action_tween.set_parallel(false)
 
 
@@ -586,6 +742,7 @@ func play_return_to_home(duration_sec: float = 0.20, move_x: bool = true) -> voi
 	if visual != null:
 		_action_tween.tween_property(visual, "scale", _base_scale, dur)
 		_action_tween.tween_property(visual, "position:y", _base_visual_y, dur)
+		_action_tween.tween_property(visual, "rotation_degrees", 0.0, dur)
 		_action_tween.tween_property(visual, "modulate", Color.WHITE, dur)
 	_action_tween.set_parallel(false)
 	_action_tween.tween_callback(_return_to_idle)
@@ -604,7 +761,7 @@ func play_hit(knock_dir: float, heavy: bool = false) -> void:
 		_flash_tween.kill()
 	_flash_tween = create_tween()
 	if heavy:
-		_flash_tween.tween_property(visual, "modulate", Color(3.6, 3.6, 3.6, 1.0), 0.035)
+		_flash_tween.tween_property(visual, "modulate", Color(3.8, 3.8, 3.8, 1.0), 0.035)
 		_flash_tween.tween_property(visual, "modulate", Color(1.9, 1.4, 1.1, 1.0), 0.05)
 		_flash_tween.tween_property(visual, "modulate", Color.WHITE, 0.20)
 	else:
@@ -612,15 +769,33 @@ func play_hit(knock_dir: float, heavy: bool = false) -> void:
 		_flash_tween.tween_property(visual, "modulate", Color.WHITE, 0.18)
 
 	_kill_action_tween()
-	var knock_px: float = 56.0 if heavy else 26.0
+	var knock_px: float = 64.0 if heavy else 30.0
+	var raw_target_x: float = home_position.x + knock_dir * knock_px
+	var clamped_target_x: float = _clamp_x(raw_target_x)
+	var hit_wall: bool = (absf(clamped_target_x - raw_target_x) > 6.0) or _is_cornered
+	var impact_scale: Vector2 = Vector2(_base_scale.x * 0.84, _base_scale.y * 1.14) if hit_wall else Vector2(_base_scale.x * 0.90, _base_scale.y * 1.10)
+	var tilt_deg: float = knock_dir * (14.0 if heavy else 7.5)
+	var pop_y: float = _base_visual_y - (16.0 if heavy else 6.0)
+
 	_action_tween = create_tween()
 	_action_tween.set_parallel(true)
-	_action_tween.tween_property(self, "position:x", home_position.x + knock_dir * knock_px, 0.06).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * 0.92, _base_scale.y * 1.08), 0.06)
+	_action_tween.tween_property(self, "position:x", clamped_target_x, 0.06).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	_action_tween.tween_property(visual, "scale", impact_scale, 0.06)
+	_action_tween.tween_property(visual, "position:y", pop_y, 0.06)
+	_action_tween.tween_property(visual, "rotation_degrees", tilt_deg, 0.06)
 	_action_tween.set_parallel(false)
+	if hit_wall:
+		var rebound_x: float = _clamp_x(clamped_target_x - knock_dir * (28.0 if heavy else 16.0))
+		_action_tween.set_parallel(true)
+		_action_tween.tween_property(self, "position:x", rebound_x, 0.11).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_action_tween.tween_property(visual, "scale", Vector2(_base_scale.x * 1.07, _base_scale.y * 0.93), 0.11)
+		_action_tween.tween_property(visual, "position:y", _base_visual_y + 6.0, 0.11)
+		_action_tween.set_parallel(false)
 	_action_tween.set_parallel(true)
-	_action_tween.tween_property(self, "position:x", home_position.x, 0.24).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	_action_tween.tween_property(self, "position:x", home_position.x, 0.22).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	_action_tween.tween_property(visual, "scale", _base_scale, 0.20)
+	_action_tween.tween_property(visual, "position:y", _base_visual_y, 0.20)
+	_action_tween.tween_property(visual, "rotation_degrees", 0.0, 0.20)
 	_action_tween.set_parallel(false)
 	_action_tween.tween_callback(_return_to_idle)
 
@@ -667,6 +842,7 @@ func _return_to_idle() -> void:
 	if visual != null:
 		visual.scale = _base_scale
 		visual.position.y = _base_visual_y
+		visual.rotation_degrees = 0.0
 		visual.modulate = Color.WHITE
 
 

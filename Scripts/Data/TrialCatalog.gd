@@ -645,6 +645,110 @@ static func build_all_trials() -> Array[TrialData]:
 		"turn_limit": 2, "require_enemy_ko": true,
 	}))
 
+	# ==========================================================================
+	# KI EXPANSION DLC TRIALS (4 Trials — Gated on SettingsManager.is_ki_dlc_enabled())
+	# ==========================================================================
+	if SettingsManager == null or SettingsManager.is_ki_dlc_enabled():
+		trials.append(_make_trial({
+			"id": "passive_ascendant_form",
+			"title": "Ascended Ignition",
+			"category": TrialData.Category.PASSIVES_AND_HYBRIDS,
+			"order": 29,
+			"difficulty": 2,
+			"expansion_id": "ki_dlc",
+			"focus_trait": "CHARGE + ASCENDED + DISCHARGE",
+			"objective_short": "Reach Ascended Form (3 Ki) and KO Sensei in 2 Clashes",
+			"briefing_text": "You start at 2 Ki with 2 SP on the Offence against Sensei's Basic Block. Ignite Ascended Form on Clash 1 so your finisher costs 0 SP and lands lethal damage on Clash 2!",
+			"hint_text": "Clash 1: Play Ki Strike (Cost 2, Charge 1) to reach 3 Ki (Ascended) and chip Sensei down to 3 HP. Clash 2: Your Ascended Form discounts Ki Blast from 1 SP to 0 SP, letting you Discharge all 3 Ki for 4 damage (3 through Block)!",
+			"lesson_summary": "Ascended Form (3 Ki) reduces every action's SP cost by 1 (min 0) and grants +1 Momentum — and stays active for the clash that Discharges your Ki!",
+			"token_reward": 8,
+			"p1_name": "Ascendant Trainee", "p1_class": CharacterData.ClassType.ASCENDANT,
+			"p1_max_hp": 5, "p1_start_hp": 5, "p1_max_sp": 3, "p1_start_sp": 2,
+			"start_p1_ki": 2,
+			"p1_cards": ["Ki Strike", "Ki Blast", "Basic Light"],
+			"p2_max_hp": 4, "p2_start_hp": 4, "p2_max_sp": 5, "p2_start_sp": 5,
+			"p2_cards": ["Basic Block"],
+			"start_momentum": 3, "start_combo_attacker": 1,
+			"bot_moves": ["Basic Block", "Basic Block"],
+			"show_enemy_intent": true,
+			"turn_limit": 2, "require_enemy_ko": true,
+		}))
+
+		trials.append(_make_trial({
+			"id": "puzzle_ki_instant_transmission",
+			"title": "Blink Step",
+			"category": TrialData.Category.TACTICAL_PUZZLE,
+			"order": 30,
+			"difficulty": 2,
+			"expansion_id": "ki_dlc",
+			"focus_trait": "DISCHARGE: DODGE",
+			"objective_short": "Survive Sensei's Cost 3 Basic Heavy with 0 damage taken (1 Clash)",
+			"briefing_text": "You're at 1 HP with 2 Ki banked. Basic Dodge only stops Cost 2 or lower, and Basic Block can't stop 3 damage. Discharge your Ki to vanish!",
+			"hint_text": "Play Instant Transmission (Cost 1, Dodge 1, Discharge: Dodge). Spending 2 Ki boosts it to Dodge 3 — completely evading Sensei's Cost 3 Basic Heavy!",
+			"lesson_summary": "Targeted Discharge scales defensive stats too: Instant Transmission turns 2 Ki into Dodge 3, negating heavy Cost 3 attacks outright.",
+			"token_reward": 8,
+			"p1_name": "Ascendant", "p1_class": CharacterData.ClassType.ASCENDANT,
+			"p1_max_hp": 5, "p1_start_hp": 1, "p1_max_sp": 3, "p1_start_sp": 2,
+			"start_p1_ki": 2,
+			"p1_cards": ["Instant Transmission", "Basic Block", "Basic Dodge"],
+			"p2_max_hp": 10, "p2_start_hp": 10, "p2_max_sp": 5, "p2_start_sp": 5,
+			"p2_cards": ["Basic Heavy"],
+			"start_momentum": 5, "start_combo_attacker": 2,
+			"bot_moves": ["Basic Heavy"],
+			"show_enemy_intent": true,
+			"turn_limit": 1, "max_p1_damage_taken": 0,
+		}))
+
+		trials.append(_make_trial({
+			"id": "puzzle_ki_barrage_flurry",
+			"title": "Volley Overload",
+			"category": TrialData.Category.TACTICAL_PUZZLE,
+			"order": 31,
+			"difficulty": 2,
+			"expansion_id": "ki_dlc",
+			"focus_trait": "DISCHARGE: REPEAT",
+			"objective_short": "KO the 4 HP Sensei in 1 Clash using Ascended Ki Barrage",
+			"briefing_text": "You're Ascended (3 Ki) with only 1 SP left against Sensei's Basic Dodge. Unleash a free multi-hit volley!",
+			"hint_text": "Play Ki Barrage (Cost 1 → 0 SP from Ascended, Discharge: Repeat). Spending 3 Ki adds 3 FREE Repeat hits (4 hits total) whose combined cost beats Basic Dodge — dealing 4 lethal damage!",
+			"lesson_summary": "Discharge: Repeat adds extra hits without charging extra SP, making Ki Barrage devastating even when your stamina bar is almost empty.",
+			"token_reward": 8,
+			"p1_name": "Ascendant", "p1_class": CharacterData.ClassType.ASCENDANT,
+			"p1_max_hp": 5, "p1_start_hp": 5, "p1_max_sp": 3, "p1_start_sp": 1,
+			"start_p1_ki": 3,
+			"p1_cards": ["Ki Barrage", "Basic Light", "Basic Heavy"],
+			"p2_max_hp": 4, "p2_start_hp": 4, "p2_max_sp": 5, "p2_start_sp": 5,
+			"p2_cards": ["Basic Dodge"],
+			"start_momentum": 3, "start_combo_attacker": 1,
+			"bot_moves": ["Basic Dodge"],
+			"show_enemy_intent": true,
+			"turn_limit": 1, "require_enemy_ko": true,
+		}))
+
+		trials.append(_make_trial({
+			"id": "puzzle_ki_spirit_beam_ko",
+			"title": "Maximum Discharge",
+			"category": TrialData.Category.TACTICAL_PUZZLE,
+			"order": 32,
+			"difficulty": 3,
+			"expansion_id": "ki_dlc",
+			"focus_trait": "SUPER + DISCHARGE: DAMAGE",
+			"objective_short": "Shatter Perfect Block and KO the 5 HP Sensei in 1 Clash",
+			"briefing_text": "Sensei is pinned at the Wall (Momentum 1) hiding behind Perfect Block (Block 4). You're Ascended at 3 Ki with your Super unlocked — fire everything!",
+			"hint_text": "Play Spirit Beam (Super, Cost 1 → 0 SP Ascended, Guard Break, Dmg 2 + 3 Ki = 5 Dmg) to pierce straight through Block 4 for an instant KO!",
+			"lesson_summary": "Spirit Beam is the ultimate Ki payoff: a fully charged 3-Ki Ascended Spirit Beam fires for 0 SP, breaks Guard, and deals 5 lethal damage!",
+			"token_reward": 10,
+			"p1_name": "Ascendant Master", "p1_class": CharacterData.ClassType.ASCENDANT,
+			"p1_max_hp": 5, "p1_start_hp": 5, "p1_max_sp": 3, "p1_start_sp": 1,
+			"start_p1_ki": 3,
+			"p1_cards": ["Spirit Beam", "Basic Light", "Basic Heavy"],
+			"p2_max_hp": 5, "p2_start_hp": 5, "p2_max_sp": 5, "p2_start_sp": 5,
+			"p2_cards": ["Perfect Block"],
+			"start_momentum": 1, "start_combo_attacker": 1,
+			"bot_moves": ["Perfect Block"],
+			"show_enemy_intent": true,
+			"turn_limit": 1, "require_enemy_ko": true,
+		}))
+
 	return trials
 
 
@@ -662,6 +766,8 @@ static func _make_trial(cfg: Dictionary) -> TrialData:
 	t.lesson_summary = str(cfg.get("lesson_summary", ""))
 	t.token_reward = int(cfg.get("token_reward", 5))
 	t.environment = str(cfg.get("environment", "Dojo"))
+	t.expansion_id = str(cfg.get("expansion_id", ""))
+	t.start_p1_ki = int(cfg.get("start_p1_ki", 0))
 
 	t.p1_name = str(cfg.get("p1_name", "Challenger"))
 	t.p1_class = cfg.get("p1_class", CharacterData.ClassType.NONE) as CharacterData.ClassType

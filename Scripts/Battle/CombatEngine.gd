@@ -442,7 +442,11 @@ static func _apply_phase_1_self_effects(s: CombatSnapshotScript, owner_id: int, 
 	if my_card.charge_value > 0:
 		var prev_ki: int = int(f.get("current_ki", 0))
 		var max_ki: int = int(f.get("max_ki", CharacterData.MAX_KI))
-		var added_ki: int = my_card.charge_value * total_hits
+		var mod_charge: int = 0
+		for mod: BaseModifierData in (f.get("modifiers", []) as Array):
+			if mod != null:
+				mod_charge += mod.bonus_charge_value
+		var added_ki: int = (my_card.charge_value + mod_charge) * total_hits
 		var new_ki: int = mini(prev_ki + added_ki, max_ki)
 		f["current_ki"] = new_ki
 		var actual_gain: int = new_ki - prev_ki

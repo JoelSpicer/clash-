@@ -99,20 +99,19 @@ func _run_all() -> void:
 			has_tex and mom_ok and not haz.is_empty(),
 			"tex=%s mom=%d haz=%s" % [str(has_tex), GameManager.TOTAL_MOMENTUM_SLOTS, str(haz)])
 
-	# 2. All Preset Fighters instantiate cleanly with 10-card hands
-	var presets: Array[Resource] = ResourceCatalog.load_dir("res://Data/Presets/")
+	# 2. All Enabled Preset Fighters instantiate cleanly with 10-card hands
+	var presets: Array[PresetCharacter] = ContentRegistry.get_enabled_presets("res://Data/Presets/")
 	var preset_ok_count: int = 0
-	for res: Resource in presets:
-		if res is PresetCharacter:
-			var pr: PresetCharacter = res as PresetCharacter
-			var ch: CharacterData = ClassFactory.create_from_preset(pr, true)
-			if ch != null and ch.deck.size() == ClassFactory.HAND_LIMIT and ch.max_hp > 0:
-				preset_ok_count += 1
-			else:
-				var deck_sz: int = ch.deck.size() if ch != null else -1
-				_check("Preset '%s' instantiates cleanly with %d-card hand" % [pr.character_name, ClassFactory.HAND_LIMIT], false, "deck_size=%d" % deck_sz)
-	_check("All 8 Preset Fighters instantiate cleanly with 10-card hands",
-		preset_ok_count == 8, "ok=%d" % preset_ok_count)
+	for pr: PresetCharacter in presets:
+		var ch: CharacterData = ClassFactory.create_from_preset(pr, true)
+		if ch != null and ch.deck.size() == ClassFactory.HAND_LIMIT and ch.max_hp > 0:
+			preset_ok_count += 1
+		else:
+			var deck_sz: int = ch.deck.size() if ch != null else -1
+			_check("Preset '%s' instantiates cleanly with %d-card hand" % [pr.character_name, ClassFactory.HAND_LIMIT], false, "deck_size=%d" % deck_sz)
+	var expected_presets: int = 10 if (SettingsManager == null or SettingsManager.is_ki_dlc_enabled()) else 8
+	_check("All %d Preset Fighters instantiate cleanly with 10-card hands" % expected_presets,
+		preset_ok_count == expected_presets, "ok=%d expected=%d" % [preset_ok_count, expected_presets])
 
 	# 3. Prepare valid dummy state so scenes expecting RunManager/GameManager data can mount cleanly
 	var p1: CharacterData = ClassFactory.create_character(CharacterData.ClassType.HEAVY, "SmokeP1", true)

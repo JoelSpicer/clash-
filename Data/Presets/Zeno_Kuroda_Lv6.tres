@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PresetCharacter" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/PresetCharacter.gd" id="1_zk6"]
+
+[resource]
+script = ExtResource("1_zk6")
+character_name = "Zeno Kuroda"
+class_type = 5
+level = 6
+expansion_id = "ki_dlc"
+description = "Channels Ki into Ascended Form before unleashing Discharge beams, barriers, and instant reversals."
+extra_skills = Array[String]([])
+deck_override = Array[String](["Basic Light", "Ki Blast", "Ki Strike", "Ki Barrage", "Piercing Beam", "Power Up", "Basic Block", "Meditative Guard", "Instant Transmission", "Energy Barrier"])

@@ -178,7 +178,7 @@ func _ready() -> void:
 	_log_ctrl.name = "BattleLogPanel"
 	add_child(_log_ctrl)
 	_log_ctrl.setup(combat_log)
-	_stage_ctrl.call("setup", self)
+	_stage_ctrl.call("setup", self, _effects_ctrl)
 
 	GameManager.wall_crush_occurred.connect(_on_wall_crush_ui)
 	GameManager.damage_dealt.connect(_on_damage_dealt)
@@ -555,6 +555,8 @@ func _build_hazard_badge() -> void:
 func update_all_visuals(p1: CharacterData, p2: CharacterData, momentum: int) -> void:
 	p1_hud.call("update_stats", p1, GameManager.state.p1_opportunity_stat, GameManager.state.p1_opening_stat, p1.patient_buff_active)
 	p2_hud.call("update_stats", p2, GameManager.state.p2_opportunity_stat, GameManager.state.p2_opening_stat, p2.patient_buff_active)
+	if _stage_ctrl != null and _stage_ctrl.has_method("update_fighter_ki_auras"):
+		_stage_ctrl.call("update_fighter_ki_auras", p1, p2)
 	update_momentum(momentum)
 	if _effects_ctrl != null and p1 != null and p2 != null:
 		_effects_ctrl.call("update_clutch_state", p1.current_hp, p2.current_hp, _p2_is_human)

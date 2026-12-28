@@ -5,6 +5,7 @@ class_name PresetCharacter
 @export var character_name: String = "New Hero"
 @export var class_type: CharacterData.ClassType = CharacterData.ClassType.HEAVY
 @export var level: int = 1 # Mostly for flavor, or you could display it
+@export var expansion_id: String = "" # Empty = Core Set; "ki_dlc" = Ki Expansion
 
 @export_multiline var description: String = "Preset description."
 

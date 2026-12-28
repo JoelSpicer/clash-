@@ -32,7 +32,27 @@ const DECK_RECIPES: Array[Dictionary] = [
 		"class_type": CharacterData.ClassType.PATIENT,
 		"cards": ["Preparation", "Basic Light", "Basic Heavy", "Go with the Flow", "Master Tech", "Basic Block", "Basic Dodge", "Master Parry", "Perfect Block", "Counter Strike"],
 	},
+	{
+		"name": "Ascendant Beam",
+		"class_type": CharacterData.ClassType.ASCENDANT,
+		"cards": ["Basic Light", "Ki Blast", "Ki Strike", "Ki Barrage", "Piercing Beam", "Spirit Beam", "Power Up", "Basic Block", "Meditative Guard", "Energy Barrier"],
+	},
+	{
+		"name": "Ki Counter-Flow",
+		"class_type": CharacterData.ClassType.ASCENDANT,
+		"cards": ["Basic Positioning", "Ki Blast", "Ki Strike", "Piercing Beam", "Power Up", "Basic Block", "Meditative Guard", "Instant Transmission", "Energy Barrier", "Basic Parry"],
+	},
 ]
+
+
+static func get_recipes() -> Array[Dictionary]:
+	var ki_on: bool = true if SettingsManager == null else SettingsManager.is_ki_dlc_enabled()
+	var out: Array[Dictionary] = []
+	for rec: Dictionary in DECK_RECIPES:
+		if int(rec.get("class_type", 0)) == int(CharacterData.ClassType.ASCENDANT) and not ki_on:
+			continue
+		out.append(rec)
+	return out
 
 
 static func evaluate_recipe(recipe_cards: Array, path: String = CardCollectionStore.STORE_PATH) -> Dictionary:

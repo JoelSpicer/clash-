@@ -39,6 +39,12 @@ static func _test_all_28_dojo_trials(h: Node) -> void:
 		{"id": "puzzle_ten_hit_barrage", "win": [ {"c": "Roll Punch"}, {"c": "Ultimate Barrage"}], "trap": [ {"c": "Basic Heavy"}, {"c": "Ultimate Barrage"}]},
 	]
 
+	if SettingsManager == null or SettingsManager.is_ki_dlc_enabled():
+		cases.append({"id": "passive_ascendant_form", "win": [ {"c": "Ki Strike"}, {"c": "Ki Blast"}], "trap": [ {"c": "Basic Light"}, {"c": "Ki Blast"}]})
+		cases.append({"id": "puzzle_ki_instant_transmission", "win": [ {"c": "Instant Transmission"}], "trap": [ {"c": "Basic Block"}]})
+		cases.append({"id": "puzzle_ki_barrage_flurry", "win": [ {"c": "Ki Barrage"}], "trap": [ {"c": "Basic Light"}]})
+		cases.append({"id": "puzzle_ki_spirit_beam_ko", "win": [ {"c": "Spirit Beam"}], "trap": [ {"c": "Basic Heavy"}]})
+
 	h._check("Trial roster count matches test coverage (%d trials)" % TrialManager.get_all_trials().size(),
 		TrialManager.get_all_trials().size() == cases.size())
 
@@ -107,7 +113,8 @@ static func run_trial_line(h: Node, trial_id: String, steps: Array) -> String:
 			return "ILLEGAL_SUPER_LOCKED"
 		if p1_card.cost > GameManager.state.p1_cost_limit:
 			return "ILLEGAL_EXCEEDS_MULTI_LIMIT"
-		var eff_cost: int = maxi(0, p1_card.cost + (1 if tech_idx > 0 else 0) - GameManager.state.p1_opportunity_stat)
+		var asc_disc: int = 1 if p1.is_ascended() else 0
+		var eff_cost: int = maxi(0, p1_card.cost + (1 if tech_idx > 0 else 0) - GameManager.state.p1_opportunity_stat - asc_disc)
 		if p1.current_sp < eff_cost and not bool(extra.get("rage", false)):
 			return "ILLEGAL_CANNOT_AFFORD"
 

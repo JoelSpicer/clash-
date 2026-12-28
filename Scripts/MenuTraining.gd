@@ -24,16 +24,14 @@ func _ready() -> void:
 
 func _load_roster() -> void:
 	_roster.clear()
-	for res: Resource in ResourceCatalog.load_dir(PRESETS_DIR):
-		if res is PresetCharacter:
-			var p: PresetCharacter = res as PresetCharacter
-			_roster.append({
-				"name": p.character_name,
-				"label": "%s [Premade]" % p.character_name,
-				"kind": "premade",
-				"preset_path": p.resource_path,
-				"class_type": int(p.class_type),
-			})
+	for p: PresetCharacter in ContentRegistry.get_enabled_presets(PRESETS_DIR):
+		_roster.append({
+			"name": p.character_name,
+			"label": "%s [Premade]" % p.character_name,
+			"kind": "premade",
+			"preset_path": p.resource_path,
+			"class_type": int(p.class_type),
+		})
 	for fd: Dictionary in CustomFighterStoreScript.list_fighters():
 		var tag: String = CustomFighterStoreScript.get_origin_tag(bool(fd.get("is_sandbox", false)))
 		_roster.append({

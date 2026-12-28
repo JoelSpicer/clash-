@@ -28,7 +28,7 @@ func setup(p_host_control: Control, p_title_label: Control) -> void:
 	if _host_control == null or DisplayServer.get_name() == "headless":
 		return
 
-	var preset_paths: Array[String] = ResourceCatalog.list_paths("res://Data/Presets")
+	var preset_paths: Array[String] = ContentRegistry.get_enabled_preset_paths("res://Data/Presets")
 	var p1_data: CharacterData = null
 	var p2_data: CharacterData = null
 	if preset_paths.size() >= 2:

@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="ClassDefinition" load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://Scripts/Resources/ClassDefinition.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://Art/Portraits/Patient.png" id="2_portrait"]
+[ext_resource type="Texture2D" path="res://Art/Portraits/Ascendant.png" id="2_portrait"]
 [ext_resource type="Script" path="res://Scripts/Resources/ActionData.gd" id="3_action"]
 [ext_resource type="Resource" path="res://Data/Actions/power_up.tres" id="4_power_up"]
 [ext_resource type="Resource" path="res://Data/Actions/ki_blast.tres" id="5_ki_blast"]
@@ -12,7 +12,7 @@ class_named = "Ascendant"
 class_type = 5
 portrait = ExtResource("2_portrait")
 passive_description = "Ascended Form: While at Max Ki (3), actions cost -1 SP (min 0) and gain +1 Momentum."
-tree_description = "[b]Action: Power Up[/b]\\nOpener, Cost 0, Charge 2, Fall Back 1\\n[b]Action: Ki Blast[/b]\\nOpener, Cost 1, Dmg 1, Mom 1, Discharge: Damage\\n[b]Passive: Ascended Form[/b]\\nAt Max Ki (3): actions cost -1 SP and gain +1 Mom.\\n[b]Speed:[/b] 3"
+tree_description = "[b]Action: Power Up[/b]\\nOpener, Cost 1, Charge 2, Fall Back 1\\n[b]Action: Ki Blast[/b]\\nOpener, Cost 1, Dmg 1, Discharge: Damage\\n[b]Passive: Ascended Form[/b]\\nAt Max Ki (3): actions cost -1 SP and gain +1 Mom.\\n[b]Speed:[/b] 3"
 playstyle_summary = "Charge Ki to ignite Ascended Form, then unleash devastating Discharge techniques."
 arcade_description = "[center][b][font_size=28]ASCENDANT[/font_size][/b][/center]
 [font_size=17][center][i][color=light_gray]Channels raw Ki to surpass mortal limits.[/color][/i][/center]

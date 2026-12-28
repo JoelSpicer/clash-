@@ -140,6 +140,8 @@ func reset_combat() -> void:
 	var all_p1_modifiers: Array[BaseModifierData] = CombatRulesScript.get_all_modifiers_for(1)
 	for mod: BaseModifierData in all_p1_modifiers:
 		p1_data.current_sp = maxi(0, p1_data.current_sp + mod.starting_sp_bonus)
+		if mod.starting_ki_bonus > 0:
+			p1_data.current_ki = clampi(p1_data.current_ki + mod.starting_ki_bonus, 0, p1_data.max_ki)
 		if mod.starting_barrier > 0:
 			p1_data.current_hp += mod.starting_barrier
 			DebugLog.log("Modifier Barrier Applied: +%d HP" % mod.starting_barrier)
@@ -150,6 +152,8 @@ func reset_combat() -> void:
 	var all_p2_modifiers: Array[BaseModifierData] = CombatRulesScript.get_all_modifiers_for(2)
 	for item: BaseModifierData in all_p2_modifiers:
 		p2_data.current_sp = maxi(0, p2_data.current_sp + item.starting_sp_bonus)
+		if item.starting_ki_bonus > 0:
+			p2_data.current_ki = clampi(p2_data.current_ki + item.starting_ki_bonus, 0, p2_data.max_ki)
 		if item.starting_barrier > 0:
 			p2_data.current_hp += item.starting_barrier
 		p2_speed_bonus += item.bonus_speed
@@ -362,7 +366,14 @@ func resolve_clash() -> void:
 			"clash_resolved":
 				clash_resolved.emit(int(ev.get("winner_id", 0)), ev.get("p1_card") as ActionData, ev.get("p2_card") as ActionData, ev.get("results", {}) as Dictionary)
 			"callout":
-				combat_callout.emit(int(ev.get("target_id", 1)), str(ev.get("text", "")), ev.get("color", Color.WHITE) as Color)
+				var c_target: int = int(ev.get("target_id", 1))
+				var c_text: String = str(ev.get("text", ""))
+				if not is_fast_simulating and c_target == 1 and RunManager != null and RunManager.meta_data != null:
+					if c_text == "ASCENDED!":
+						RunManager.meta_data.career_stats["ascensions"] = int(RunManager.meta_data.career_stats.get("ascensions", 0)) + 1
+					elif c_text.begins_with("DISCHARGE!"):
+						RunManager.meta_data.career_stats["discharges"] = int(RunManager.meta_data.career_stats.get("discharges", 0)) + 1
+				combat_callout.emit(c_target, c_text, ev.get("color", Color.WHITE) as Color)
 			"wall_crush":
 				wall_crush_occurred.emit(int(ev.get("target_id", 1)), int(ev.get("amount", 0)))
 			"heal":

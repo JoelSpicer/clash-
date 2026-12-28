@@ -9,7 +9,7 @@ const CATEGORY_COLLECTION: String = "Dojo & Collection"
 
 
 static func get_all() -> Array[Dictionary]:
-	return [
+	var list: Array[Dictionary] = [
 		# --- COMBAT MASTERY ---
 		{
 			"id": "first_blood",
@@ -283,6 +283,41 @@ static func get_all() -> Array[Dictionary]:
 			"target": 5,
 		},
 	]
+	if SettingsManager == null or SettingsManager.is_ki_dlc_enabled():
+		list.append({
+			"id": "ki_ascended",
+			"name": "Limit Breaker",
+			"description": "Enter Ascended Form (3 Ki) 5 times across your career.",
+			"category": CATEGORY_COMBAT,
+			"token_reward": 10,
+			"title_reward": "Limit Breaker",
+			"type": "career_stat",
+			"stat_key": "ascensions",
+			"target": 5,
+		})
+		list.append({
+			"id": "ki_discharge",
+			"name": "Full Discharge",
+			"description": "Unleash 10 Ki Discharge techniques across your career.",
+			"category": CATEGORY_COMBAT,
+			"token_reward": 10,
+			"title_reward": "Ki Master",
+			"type": "career_stat",
+			"stat_key": "discharges",
+			"target": 10,
+		})
+		list.append({
+			"id": "ascendant_master",
+			"name": "Ascendant Mastery",
+			"description": "Win 5 matches playing as the Ascendant class.",
+			"category": CATEGORY_COMBAT,
+			"token_reward": 10,
+			"title_reward": "Ascendant",
+			"type": "class_wins",
+			"stat_key": "Ascendant",
+			"target": 5,
+		})
+	return list
 
 
 static func get_class_mastery_rank(wins: int) -> String:

@@ -171,6 +171,7 @@ func apply_trial_initial_state() -> void:
 		p1.patient_buff_active = false
 		p1.patient_bide_stacks = 0
 		p1.combo_action_count = 0
+		p1.current_ki = clampi(t.start_p1_ki, 0, p1.max_ki)
 
 	if p2 != null:
 		p2.max_hp = t.p2_max_hp

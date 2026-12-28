@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="EquipmentData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/EquipmentData.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+synergy_keywords = Array[String](["Charge", "Discharge", "Ki"])
+item_name = "Ki Scouter"
+description = "Scouts the opponent's opener and start every match with +1 Ki."
+shop_cost = 22
+expansion_id = "ki_dlc"
+starting_ki_bonus = 1
+reveal_enemy_opener = true

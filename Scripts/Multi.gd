@@ -312,7 +312,7 @@ func _load_presets_from_folder() -> void:
 	character_dropdown.clear()
 	character_roster.clear()
 
-	var paths: Array[String] = ResourceCatalog.list_paths("res://Data/Presets")
+	var paths: Array[String] = ContentRegistry.get_enabled_preset_paths("res://Data/Presets")
 	if paths.is_empty():
 		printerr("ERROR: Could not find character presets in res://Data/Presets")
 		_set_status("Error: Could not load character presets.", Color.SALMON)
