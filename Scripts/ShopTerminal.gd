@@ -121,6 +121,8 @@ func _apply_modern_panel_chrome() -> void:
 			_palette_class_opt.add_item("Equip for: Ascendant", int(CharacterData.ClassType.ASCENDANT))
 		if ClassFactory.is_class_enabled(CharacterData.ClassType.SHINOBI):
 			_palette_class_opt.add_item("Equip for: Shinobi", int(CharacterData.ClassType.SHINOBI))
+		if ClassFactory.is_class_enabled(CharacterData.ClassType.DUELIST):
+			_palette_class_opt.add_item("Equip for: Duelist", int(CharacterData.ClassType.DUELIST))
 		_palette_class_opt.item_selected.connect(func(idx: int) -> void:
 			_palette_class = _palette_class_opt.get_item_id(idx) as CharacterData.ClassType
 			_refresh_ui()

@@ -397,7 +397,7 @@ func get_class_sprite_frames(type: CharacterData.ClassType) -> SpriteFrames:
 		CharacterData.ClassType.TECHNICAL: path = "res://Data/Sprites/TechnicalFrames.tres"
 		CharacterData.ClassType.ASCENDANT: path = "res://Data/Sprites/AscendantFrames.tres"
 		CharacterData.ClassType.SHINOBI: path = "res://Data/Sprites/ShinobiFrames.tres"
-		CharacterData.ClassType.DUELIST: path = "res://Data/Sprites/TechnicalFrames.tres"
+		CharacterData.ClassType.DUELIST: path = "res://Data/Sprites/DuelistFrames.tres"
 		_: path = "res://Data/Sprites/PatientFrames.tres"
 	var frames: SpriteFrames = ResourceLoader.load(path) as SpriteFrames if ResourceLoader.exists(path) else null
 	_sprite_frames_cache[key] = frames

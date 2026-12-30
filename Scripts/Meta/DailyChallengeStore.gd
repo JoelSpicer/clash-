@@ -58,7 +58,7 @@ static func get_daily_config(date_key: String = "") -> Dictionary:
 	var envs: Array[String] = ["Cage", "Ring", "Subway", "Dojo", "Rooftop", "Street", "Colosseum"]
 	var arena: String = "Cage" if str(mut["id"]) == "WALL_CRUSH_FRENZY" else envs[rng.randi() % envs.size()]
 
-	var classes: Array[CharacterData.ClassType] = [
+	var classes: Array[CharacterData.ClassType] = ClassFactory.get_playable_classes() if ClassFactory != null else [
 		CharacterData.ClassType.HEAVY,
 		CharacterData.ClassType.PATIENT,
 		CharacterData.ClassType.QUICK,
