@@ -5,6 +5,7 @@ const CombatRulesScript = preload("res://Scripts/Battle/CombatRules.gd")
 
 signal card_selected(action_card: ActionData, extra_data: Dictionary)
 signal card_hovered(card: ActionData, effective_cost: int)
+signal card_right_clicked(card: ActionData, effective_cost: int)
 signal card_exited()
 
 var host_layer: CanvasLayer
@@ -174,17 +175,21 @@ func switch_tab(type: ActionData.Type) -> void:
 func _apply_tab_style(btn: Button, is_active: bool, accent: Color) -> void:
 	if btn == null:
 		return
+	var c: bool = true if SettingsManager == null else SettingsManager.is_compact_ui()
+	UITheme.apply_display_font(btn, 13 if c else 16)
+	var empty_st: StyleBoxFlat = UITheme.make_sf6_box(Color(0, 0, 0, 0), accent if is_active else Color(0, 0, 0, 0), 2 if is_active else 0, 0, 12, 3)
+	var hover_st: StyleBoxFlat = UITheme.make_sf6_box(Color(0, 0, 0, 0), accent, 2, 0, 12, 3)
 	if btn.disabled:
-		btn.modulate = Color(0.35, 0.35, 0.40)
-		btn.add_theme_stylebox_override("disabled", UITheme.make_button_style(Color(0.25, 0.30, 0.38, 0.5), UITheme.BG_ALT, 12, 6))
+		btn.modulate = Color(0.38, 0.40, 0.46)
+		btn.add_theme_stylebox_override("disabled", empty_st)
 		return
 	btn.modulate = Color.WHITE
-	var border_col: Color = accent if is_active else Color(accent.r, accent.g, accent.b, 0.32)
-	var bg_col: Color = UITheme.BG_BTN_HOVER if is_active else UITheme.BG_ALT
-	btn.add_theme_stylebox_override("normal", UITheme.make_button_style(border_col, bg_col, 12, 6))
-	btn.add_theme_stylebox_override("hover", UITheme.make_button_style(accent, UITheme.BG_BTN_HOVER, 12, 6))
-	btn.add_theme_stylebox_override("pressed", UITheme.make_button_style(accent, UITheme.BG_BTN_HOVER, 12, 6))
-	btn.add_theme_color_override("font_color", UITheme.TEXT_PRIMARY if is_active else UITheme.TEXT_MUTED)
+	btn.add_theme_stylebox_override("normal", empty_st)
+	btn.add_theme_stylebox_override("hover", hover_st)
+	btn.add_theme_stylebox_override("pressed", hover_st)
+	btn.add_theme_stylebox_override("focus", empty_st)
+	btn.add_theme_color_override("font_color", accent if is_active else UITheme.TEXT_MUTED)
+	btn.add_theme_color_override("font_hover_color", Color.WHITE)
 
 
 func toggle_tab_if_allowed() -> bool:
@@ -222,6 +227,25 @@ func refresh_grid() -> void:
 		return
 	if current_deck == null or current_deck.is_empty():
 		return
+	var c: bool = true if SettingsManager == null else SettingsManager.is_compact_ui()
+	button_grid.columns = 5
+	button_grid.add_theme_constant_override("h_separation", 10 if c else 14)
+	button_grid.add_theme_constant_override("v_separation", 8 if c else 10)
+
+	# Update live tab counts (exact SF6 mockup: "OFFENCE  [5]" / "DEFENCE  [4]")
+	var off_cnt: int = 0
+	var def_cnt: int = 0
+	for dc: ActionData in current_deck:
+		if dc == null:
+			continue
+		if dc.type == ActionData.Type.OFFENCE:
+			off_cnt += 1
+		elif dc.type == ActionData.Type.DEFENCE:
+			def_cnt += 1
+	if btn_offence != null:
+		btn_offence.text = "OFFENCE  [%d]" % off_cnt
+	if btn_defence != null:
+		btn_defence.text = "DEFENCE  [%d]" % def_cnt
 
 	var tech_idx: int = tech_dropdown.selected if (tech_dropdown != null and tech_dropdown.visible) else 0
 	var rage_on: bool = rage_toggle.button_pressed if (rage_toggle != null and rage_toggle.visible) else false
@@ -284,6 +308,19 @@ func refresh_grid() -> void:
 		_spawn_card_button(skip_action, 0, true, Color(0.9, 0.9, 1.0), hotkey_idx)
 
 	_wire_grid_focus()
+
+	# A4: Single crisp horizontal card row — auto-fit 6+ cards cleanly without vertical scroll!
+	var total_cards: int = button_grid.get_child_count()
+	if total_cards > 0:
+		var sep: float = 8.0 if (total_cards > 5) else (10.0 if c else 14.0)
+		button_grid.columns = total_cards
+		button_grid.add_theme_constant_override("h_separation", int(sep))
+		var avail_w: float = 1090.0
+		var base_w: float = 168.0 if c else 204.0
+		var card_w: float = clampf(floorf((avail_w - sep * float(total_cards - 1)) / float(total_cards)), 120.0, base_w)
+		for child: Node in button_grid.get_children():
+			if child.has_method("set_compact_card_width"):
+				child.call("set_compact_card_width", card_w)
 
 
 func _wire_grid_focus() -> void:
@@ -432,8 +469,18 @@ func _spawn_card_button(card: ActionData, cost_display: int, available: bool, ti
 		var super_glow: bool = available and card.is_super
 		btn.call("set_passive_highlight", bide_glow or super_glow)
 	btn.card_hovered.connect(_on_button_hovered)
+	btn.card_right_clicked.connect(_on_button_right_clicked)
 	btn.card_exited.connect(func() -> void: card_exited.emit())
 	btn.card_selected.connect(_on_button_selected)
+
+
+func _on_button_right_clicked(card: ActionData) -> void:
+	if card == null:
+		return
+	var is_special: bool = (card.is_struggle or card.feint)
+	var tech_idx: int = tech_dropdown.selected if (tech_dropdown != null and tech_dropdown.visible) else 0
+	var effective_cost: int = 0 if is_special else CombatRulesScript.get_display_cost(card, my_opportunity_val, tech_idx, feint_mode, base_feint_cost)
+	card_right_clicked.emit(card, effective_cost)
 
 
 func _on_button_hovered(card: ActionData) -> void:

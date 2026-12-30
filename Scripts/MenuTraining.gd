@@ -43,10 +43,10 @@ func _load_roster() -> void:
 		})
 
 
-func _make_card(border: Color = Color(0.0, 0.76, 0.90, 0.72)) -> PanelContainer:
+func _make_card(border: Color = Color(1.0, 1.0, 1.0, 0.16)) -> PanelContainer:
 	var p: PanelContainer = PanelContainer.new()
 	var s: StyleBoxFlat = StyleBoxFlat.new()
-	s.bg_color = Color(0.038, 0.050, 0.095, 0.94)
+	s.bg_color = UITheme.get_color("surface")
 	s.border_color = border
 	s.set_border_width_all(2)
 	s.set_corner_radius_all(4)
@@ -63,7 +63,7 @@ func _build_ui() -> void:
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 20)
 	margin.add_theme_constant_override("margin_right", 20)
-	margin.add_theme_constant_override("margin_top", 46)
+	margin.add_theme_constant_override("margin_top", 10)
 	margin.add_theme_constant_override("margin_bottom", 8)
 	add_child(margin)
 

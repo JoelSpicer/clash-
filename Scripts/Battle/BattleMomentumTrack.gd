@@ -1,6 +1,8 @@
 extends Node
 class_name BattleMomentumTrack
 
+const SF6WidgetsScript = preload("res://Scripts/UI/SF6Widgets.gd")
+
 var _host: CanvasLayer
 var _slot_grid: HBoxContainer
 var _status_label: Label
@@ -12,6 +14,7 @@ var momentum_slots: Array[Panel] = []
 var _momentum_tweens: Dictionary = {}
 var _wall_pulse_tween: Tween = null
 var _momentum_preview_slot: int = 0
+var _sf6_strip: SF6WidgetsScript.MomentumStrip = null
 
 var _hazard_badge_panel: PanelContainer = null
 var _hazard_badge_lbl: Label = null
@@ -168,8 +171,8 @@ func on_clash_resolved(winner_id: int, p1_card: ActionData, p2_card: ActionData,
 		]
 		_recent_clashes.append(chip)
 	_breadcrumb_label.text = "[center]" + " [color=#555555]›[/color] ".join(_recent_clashes) + "[/center]"
-	var popup_open: bool = (_inspect_popup != null and _inspect_popup.visible) or (_env_popup != null and _env_popup.visible)
-	_breadcrumb_panel.visible = not popup_open
+	# Keep center arena unobstructed (history lives inside the LOG drawer)
+	_breadcrumb_panel.visible = false
 
 
 func build_hazard_badge() -> void:
@@ -204,112 +207,36 @@ func build_hazard_badge() -> void:
 
 
 func show_momentum_preview(target_slot: int, is_warning: bool) -> void:
-	clear_momentum_preview()
-	var idx: int = target_slot - 1
-	if idx < 0 or idx >= momentum_slots.size():
-		return
 	_momentum_preview_slot = target_slot
-	var slot: Panel = momentum_slots[idx]
-	var style: StyleBoxFlat = slot.get_theme_stylebox("panel") as StyleBoxFlat
-	if style == null:
-		return
-	var col: Color = Color(1.0, 0.25, 0.25) if is_warning else Color(1.0, 0.88, 0.25)
-	style.border_width_top = 3
-	style.border_width_bottom = 3
-	if target_slot != 1:
-		style.border_width_left = 3
-	if target_slot != GameManager.TOTAL_MOMENTUM_SLOTS:
-		style.border_width_right = 3
-	style.border_color = col
-	slot.queue_redraw()
+	if _sf6_strip != null:
+		_sf6_strip.preview_slot = target_slot
+		_sf6_strip.preview_warning = is_warning
 
 
 func clear_momentum_preview() -> void:
-	if _momentum_preview_slot <= 0:
-		return
-	var idx: int = _momentum_preview_slot - 1
 	_momentum_preview_slot = 0
-	if idx < 0 or idx >= momentum_slots.size():
-		return
-	var slot: Panel = momentum_slots[idx]
-	var style: StyleBoxFlat = slot.get_theme_stylebox("panel") as StyleBoxFlat
-	if style == null:
-		return
-	style.border_width_top = 0
-	style.border_width_bottom = 0
-	style.border_width_left = 4 if (idx + 1) == 1 else 0
-	style.border_width_right = 4 if (idx + 1) == GameManager.TOTAL_MOMENTUM_SLOTS else 0
-	if (idx + 1) == 1:
-		style.border_color = Color.CYAN
-	elif (idx + 1) == GameManager.TOTAL_MOMENTUM_SLOTS:
-		style.border_color = Color.RED
-	slot.queue_redraw()
+	if _sf6_strip != null:
+		_sf6_strip.preview_slot = 0
+		_sf6_strip.preview_warning = false
 
 
 func update_momentum(val: int) -> void:
 	clear_momentum_preview()
 	if _stage_ctrl:
 		_stage_ctrl.call("update_momentum_positions", val, true)
-	if momentum_slots.is_empty():
+	if _sf6_strip == null:
 		build_momentum_track()
 
-	var text: String = "NEUTRAL: " + GameManager.current_environment_name.to_upper()
-	if val > 0 and val <= GameManager.MOMENTUM_P1_MAX:
-		text = "P1 ADVANTAGE"
-	elif val > GameManager.MOMENTUM_P1_MAX:
-		text = "P2 ADVANTAGE"
-	if _status_label:
-		_status_label.text = text
+	if _status_label != null:
+		var c: bool = true if SettingsManager == null else SettingsManager.is_compact_ui()
+		UITheme.apply_display_font(_status_label, 10 if c else 12)
+		_status_label.add_theme_color_override("font_color", UITheme.accent())
+		_status_label.text = "MOMENTUM  ·  SLOT %d / %d" % [val, GameManager.TOTAL_MOMENTUM_SLOTS]
 
-	if _wall_pulse_tween != null and _wall_pulse_tween.is_valid():
-		_wall_pulse_tween.kill()
-		_wall_pulse_tween = null
-
-	for i: int in range(momentum_slots.size()):
-		var slot: Panel = momentum_slots[i]
-		var style: StyleBoxFlat = slot.get_theme_stylebox("panel") as StyleBoxFlat
-		if style == null:
-			continue
-		var slot_num: int = i + 1
-
-		var prev_tw: Tween = _momentum_tweens.get(i) as Tween
-		if prev_tw != null and prev_tw.is_valid():
-			prev_tw.kill()
-
-		slot.modulate = Color.WHITE
-		if val == 0:
-			style.bg_color = UITheme.BG_ALT.lerp(UITheme.DEFENCE_COL, 0.22) if slot_num <= GameManager.MOMENTUM_P1_MAX else UITheme.BG_ALT.lerp(UITheme.OFFENCE_COL, 0.22)
-			style.shadow_size = 0
-			slot.scale = Vector2.ONE
-		elif slot_num == val:
-			var active_col: Color = UITheme.ACCENT_CYAN if slot_num <= GameManager.MOMENTUM_P1_MAX else UITheme.OFFENCE_COL
-			style.bg_color = active_col
-			style.bg_color.a = 1.0
-			style.shadow_color = Color(active_col.r, active_col.g, active_col.b, 0.55)
-			style.shadow_size = 6
-			slot.pivot_offset = slot.size / 2.0
-			slot.scale = Vector2(1.35, 1.35)
-			var tween: Tween = create_tween()
-			tween.tween_property(slot, "scale", Vector2.ONE, 0.32).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-			_momentum_tweens[i] = tween
-		else:
-			style.bg_color = UITheme.BG_ALT.lerp(UITheme.DEFENCE_COL, 0.30) if slot_num <= GameManager.MOMENTUM_P1_MAX else UITheme.BG_ALT.lerp(UITheme.OFFENCE_COL, 0.30)
-			style.shadow_size = 0
-			slot.scale = Vector2.ONE
-
-		slot.queue_redraw()
-
-	if DisplayServer.get_name() != "headless" and val > 0 and momentum_slots.size() >= 2:
-		var wall_slot: Panel = null
-		if val <= 2:
-			wall_slot = momentum_slots[0]
-		elif val >= GameManager.TOTAL_MOMENTUM_SLOTS - 1:
-			wall_slot = momentum_slots[momentum_slots.size() - 1]
-		if wall_slot != null:
-			wall_slot.pivot_offset = wall_slot.size / 2.0
-			_wall_pulse_tween = create_tween().set_loops()
-			_wall_pulse_tween.tween_property(wall_slot, "modulate", Color(1.5, 1.5, 1.5, 1.0), 0.38).set_trans(Tween.TRANS_SINE)
-			_wall_pulse_tween.tween_property(wall_slot, "modulate", Color(0.72, 0.72, 0.72, 1.0), 0.38).set_trans(Tween.TRANS_SINE)
+	if _sf6_strip != null:
+		_sf6_strip.total_slots = GameManager.TOTAL_MOMENTUM_SLOTS
+		_sf6_strip.p1_max = GameManager.MOMENTUM_P1_MAX
+		_sf6_strip.active_slot = val
 
 
 func build_momentum_track() -> void:
@@ -318,43 +245,13 @@ func build_momentum_track() -> void:
 	momentum_slots.clear()
 	_momentum_tweens.clear()
 
-	var slot_w: float = 24.0 if GameManager.TOTAL_MOMENTUM_SLOTS >= 12 else 30.0
-	for i: int in range(1, GameManager.TOTAL_MOMENTUM_SLOTS + 1):
-		var slot: Panel = Panel.new()
-		slot.custom_minimum_size = Vector2(slot_w, 15)
-
-		var style: StyleBoxFlat = StyleBoxFlat.new()
-		style.set_corner_radius_all(2)
-
-		if i <= GameManager.MOMENTUM_P1_MAX:
-			style.bg_color = UITheme.BG_ALT.lerp(UITheme.DEFENCE_COL, 0.30)
-			if i == 1:
-				style.border_width_left = 4
-				style.border_color = UITheme.ACCENT_CYAN
-		else:
-			style.bg_color = UITheme.BG_ALT.lerp(UITheme.OFFENCE_COL, 0.30)
-			if i == GameManager.TOTAL_MOMENTUM_SLOTS:
-				style.border_width_right = 4
-				style.border_color = UITheme.OFFENCE_COL
-
-		slot.add_theme_stylebox_override("panel", style)
-		if SettingsManager != null and SettingsManager.is_colorblind_markers():
-			var mk: Label = Label.new()
-			mk.set_anchors_preset(Control.PRESET_FULL_RECT)
-			mk.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			mk.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			mk.add_theme_font_size_override("font_size", 9)
-			mk.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			if i == 1:
-				mk.text = "◄"
-			elif i == GameManager.TOTAL_MOMENTUM_SLOTS:
-				mk.text = "►"
-			else:
-				mk.text = "▲" if i <= GameManager.MOMENTUM_P1_MAX else "●"
-			slot.add_child(mk)
-		_slot_grid.add_child(slot)
-		momentum_slots.append(slot)
-
-		if i == floori(float(GameManager.TOTAL_MOMENTUM_SLOTS) / 2.0):
-			var div: VSeparator = VSeparator.new()
-			_slot_grid.add_child(div)
+	var c: bool = true if SettingsManager == null else SettingsManager.is_compact_ui()
+	_sf6_strip = SF6WidgetsScript.MomentumStrip.new()
+	_sf6_strip.name = "SF6MomentumStrip"
+	_sf6_strip.custom_minimum_size = Vector2(310.0 if c else 420.0, 10.0 if c else 14.0)
+	_sf6_strip.total_slots = GameManager.TOTAL_MOMENTUM_SLOTS
+	_sf6_strip.p1_max = GameManager.MOMENTUM_P1_MAX
+	_sf6_strip.active_slot = GameManager.state.momentum if GameManager.state != null else 0
+	_sf6_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_slot_grid.alignment = BoxContainer.ALIGNMENT_CENTER
+	_slot_grid.add_child(_sf6_strip)

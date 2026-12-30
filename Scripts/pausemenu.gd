@@ -31,8 +31,8 @@ func _build_quick_settings() -> void:
 	var panel: PanelContainer = PanelContainer.new()
 	panel.name = "QuickSettingsPanel"
 	var st: StyleBoxFlat = StyleBoxFlat.new()
-	st.bg_color = Color(0.038, 0.050, 0.095, 0.94)
-	st.border_color = Color(0.0, 0.76, 0.90, 0.72)
+	st.bg_color = UITheme.get_color("surface")
+	st.border_color = UITheme.accent()
 	st.set_border_width_all(2)
 	st.set_corner_radius_all(6)
 	st.content_margin_left = 14

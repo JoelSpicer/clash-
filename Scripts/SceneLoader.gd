@@ -24,15 +24,26 @@ func _build_shutter() -> void:
 	add_child(_shutter)
 
 	_edge_line = ColorRect.new()
-	_edge_line.color = Color(0.95, 0.95, 0.95, 1.0)
+	_edge_line.color = UITheme.ACCENT_CYAN
 	_edge_line.anchor_left = 1.0
 	_edge_line.anchor_right = 1.0
 	_edge_line.anchor_top = 0.0
 	_edge_line.anchor_bottom = 1.0
-	_edge_line.offset_left = -4.0
+	_edge_line.offset_left = -6.0
 	_edge_line.offset_right = 0.0
 	_edge_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_shutter.add_child(_edge_line)
+
+	var edge_accent: ColorRect = ColorRect.new()
+	edge_accent.color = UITheme.FOIL_GOLD
+	edge_accent.anchor_left = 1.0
+	edge_accent.anchor_right = 1.0
+	edge_accent.anchor_top = 0.0
+	edge_accent.anchor_bottom = 1.0
+	edge_accent.offset_left = -10.0
+	edge_accent.offset_right = -6.0
+	edge_accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shutter.add_child(edge_accent)
 
 
 func change_scene(path: String) -> void:

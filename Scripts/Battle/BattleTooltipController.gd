@@ -32,23 +32,44 @@ func setup(
 		tooltip_panel.visible = false
 
 
-func show_card_preview(card: ActionData, effective_cost: int, diff_bbcode: String = "") -> void:
-	if not preview_card or card == null:
-		return
-	preview_card.call("set_card_data", card, effective_cost)
+var _glossary_card_name: String = ""
 
+
+func show_card_preview(card: ActionData, effective_cost: int, diff_bbcode: String = "", show_glossary: bool = false) -> void:
+	if card == null:
+		return
+	# SF6 layout: keep the arena unobstructed — never pop up the separate floating card preview on hover.
+	if preview_card != null:
+		preview_card.visible = false
 	if _preview_tween and _preview_tween.is_valid():
 		_preview_tween.kill()
 
-	preview_card.visible = true
-	preview_card.modulate.a = 0.0
-	preview_card.position.y = preview_base_pos.y + 20.0
+	if show_glossary:
+		_glossary_card_name = card.display_name
+		if tooltip_panel != null:
+			tooltip_panel.add_theme_stylebox_override("panel", UITheme.make_sf6_box(Color(0.06, 0.075, 0.11, 0.96), UITheme.accent(), 0, 4, 16, 14))
+			tooltip_panel.z_index = 95
+		_update_keyword_tooltip(card, diff_bbcode)
+	else:
+		# Keep right-click glossary drawer open when merely hovering over another card
+		if _glossary_card_name != "" and tooltip_panel != null and tooltip_panel.visible:
+			return
+		if _tooltip_tween and _tooltip_tween.is_valid():
+			_tooltip_tween.kill()
+		if tooltip_panel:
+			tooltip_panel.visible = false
 
-	_preview_tween = create_tween().set_parallel(true).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-	_preview_tween.tween_property(preview_card, "modulate:a", 1.0, 0.15)
-	_preview_tween.tween_property(preview_card, "position:y", preview_base_pos.y, 0.2)
 
-	_update_keyword_tooltip(card, diff_bbcode)
+func toggle_card_glossary(card: ActionData, effective_cost: int, diff_bbcode: String = "") -> void:
+	if card == null:
+		return
+	if tooltip_panel != null and tooltip_panel.visible and _glossary_card_name == card.display_name:
+		_glossary_card_name = ""
+		if _tooltip_tween and _tooltip_tween.is_valid():
+			_tooltip_tween.kill()
+		tooltip_panel.visible = false
+	else:
+		show_card_preview(card, effective_cost, diff_bbcode, true)
 
 
 func hide_all() -> void:
@@ -59,7 +80,8 @@ func hide_all() -> void:
 
 	if _tooltip_tween and _tooltip_tween.is_valid():
 		_tooltip_tween.kill()
-	if tooltip_panel:
+	# Do not auto-hide a pinned right-click glossary drawer on mouse exit
+	if _glossary_card_name == "" and tooltip_panel:
 		tooltip_panel.visible = false
 
 
@@ -80,15 +102,6 @@ func populate_equipment(p1_data: CharacterData) -> void:
 
 
 static func create_equipment_badge(item: EquipmentData) -> Control:
-	var use_custom_tex: bool = (item.icon != null and item.icon.resource_path != "res://icon.svg")
-	if use_custom_tex:
-		var icon: TextureRect = TextureRect.new()
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.custom_minimum_size = Vector2(40, 40)
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.texture = item.icon
-		return icon
-
 	var panel: PanelContainer = PanelContainer.new()
 	panel.custom_minimum_size = Vector2(40, 40)
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -98,13 +111,13 @@ static func create_equipment_badge(item: EquipmentData) -> Control:
 	st.set_corner_radius_all(6)
 	panel.add_theme_stylebox_override("panel", st)
 
-	var lbl: Label = Label.new()
-	lbl.text = get_equipment_emoji(item)
-	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lbl.add_theme_font_size_override("font_size", 22)
-	panel.add_child(lbl)
+	var icon: TextureRect = TextureRect.new()
+	icon.texture = preload("res://Scripts/UI/IconRegistry.gd").get_equipment_icon(item)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.custom_minimum_size = Vector2(30, 30)
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(icon)
 	return panel
 
 
@@ -224,7 +237,7 @@ func _update_keyword_tooltip(card: ActionData, diff_bbcode: String = "") -> void
 		tooltip_panel.visible = false
 		return
 
-	var full_text: String = ""
+	var full_text: String = "[color=#c8ff2e][b]%s[/b][/color]\n" % card.display_name.to_upper()
 	if diff_bbcode != "":
 		full_text += diff_bbcode + "\n"
 		if not active_keys.is_empty():
@@ -232,12 +245,13 @@ func _update_keyword_tooltip(card: ActionData, diff_bbcode: String = "") -> void
 
 	for k: String in active_keys:
 		if k in GameManager.KEYWORD_DEFS:
-			full_text += "[color=#ffcc00][b]" + k + ":[/b][/color] " + str(GameManager.KEYWORD_DEFS[k]) + "\n"
+			full_text += "[color=#c8ff2e][b]" + k + ":[/b][/color] " + str(GameManager.KEYWORD_DEFS[k]) + "\n"
 
+	full_text += "\n[color=#8b95a5]Right-click again to close.[/color]"
 	tooltip_label.text = full_text.strip_edges()
 	tooltip_label.visible = true
 
-	var target_size: Vector2 = tooltip_panel.get_minimum_size()
+	var target_size: Vector2 = Vector2(310.0, maxf(130.0, tooltip_panel.get_minimum_size().y))
 	tooltip_panel.size = target_size
 
 	if _tooltip_tween and _tooltip_tween.is_valid():
@@ -246,18 +260,16 @@ func _update_keyword_tooltip(card: ActionData, diff_bbcode: String = "") -> void
 	tooltip_panel.visible = true
 	tooltip_panel.modulate.a = 0.0
 
-	var padding: float = 20.0
-	var desired: Vector2 = Vector2(
-		preview_card.global_position.x - target_size.x - padding,
-		preview_card.global_position.y + preview_card.size.y - target_size.y - padding
-	)
-	var clamped: Vector2 = _clamp_tooltip_global_pos(desired, target_size)
-
-	tooltip_panel.global_position = Vector2(clamped.x, clamped.y + 12.0)
+	var vp: Vector2 = tooltip_panel.get_viewport_rect().size
+	if vp.x <= 0.0 or vp.y <= 0.0:
+		vp = Vector2(1152.0, 648.0)
+	var target_x: float = vp.x - target_size.x - 24.0
+	var target_y: float = (vp.y - target_size.y) * 0.5 - 15.0
+	tooltip_panel.global_position = Vector2(target_x, target_y + 10.0)
 
 	_tooltip_tween = create_tween().set_parallel(true).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	_tooltip_tween.tween_property(tooltip_panel, "modulate:a", 1.0, 0.15)
-	_tooltip_tween.tween_property(tooltip_panel, "global_position:y", clamped.y, 0.2)
+	_tooltip_tween.tween_property(tooltip_panel, "global_position:y", target_y, 0.18)
 
 
 func _build_equipment_tooltip_text(item: EquipmentData) -> String:

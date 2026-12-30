@@ -28,18 +28,9 @@ func _ready() -> void:
 	_refresh_all()
 
 
-func _make_panel(border_col: Color = Color(0.0, 0.76, 0.90, 0.72)) -> PanelContainer:
+func _make_panel(border_col: Color = UITheme.BORDER_CYAN) -> PanelContainer:
 	var p: PanelContainer = PanelContainer.new()
-	var s: StyleBoxFlat = StyleBoxFlat.new()
-	s.bg_color = Color(0.038, 0.050, 0.095, 0.94)
-	s.border_color = border_col
-	s.set_border_width_all(2)
-	s.set_corner_radius_all(4)
-	s.content_margin_left = 10
-	s.content_margin_right = 10
-	s.content_margin_top = 6
-	s.content_margin_bottom = 6
-	p.add_theme_stylebox_override("panel", s)
+	p.add_theme_stylebox_override("panel", UITheme.make_panel_style(border_col, UITheme.BG_PANEL, 12, 8))
 	return p
 
 
@@ -339,7 +330,7 @@ func _show_revealed_cards(res: Dictionary, milestones: Array[Dictionary]) -> voi
 			tw.tween_property(card_btn, "scale:x", 0.05, 0.09)
 			tw.tween_callback(func() -> void:
 				var face_st: StyleBoxFlat = StyleBoxFlat.new()
-				face_st.bg_color = Color(0.038, 0.050, 0.095, 0.94)
+				face_st.bg_color = UITheme.get_color("surface")
 				face_st.border_color = bcol
 				face_st.set_border_width_all(3 if (is_foil or is_super) else 2)
 				face_st.set_corner_radius_all(5)

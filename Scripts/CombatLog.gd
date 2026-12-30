@@ -67,7 +67,7 @@ func _ready() -> void:
 	header.add_child(_compact_btn)
 
 	var sep: HSeparator = HSeparator.new()
-	sep.modulate = Color(0.0, 0.76, 0.90, 0.35)
+	sep.modulate = Color(1.0, 1.0, 1.0, 0.18)
 	root_vbox.add_child(sep)
 
 	# Scrollable log list

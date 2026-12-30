@@ -157,17 +157,17 @@ func play_super_cut_in(player_id: int, fighter_name: String, super_name: String,
 	var tag: Label = Label.new()
 	tag.text = "★ SUPER ART — %s ★" % fighter_name.to_upper()
 	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tag.add_theme_font_size_override("font_size", 14)
+	UITheme.apply_display_font(tag, 15)
 	tag.add_theme_color_override("font_color", accent_color)
 	vb.add_child(tag)
 
 	var title: Label = Label.new()
 	title.text = super_name.to_upper()
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 32)
+	UITheme.apply_display_font(title, 36)
 	title.add_theme_color_override("font_color", Color.WHITE)
 	title.add_theme_color_override("font_outline_color", Color.BLACK)
-	title.add_theme_constant_override("outline_size", 6)
+	title.add_theme_constant_override("outline_size", 7)
 	vb.add_child(title)
 
 	_effects_ctrl.call("play_speed_lines", 0.55, 0.55)

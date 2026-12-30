@@ -55,8 +55,8 @@ func _load_roster() -> void:
 func _make_card() -> PanelContainer:
 	var p: PanelContainer = PanelContainer.new()
 	var s: StyleBoxFlat = StyleBoxFlat.new()
-	s.bg_color = Color(0.038, 0.050, 0.095, 0.94)
-	s.border_color = Color(0.0, 0.76, 0.90, 0.72)
+	s.bg_color = UITheme.get_color("surface")
+	s.border_color = UITheme.get_color("border_subtle")
 	s.set_border_width_all(2)
 	s.set_corner_radius_all(4)
 	s.content_margin_left = 14

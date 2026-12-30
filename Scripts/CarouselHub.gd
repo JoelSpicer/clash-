@@ -27,11 +27,25 @@ var tut_panel: PanelContainer
 var tut_desc: RichTextLabel
 var help_btn: Button
 var _tut_tween: Tween = null
-var _cat_buttons: Array[Button] = []
 var _submode_box: HBoxContainer = null
-var _cat_last_slide: Array[int] = [0, 2, 5]
 var _mute_btn: Button = null
+var _top_tab_btns: Dictionary = {}
+var _top_back_btn: Button = null
+var _ui_scale_btn: Button = null
 var _onboarding_overlay: Control = null
+
+const TOP_BAR_TABS: Array[Dictionary] = [
+	{ "label": "CIRCUIT", "idx": 0 },
+	{ "label": "VERSUS", "idx": 1 },
+	{ "label": "DOJO", "idx": 2 },
+	{ "label": "CHALLENGES", "idx": 3 },
+	{ "label": "SHOP", "idx": 5 },
+	{ "label": "CUP", "idx": 10 },
+	{ "label": "DRAFT", "idx": 13 },
+	{ "label": "PROFILE", "idx": 6 },
+	{ "label": "CODEX", "idx": 8 },
+	{ "label": "SETTINGS", "idx": 7 },
+]
 
 const ONBOARDING_FLAG_PATH: String = "user://onboarding_seen.flag"
 
@@ -42,8 +56,8 @@ const HUB_CATEGORIES: Array[Dictionary] = [
 ]
 const ACTIVE_SLIDE_ORDER: Array[int] = [0, 1, 3, 10, 13, 2, 8, 5, 6, 7]
 const SLIDE_SHORT_NAMES: Array[String] = [
-	"CIRCUIT", "QUICK MATCH", "DOJO", "CHALLENGES", "DAILY",
-	"SHOP & PACKS", "PROFILE", "SETTINGS", "COMPENDIUM", "ONLINE", "CUP", "BOSS RUSH", "TRAINING LAB", "SEALED DRAFT", "CARD PACKS"
+	"CIRCUIT", "VERSUS", "DOJO", "CHALLENGES", "DAILY",
+	"SHOP & PACKS", "PROFILE", "SETTINGS", "COMPENDIUM", "VERSUS", "CUP", "BOSS RUSH", "TRAINING LAB", "SEALED DRAFT", "CARD PACKS"
 ]
 
 
@@ -61,11 +75,11 @@ func _ready() -> void:
 			"tut_text": "This is the main roguelike mode. Choose your fighter's class, set your difficulty, optionally select a sponsor to alter your stats and gameplay, and battle your way through a gauntlet of opponents. Draft new Actions, Equipment and Buffs as you climb the ranks, gaining circuit tokens to unlock more classes and sponsors!",
 		},
 		{
-			"title": "QUICK MATCH",
+			"title": "VERSUS",
 			"scene_path": "res://Scenes/MenuQuick.tscn",
 			"bg_path": "res://Art/Background/Dojo.png",
-			"tut_title": "QUICK MATCH / VERSUS",
-			"tut_text": "Jump straight into a clash! Cycle modes between P1 vs CPU, Local 2P, CPU vs CPU (Spectate), and Online 1v1 (Private or Public Room). Pick your arena, CPU difficulty, and AI personality!",
+			"tut_title": "VERSUS (LOCAL & ONLINE)",
+			"tut_text": "Jump straight into a clash! Switch between P1 vs CPU, Local 2P, CPU vs CPU (Spectate), and Online 1v1 (Private or Public Room). Pick your arena, CPU difficulty, and AI personality!",
 		},
 		{
 			"title": "DOJO",
@@ -187,8 +201,20 @@ func _ready() -> void:
 	_setup_tutorial_ui()
 	_build_mode_strip()
 	_build_audio_mute_toggle()
+	if title_label != null:
+		title_label.visible = false
+	if btn_back != null:
+		btn_back.visible = false
+	if btn_left != null:
+		btn_left.visible = false
+	if btn_right != null:
+		btn_right.visible = false
 	if content_container:
-		content_container.offset_bottom = -82.0
+		content_container.set_anchors_preset(Control.PRESET_FULL_RECT)
+		content_container.offset_left = 0.0
+		content_container.offset_right = 0.0
+		content_container.offset_top = 38.0
+		content_container.offset_bottom = 0.0
 		content_container.clip_contents = true
 	
 	var start_idx: int = 0
@@ -383,57 +409,55 @@ func _build_mode_strip() -> void:
 	var ui_layer: Node = get_node_or_null("UI_Layer")
 	if ui_layer == null:
 		return
-	var strip_panel: PanelContainer = PanelContainer.new()
-	strip_panel.name = "ModeStripPanel"
-	strip_panel.anchor_left = 0.5
-	strip_panel.anchor_right = 0.5
-	strip_panel.anchor_top = 1.0
-	strip_panel.anchor_bottom = 1.0
-	strip_panel.offset_left = -480.0
-	strip_panel.offset_right = 480.0
-	strip_panel.offset_top = -78.0
-	strip_panel.offset_bottom = -26.0
-	var pst: StyleBoxFlat = StyleBoxFlat.new()
-	pst.bg_color = Color(0.05, 0.05, 0.05, 0.92)
-	pst.border_color = Color(0.28, 0.28, 0.28, 0.95)
-	pst.set_border_width_all(1)
-	pst.set_corner_radius_all(4)
-	pst.content_margin_left = 10
-	pst.content_margin_right = 10
-	pst.content_margin_top = 4
-	pst.content_margin_bottom = 4
-	strip_panel.add_theme_stylebox_override("panel", pst)
-	ui_layer.add_child(strip_panel)
+	var bar: PanelContainer = PanelContainer.new()
+	bar.name = "SF6TopNavBar"
+	bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	bar.offset_bottom = 38.0
+	bar.z_index = 50
+	bar.add_theme_stylebox_override("panel", UITheme.make_sf6_box(Color(0.03, 0.035, 0.055, 0.94), Color(1.0, 1.0, 1.0, 0.12), 1, 0, 12, 4))
+	ui_layer.add_child(bar)
 
-	var strip_vb: VBoxContainer = VBoxContainer.new()
-	strip_vb.add_theme_constant_override("separation", 4)
-	strip_panel.add_child(strip_vb)
+	var hb: HBoxContainer = HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 6)
+	bar.add_child(hb)
 
-	var cat_hb: HBoxContainer = HBoxContainer.new()
-	cat_hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	cat_hb.add_theme_constant_override("separation", 8)
-	strip_vb.add_child(cat_hb)
+	_top_back_btn = Button.new()
+	_top_back_btn.text = "← TITLE"
+	_top_back_btn.focus_mode = Control.FOCUS_NONE
+	_top_back_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	UITheme.apply_sf6_button(_top_back_btn, Color(1.0, 1.0, 1.0, 0.14), 11, 8, 2)
+	_top_back_btn.pressed.connect(_on_back_pressed)
+	hb.add_child(_top_back_btn)
 
-	_cat_buttons.clear()
-	for ci: int in range(HUB_CATEGORIES.size()):
-		var cb: Button = Button.new()
-		cb.text = str(HUB_CATEGORIES[ci]["name"])
-		cb.custom_minimum_size = Vector2(146, 20)
-		cb.add_theme_font_size_override("font_size", 11)
-		var cap_ci: int = ci
-		cb.pressed.connect(func() -> void:
-			var target_slide: int = _cat_last_slide[cap_ci]
-			if target_slide != current_index:
-				var dir: int = 1 if target_slide > current_index else -1
-				_jump_to_slide(target_slide, dir)
+	var div: ColorRect = ColorRect.new()
+	div.custom_minimum_size = Vector2(1, 20)
+	div.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	div.color = Color(1.0, 1.0, 1.0, 0.16)
+	hb.add_child(div)
+
+	_top_tab_btns.clear()
+	for td: Dictionary in TOP_BAR_TABS:
+		var tidx: int = int(td["idx"])
+		var b: Button = Button.new()
+		b.text = str(td["label"])
+		b.focus_mode = Control.FOCUS_NONE
+		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		var cap_i: int = tidx
+		b.pressed.connect(func() -> void:
+			var dir: int = 1 if cap_i >= current_index else -1
+			_jump_to_slide(cap_i, dir)
 		)
-		cat_hb.add_child(cb)
-		_cat_buttons.append(cb)
+		hb.add_child(b)
+		_top_tab_btns[tidx] = b
+
+	var spacer: Control = Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hb.add_child(spacer)
 
 	_submode_box = HBoxContainer.new()
-	_submode_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	_submode_box.name = "SF6TopRightUtils"
 	_submode_box.add_theme_constant_override("separation", 6)
-	strip_vb.add_child(_submode_box)
+	hb.add_child(_submode_box)
 
 
 func _get_category_for_slide(slide_idx: int) -> int:
@@ -445,78 +469,18 @@ func _get_category_for_slide(slide_idx: int) -> int:
 
 
 func _apply_strip_btn_style(btn: Button, is_active: bool, bottom_border_only: bool = false) -> void:
-	var make_st: Callable = func(bg: Color, border: Color) -> StyleBoxFlat:
-		var st: StyleBoxFlat = StyleBoxFlat.new()
-		st.set_corner_radius_all(3)
-		st.content_margin_left = 8
-		st.content_margin_right = 8
-		st.content_margin_top = 2
-		st.content_margin_bottom = 2
-		if bottom_border_only:
-			st.border_width_left = 0
-			st.border_width_right = 0
-			st.border_width_top = 0
-			st.border_width_bottom = 2
-		else:
-			st.set_border_width_all(2)
-		st.bg_color = bg
-		st.border_color = border
-		return st
-
-	var normal_bg: Color = Color(0.085, 0.145, 0.250, 0.96) if is_active else Color(0.035, 0.050, 0.095, 0.92)
-	var normal_bd: Color = Color(0.0, 0.86, 0.98, 1.0) if is_active else Color(0.12, 0.45, 0.60, 0.75)
-	var hover_bg: Color = Color(0.115, 0.190, 0.320, 0.98) if is_active else Color(0.070, 0.110, 0.195, 0.96)
-	var hover_bd: Color = Color(0.0, 0.94, 1.0, 1.0) if is_active else Color(0.0, 0.76, 0.90, 0.92)
-	var press_bg: Color = Color(0.045, 0.080, 0.160, 1.0)
-
-	btn.add_theme_stylebox_override("normal", make_st.call(normal_bg, normal_bd))
-	btn.add_theme_stylebox_override("hover", make_st.call(hover_bg, hover_bd))
-	btn.add_theme_stylebox_override("pressed", make_st.call(press_bg, Color.WHITE))
-	btn.add_theme_stylebox_override("focus", make_st.call(hover_bg, hover_bd))
+	if bottom_border_only:
+		UITheme.apply_sf6_tab(btn, is_active, UITheme.accent(), 12, 12, 2)
+		return
+	UITheme.apply_sf6_tab(btn, is_active, UITheme.accent(), 11, 10, 2)
 
 
 func _refresh_mode_strip() -> void:
-	var active_cat: int = _get_category_for_slide(current_index)
-	_cat_last_slide[active_cat] = current_index
-
-	for ci: int in range(_cat_buttons.size()):
-		var cb: Button = _cat_buttons[ci]
-		if not is_instance_valid(cb):
-			continue
-		_apply_strip_btn_style(cb, ci == active_cat, true)
-
-	if _submode_box == null:
-		return
-	for c: Node in _submode_box.get_children():
-		c.queue_free()
-
-	var g_active: bool = not (GauntletStore.load_store().get("active_run", {}) as Dictionary).is_empty()
-	var d_cfg: Dictionary = DailyChallengeStore.get_daily_config()
-	var d_open: bool = not (str(d_cfg.get("date", "")) in (DailyChallengeStore.load_store().get("completed_dates", []) as Array))
-	var cup_active: bool = bool(CupBracketStore.load_bracket().get("active", false))
-	var free_packs: int = int(CardCollectionStore.load_store().get("free_packs", 0))
-
-	var cat_indices: Array = HUB_CATEGORIES[active_cat]["indices"] as Array
-	for idx_var: Variant in cat_indices:
-		var idx: int = int(idx_var)
-		var b: Button = Button.new()
-		var lbl_txt: String = SLIDE_SHORT_NAMES[idx] if idx < SLIDE_SHORT_NAMES.size() else str(slides[idx].get("title", ""))
-		if idx == 3 and (g_active or d_open):
-			lbl_txt += " •"
-		elif idx == 5 and free_packs > 0:
-			lbl_txt += " (%d!)" % free_packs
-		elif idx == 10 and cup_active:
-			lbl_txt += " •"
-		b.text = lbl_txt
-		b.custom_minimum_size = Vector2(110, 22)
-		b.add_theme_font_size_override("font_size", 11)
-		_apply_strip_btn_style(b, idx == current_index, false)
-		var target_i: int = idx
-		b.pressed.connect(func() -> void:
-			var dir: int = 1 if target_i >= current_index else -1
-			_jump_to_slide(target_i, dir)
-		)
-		_submode_box.add_child(b)
+	for tidx_var: Variant in _top_tab_btns.keys():
+		var tidx: int = int(tidx_var)
+		var b: Button = _top_tab_btns[tidx_var] as Button
+		if is_instance_valid(b):
+			UITheme.apply_sf6_tab(b, tidx == current_index, UITheme.accent(), 11, 7, 3)
 
 
 func _setup_tutorial_ui() -> void:
@@ -531,21 +495,13 @@ func _setup_tutorial_ui() -> void:
 	help_btn.offset_top = 16
 	help_btn.offset_right = -16
 	help_btn.offset_bottom = 52
+	UITheme.apply_sf6_button(help_btn, UITheme.get_color("border_subtle"), 14, 6, 4)
 	help_btn.pressed.connect(_show_current_tutorial)
 
-	# Subtle bottom navigation hint bar
+	# NavHintLabel intentionally hidden in SF6 layout for a full-screen unobstructed viewport
 	var nav_hint: Label = Label.new()
 	nav_hint.name = "NavHintLabel"
-	nav_hint.text = "◀ / ▶ or Q / E (LB / RB): Switch Mode   ·   H: Help   ·   Arrows / Enter: Navigate"
-	nav_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	nav_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	nav_hint.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	nav_hint.offset_top = -26.0
-	nav_hint.offset_bottom = -6.0
-	nav_hint.add_theme_font_size_override("font_size", 12)
-	nav_hint.add_theme_color_override("font_color", Color(0.85, 0.9, 1.0, 0.72))
-	nav_hint.add_theme_color_override("font_outline_color", Color.BLACK)
-	nav_hint.add_theme_constant_override("outline_size", 3)
+	nav_hint.visible = false
 	$UI_Layer.add_child(nav_hint)
 	
 	# 2. Setup CanvasLayer so Popup is always on top
@@ -571,12 +527,7 @@ func _setup_tutorial_ui() -> void:
 	center_container.add_child(tut_panel)
 	# -------------------------------
 	
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = Color(0.038, 0.050, 0.095, 0.94)
-	style.set_border_width_all(2)
-	style.border_color = Color(0.0, 0.76, 0.90, 0.72)
-	style.set_corner_radius_all(4)
-	tut_panel.add_theme_stylebox_override("panel", style)
+	tut_panel.add_theme_stylebox_override("panel", UITheme.make_sf6_box(UITheme.get_color("surface"), UITheme.accent(), 2, 4, 20, 18))
 	
 	var margin: MarginContainer = MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", 20)
@@ -591,8 +542,8 @@ func _setup_tutorial_ui() -> void:
 	
 	tut_title = Label.new()
 	tut_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tut_title.add_theme_font_size_override("font_size", 24)
-	tut_title.add_theme_color_override("font_color", Color.YELLOW)
+	UITheme.apply_display_font(tut_title, 24)
+	tut_title.add_theme_color_override("font_color", UITheme.accent())
 	vbox.add_child(tut_title)
 	
 	tut_desc = RichTextLabel.new()
@@ -602,8 +553,9 @@ func _setup_tutorial_ui() -> void:
 	
 	var close_btn: Button = Button.new()
 	close_btn.text = "GOT IT"
-	close_btn.custom_minimum_size = Vector2(150, 50)
+	close_btn.custom_minimum_size = Vector2(150, 44)
 	close_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	UITheme.apply_primary_cta(close_btn, UITheme.accent(), 15)
 	close_btn.pressed.connect(func() -> void: 
 		AudioManager.play_sfx("ui_click")
 		_hide_tutorial() # Call the new hide animation!
@@ -681,10 +633,54 @@ func _build_audio_mute_toggle() -> void:
 	_mute_btn.offset_top = 16.0
 	_mute_btn.offset_bottom = 52.0
 	_mute_btn.tooltip_text = "Toggle Master Audio Mute (also unlocks browser audio)"
-	_mute_btn.add_theme_font_size_override("font_size", 12)
+	UITheme.apply_sf6_button(_mute_btn, UITheme.get_color("border_subtle"), 11, 8, 4)
 	_mute_btn.pressed.connect(_on_toggle_mute)
 	ui_layer.add_child(_mute_btn)
 	_sync_mute_button()
+
+	_ui_scale_btn = Button.new()
+	_ui_scale_btn.name = "HubUiScaleToggle"
+	_ui_scale_btn.anchor_left = 1.0
+	_ui_scale_btn.anchor_right = 1.0
+	_ui_scale_btn.anchor_top = 0.0
+	_ui_scale_btn.anchor_bottom = 0.0
+	_ui_scale_btn.offset_left = -266.0
+	_ui_scale_btn.offset_right = -176.0
+	_ui_scale_btn.offset_top = 16.0
+	_ui_scale_btn.offset_bottom = 52.0
+	_ui_scale_btn.tooltip_text = "Switch between Compact PC and Large Mobile UI scale"
+	UITheme.apply_sf6_button(_ui_scale_btn, UITheme.get_color("border_subtle"), 11, 8, 4)
+	_ui_scale_btn.pressed.connect(_on_toggle_ui_scale)
+	if _submode_box != null:
+		help_btn.reparent(_submode_box)
+		UITheme.apply_sf6_button(help_btn, Color(1.0, 1.0, 1.0, 0.14), 11, 7, 2)
+		_mute_btn.reparent(_submode_box)
+		_submode_box.move_child(_mute_btn, 0)
+		_submode_box.add_child(_ui_scale_btn)
+		_submode_box.move_child(_ui_scale_btn, 0)
+	else:
+		ui_layer.add_child(_ui_scale_btn)
+	_sync_ui_scale_button()
+
+
+func _on_toggle_ui_scale() -> void:
+	if SettingsManager == null:
+		return
+	var next_mode: String = "mobile" if SettingsManager.is_compact_ui() else "pc"
+	SettingsManager.update_ui_scale_mode(next_mode)
+	AudioManager.play_sfx("ui_click")
+	_sync_ui_scale_button()
+	if title_label != null:
+		UITheme.apply_display_font(title_label, 28 if SettingsManager.is_compact_ui() else 34)
+	_load_slide_content(current_index)
+
+
+func _sync_ui_scale_button() -> void:
+	if _ui_scale_btn == null:
+		return
+	var is_compact: bool = SettingsManager != null and SettingsManager.is_compact_ui()
+	_ui_scale_btn.text = "UI: PC" if is_compact else "UI: MOB"
+	_ui_scale_btn.add_theme_color_override("font_color", UITheme.accent() if is_compact else UITheme.ACCENT_CYAN)
 
 
 func _on_toggle_mute() -> void:
@@ -700,7 +696,7 @@ func _sync_mute_button() -> void:
 		return
 	var muted: bool = AudioServer.is_bus_mute(0)
 	_mute_btn.text = "AUDIO: OFF" if muted else "AUDIO: ON"
-	_mute_btn.modulate = Color(1.0, 0.55, 0.55) if muted else Color(0.75, 0.96, 0.80)
+	_mute_btn.add_theme_color_override("font_color", UITheme.OFFENCE_COL if muted else UITheme.accent())
 
 
 func _check_and_show_onboarding() -> bool:
@@ -731,16 +727,7 @@ func _check_and_show_onboarding() -> bool:
 
 	var panel: PanelContainer = PanelContainer.new()
 	panel.custom_minimum_size = Vector2(540, 270)
-	var st: StyleBoxFlat = StyleBoxFlat.new()
-	st.bg_color = Color(0.038, 0.050, 0.095, 0.94)
-	st.border_color = Color(0.45, 0.82, 1.0, 0.95)
-	st.set_border_width_all(2)
-	st.set_corner_radius_all(6)
-	st.content_margin_left = 24
-	st.content_margin_right = 24
-	st.content_margin_top = 20
-	st.content_margin_bottom = 20
-	panel.add_theme_stylebox_override("panel", st)
+	panel.add_theme_stylebox_override("panel", UITheme.make_sf6_box(UITheme.get_color("surface"), UITheme.accent(), 2, 4, 24, 20))
 	center.add_child(panel)
 
 	var vb: VBoxContainer = VBoxContainer.new()
@@ -751,8 +738,8 @@ func _check_and_show_onboarding() -> bool:
 	var title: Label = Label.new()
 	title.text = "WELCOME TO CLASH!"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 24)
-	title.add_theme_color_override("font_color", Color(1.0, 0.88, 0.40))
+	UITheme.apply_display_font(title, 26)
+	title.add_theme_color_override("font_color", UITheme.accent())
 	vb.add_child(title)
 
 	var body: Label = Label.new()

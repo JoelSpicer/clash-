@@ -5,10 +5,10 @@ extends CanvasLayer
 var user_brightness: float = 0.0
 var user_contrast: float = 1.0
 
-var base_vignette: float = 0.2
+var base_vignette: float = 0.0
 var danger_vignette_boost: float = 0.0
 
-var base_aberration: float = 0.002
+var base_aberration: float = 0.0
 var danger_aberration_boost: float = 0.0
 
 
@@ -26,6 +26,7 @@ func _update_visuals() -> void:
 
 	var total_aberration: float = clampf(base_aberration + danger_aberration_boost, 0.0, 0.1)
 	mat.set_shader_parameter("aberration_amount", total_aberration)
+	mat.set_shader_parameter("glow_strength", 0.0)
 
 
 func set_danger_vignette(active: bool) -> void:

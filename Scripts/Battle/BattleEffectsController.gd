@@ -671,7 +671,7 @@ func _get_clash_text_pos(target_id: int) -> Vector2:
 
 
 func play_ki_action_vfx(actor_id: int, card: ActionData) -> void:
-	if card == null or card.expansion_id != "ki_dlc" or DisplayServer.get_name() == "headless":
+	if card == null or (card.charge_value <= 0 and card.discharge_target == ActionData.DischargeTarget.NONE) or DisplayServer.get_name() == "headless":
 		return
 	var vp: Vector2 = get_viewport().get_visible_rect().size if get_viewport() != null else Vector2(1152.0, 648.0)
 	var start_x: float = vp.x * 0.28 if actor_id == 1 else vp.x * 0.72
@@ -760,3 +760,82 @@ func play_ki_action_vfx(actor_id: int, card: ActionData) -> void:
 			tw_r.tween_property(ring, "scale", Vector2(1.35, 1.2), 0.32)
 		tw_r.tween_property(ring, "modulate:a", 0.0, 0.36)
 		tw_r.chain().tween_callback(layer.queue_free)
+
+
+func play_shinobi_action_vfx(actor_id: int, card: ActionData) -> void:
+	if card == null or DisplayServer.get_name() == "headless":
+		return
+	var vp: Vector2 = get_viewport().get_visible_rect().size if get_viewport() != null else Vector2(1152.0, 648.0)
+	var cx: float = vp.x * 0.28 if actor_id == 1 else vp.x * 0.72
+	var cy: float = vp.y * 0.56
+	var reduce: bool = (SettingsManager != null and SettingsManager.is_reduce_motion())
+	var layer: CanvasLayer = CanvasLayer.new()
+	layer.layer = 32
+	add_child(layer)
+
+	if card.is_smoke:
+		var puff: Panel = Panel.new()
+		puff.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		puff.size = Vector2(120.0, 120.0)
+		puff.position = Vector2(cx - 60.0, cy - 60.0)
+		puff.pivot_offset = Vector2(60.0, 60.0)
+		var ps: StyleBoxFlat = StyleBoxFlat.new()
+		ps.bg_color = Color(0.58, 0.30, 0.90, 0.62)
+		ps.border_color = Color(0.84, 0.62, 1.0, 0.85)
+		ps.set_border_width_all(3)
+		ps.set_corner_radius_all(60)
+		puff.add_theme_stylebox_override("panel", ps)
+		layer.add_child(puff)
+		var tw: Tween = create_tween().set_parallel(true)
+		if not reduce:
+			tw.tween_property(puff, "scale", Vector2(1.9, 1.7), 0.30).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+		tw.tween_property(puff, "modulate:a", 0.0, 0.34)
+		tw.chain().tween_callback(layer.queue_free)
+	else:
+		var tx: float = vp.x * 0.72 if actor_id == 1 else vp.x * 0.28
+		var slash: ColorRect = ColorRect.new()
+		slash.color = Color(0.82, 0.44, 1.0, 0.92)
+		slash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slash.size = Vector2(190.0, 10.0)
+		slash.position = Vector2(tx - 95.0, cy - 5.0)
+		slash.pivot_offset = Vector2(95.0, 5.0)
+		slash.rotation_degrees = -28.0 if actor_id == 1 else 28.0
+		layer.add_child(slash)
+		var tw_s: Tween = create_tween().set_parallel(true)
+		if not reduce:
+			tw_s.tween_property(slash, "scale:x", 1.6, 0.14).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+		tw_s.tween_property(slash, "modulate:a", 0.0, 0.24)
+		tw_s.chain().tween_callback(layer.queue_free)
+
+
+func play_duelist_trap_vfx(actor_id: int, card: ActionData) -> void:
+	if card == null or DisplayServer.get_name() == "headless":
+		return
+	var vp: Vector2 = get_viewport().get_visible_rect().size if get_viewport() != null else Vector2(1152.0, 648.0)
+	var tx: float = vp.x * 0.72 if actor_id == 1 else vp.x * 0.28
+	var cy: float = vp.y * 0.56
+	var reduce: bool = (SettingsManager != null and SettingsManager.is_reduce_motion())
+	var layer: CanvasLayer = CanvasLayer.new()
+	layer.layer = 32
+	add_child(layer)
+
+	var seal: Panel = Panel.new()
+	seal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	seal.size = Vector2(130.0, 130.0)
+	seal.position = Vector2(tx - 65.0, cy - 65.0)
+	seal.pivot_offset = Vector2(65.0, 65.0)
+	seal.rotation_degrees = 45.0
+	var ss: StyleBoxFlat = StyleBoxFlat.new()
+	ss.bg_color = Color(0.95, 0.18, 0.36, 0.18)
+	ss.border_color = Color(1.0, 0.78, 0.20, 0.96)
+	ss.set_border_width_all(4)
+	ss.set_corner_radius_all(10)
+	seal.add_theme_stylebox_override("panel", ss)
+	layer.add_child(seal)
+
+	var tw: Tween = create_tween().set_parallel(true)
+	if not reduce:
+		tw.tween_property(seal, "scale", Vector2(1.45, 1.45), 0.28).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+		tw.tween_property(seal, "rotation_degrees", 135.0, 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(seal, "modulate:a", 0.0, 0.36)
+	tw.chain().tween_callback(layer.queue_free)

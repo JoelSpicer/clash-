@@ -137,7 +137,7 @@ func _build_ui() -> void:
 	root_vb.add_child(body_hb)
 
 	# 1. LEFT COLUMN: SAVED ROSTER
-	var left_panel: PanelContainer = _make_panel(Color(0.038, 0.050, 0.095, 0.94), Color(0.0, 0.76, 0.90, 0.72))
+	var left_panel: PanelContainer = _make_panel(UITheme.get_color("surface"), UITheme.get_color("border_subtle"))
 	left_panel.custom_minimum_size = Vector2(200, 0)
 	left_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	left_panel.clip_contents = true
@@ -203,7 +203,7 @@ func _build_ui() -> void:
 	share_actions.add_child(import_code_btn)
 
 	# 2. CENTER COLUMN: IDENTITY, POINT-BUY STATS & SANDBOX
-	var mid_panel: PanelContainer = _make_panel(Color(0.038, 0.050, 0.095, 0.94), Color(0.0, 0.76, 0.90, 0.72))
+	var mid_panel: PanelContainer = _make_panel(UITheme.get_color("surface"), UITheme.accent())
 	mid_panel.custom_minimum_size = Vector2(280, 0)
 	mid_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	mid_panel.clip_contents = true
@@ -323,7 +323,7 @@ func _build_ui() -> void:
 	mid_vb.add_child(_share_code_output)
 
 	# 3. RIGHT COLUMN: CARD POOL GRID
-	var right_panel: PanelContainer = _make_panel(Color(0.038, 0.050, 0.095, 0.94), Color(0.0, 0.76, 0.90, 0.72))
+	var right_panel: PanelContainer = _make_panel(UITheme.get_color("surface"), UITheme.get_color("border_subtle"))
 	right_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right_panel.clip_contents = true

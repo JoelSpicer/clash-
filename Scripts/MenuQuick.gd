@@ -104,48 +104,89 @@ func _exit_tree() -> void:
 
 
 func _apply_responsive_layout() -> void:
+	var is_compact: bool = SettingsManager != null and SettingsManager.is_compact_ui()
 	if margin_container != null:
-		margin_container.add_theme_constant_override("margin_left", 14)
-		margin_container.add_theme_constant_override("margin_right", 14)
-		margin_container.add_theme_constant_override("margin_top", 10)
+		margin_container.add_theme_constant_override("margin_left", 20 if is_compact else 14)
+		margin_container.add_theme_constant_override("margin_right", 20 if is_compact else 14)
+		margin_container.add_theme_constant_override("margin_top", 12)
 		margin_container.add_theme_constant_override("margin_bottom", 10)
 
 	if main_hbox != null:
-		main_hbox.add_theme_constant_override("separation", 22)
+		main_hbox.add_theme_constant_override("separation", 16 if is_compact else 20)
+		var col_cards: Array[Array] = [
+			[p1_column, "P1 FIGHTER", UITheme.OFFENCE_COL, 1.05],
+			[vs_column, "VERSUS CONFIG", UITheme.accent(), 0.90],
+			[p2_column, "OPPONENT / ONLINE", UITheme.DEFENCE_COL, 1.05],
+		]
+		for spec: Array in col_cards:
+			var col: Control = spec[0] as Control
+			if col == null or col.get_parent() != main_hbox:
+				continue
+			var idx: int = col.get_index()
+			var card: PanelContainer = PanelContainer.new()
+			UITheme.apply_sf6_card(card, spec[2] as Color, 3, 2, 12, 10)
+			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			card.size_flags_stretch_ratio = float(spec[3])
+			card.clip_contents = true
+
+			var vb: VBoxContainer = VBoxContainer.new()
+			vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			vb.add_theme_constant_override("separation", 6)
+			card.add_child(vb)
+
+			var hdr: Label = Label.new()
+			hdr.text = str(spec[1])
+			hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			UITheme.apply_display_font(hdr, 14 if is_compact else 16)
+			hdr.add_theme_color_override("font_color", spec[2] as Color)
+			vb.add_child(hdr)
+
+			var sep: ColorRect = ColorRect.new()
+			sep.custom_minimum_size = Vector2(0, 1)
+			sep.color = Color(1.0, 1.0, 1.0, 0.14)
+			vb.add_child(sep)
+
+			main_hbox.add_child(card)
+			main_hbox.move_child(card, idx)
+			col.reparent(vb)
+			col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			col.size_flags_vertical = Control.SIZE_EXPAND_FILL
 
 	if p1_column != null:
 		p1_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		p1_column.custom_minimum_size = Vector2(220.0, 0.0)
-		p1_column.add_theme_constant_override("separation", 10)
+		p1_column.custom_minimum_size = Vector2(210.0, 0.0)
+		p1_column.add_theme_constant_override("separation", 8)
 
 	if p2_column != null:
 		p2_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		p2_column.custom_minimum_size = Vector2(220.0, 0.0)
-		p2_column.add_theme_constant_override("separation", 10)
+		p2_column.custom_minimum_size = Vector2(210.0, 0.0)
+		p2_column.add_theme_constant_override("separation", 8)
 
 	if vs_column != null:
-		vs_column.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		vs_column.custom_minimum_size = Vector2(204.0, 0.0)
-		vs_column.add_theme_constant_override("separation", 8)
+		vs_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vs_column.custom_minimum_size = Vector2(196.0, 0.0)
+		vs_column.add_theme_constant_override("separation", 7)
 
 	for opt: OptionButton in [p1_option, p2_option]:
 		if opt != null:
 			opt.fit_to_longest_item = false
 			opt.clip_text = true
 			opt.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			opt.custom_minimum_size = Vector2(200.0, 36.0)
+			opt.custom_minimum_size = Vector2(180.0, 34.0)
 			opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 	if p2_mode_btn != null:
 		p2_mode_btn.clip_text = true
 		p2_mode_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		p2_mode_btn.custom_minimum_size = Vector2(200.0, 36.0)
+		p2_mode_btn.custom_minimum_size = Vector2(180.0, 34.0)
 		p2_mode_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		p2_mode_btn.add_theme_font_size_override("font_size", 14)
+		UITheme.apply_sf6_button(p2_mode_btn, UITheme.DEFENCE_COL, 13)
 
 	for lbl: Label in [p1_stats_label, p2_stats_label]:
 		if lbl != null:
-			lbl.custom_minimum_size = Vector2(200.0, 56.0)
+			lbl.custom_minimum_size = Vector2(180.0, 52.0)
 			lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
@@ -154,16 +195,18 @@ func _apply_responsive_layout() -> void:
 			opt_c.fit_to_longest_item = false
 			opt_c.clip_text = true
 			opt_c.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			opt_c.custom_minimum_size = Vector2(196.0, 34.0)
+			opt_c.custom_minimum_size = Vector2(180.0, 32.0)
 			opt_c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 	if fight_btn != null:
-		fight_btn.custom_minimum_size = Vector2(196.0, 50.0)
+		fight_btn.custom_minimum_size = Vector2(180.0, 46.0 if is_compact else 52.0)
 		fight_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		UITheme.apply_primary_cta(fight_btn, UITheme.accent(), 18 if is_compact else 20)
 
 	if builder_btn != null:
-		builder_btn.custom_minimum_size = Vector2(196.0, 38.0)
+		builder_btn.custom_minimum_size = Vector2(180.0, 34.0)
 		builder_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		UITheme.apply_sf6_button(builder_btn, UITheme.get_color("border_subtle"), 13)
 
 
 func _setup_sprite_previews() -> void:

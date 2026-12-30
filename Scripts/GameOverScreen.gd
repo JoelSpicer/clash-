@@ -201,8 +201,8 @@ func _build_summary_panel() -> void:
 	summary_panel = PanelContainer.new()
 	summary_panel.name = "SummaryPanel"
 	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = Color(0.038, 0.050, 0.095, 0.94)
-	style.border_color = Color(0.0, 0.76, 0.90, 0.72)
+	style.bg_color = UITheme.get_color("surface")
+	style.border_color = UITheme.accent()
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(4)
 	style.content_margin_left = 12

@@ -106,10 +106,8 @@ func play_clash_animation(p1_card: ActionData, p2_card: ActionData, choreography
 			or (p2_card != null and (p2_card.is_super or p2_card.guard_break or p2_card.is_parry or p2_card.damage >= 3))
 		)
 		_effects_ctrl.call("apply_camera_impact", 0.12 if is_big_clash else 0.08, 30.0 if is_big_clash else 20.0)
-		if p1_card != null and p1_card.expansion_id == "ki_dlc":
-			_effects_ctrl.call("play_ki_action_vfx", 1, p1_card)
-		if p2_card != null and p2_card.expansion_id == "ki_dlc":
-			_effects_ctrl.call("play_ki_action_vfx", 2, p2_card)
+		_trigger_card_special_vfx(1, p1_card)
+		_trigger_card_special_vfx(2, p2_card)
 		if is_big_clash:
 			_effects_ctrl.call("play_speed_lines", 0.40 * dt_scale, 0.44)
 		AudioManager.play_sfx("hit_heavy", 0.08)
@@ -215,10 +213,8 @@ func play_clash_animation(p1_card: ActionData, p2_card: ActionData, choreography
 		var is_super: bool = bool(plan["first_is_super"]) or bool(plan["second_is_super"])
 		var punch_x: float = 1.0 if first_id == 1 else -1.0
 		var beat3_elapsed: float = 0.0
-		if p1_card != null and p1_card.expansion_id == "ki_dlc":
-			_effects_ctrl.call("play_ki_action_vfx", 1, p1_card)
-		if p2_card != null and p2_card.expansion_id == "ki_dlc":
-			_effects_ctrl.call("play_ki_action_vfx", 2, p2_card)
+		_trigger_card_special_vfx(1, p1_card)
+		_trigger_card_special_vfx(2, p2_card)
 
 		match outcome_kind:
 			"parry", "reversal":
@@ -319,3 +315,14 @@ func play_wall_crush_shake(target_id: int) -> void:
 	_wall_crush_tween = create_tween()
 	_wall_crush_tween.tween_property(_momentum_tracker, "position:x", _momentum_base_x + shake_dir, 0.05)
 	_wall_crush_tween.tween_property(_momentum_tracker, "position:x", _momentum_base_x, 0.2).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+
+func _trigger_card_special_vfx(actor_id: int, card: ActionData) -> void:
+	if card == null or _effects_ctrl == null:
+		return
+	if card.charge_value > 0 or card.discharge_target != ActionData.DischargeTarget.NONE:
+		_effects_ctrl.call("play_ki_action_vfx", actor_id, card)
+	if card.is_smoke or card.is_ambush:
+		_effects_ctrl.call("play_shinobi_action_vfx", actor_id, card)
+	if card.trap_condition != ActionData.TrapCondition.NONE:
+		_effects_ctrl.call("play_duelist_trap_vfx", actor_id, card)

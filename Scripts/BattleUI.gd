@@ -161,6 +161,7 @@ func _ready() -> void:
 	_hand_ctrl.call("setup", self, button_grid, btn_offence, btn_defence, card_button_scene)
 	_hand_ctrl.card_selected.connect(_on_hand_card_selected)
 	_hand_ctrl.card_hovered.connect(_on_hand_card_hovered)
+	_hand_ctrl.card_right_clicked.connect(_on_hand_card_right_clicked)
 	_hand_ctrl.card_exited.connect(_on_hand_card_exited)
 
 	_stage_ctrl = BattleStageControllerScript.new() as Node2D
@@ -399,7 +400,14 @@ func _on_hand_card_hovered(card: ActionData, effective_cost: int) -> void:
 	var ctx: Dictionary = _hand_ctrl.call("get_hover_context", card) as Dictionary if _hand_ctrl != null else {}
 	var diff_bbcode: String = _build_and_apply_hover_preview(card, effective_cost, ctx)
 	if _tooltip_ctrl:
-		_tooltip_ctrl.call("show_card_preview", card, effective_cost, diff_bbcode)
+		_tooltip_ctrl.call("show_card_preview", card, effective_cost, diff_bbcode, false)
+
+
+func _on_hand_card_right_clicked(card: ActionData, effective_cost: int) -> void:
+	var ctx: Dictionary = _hand_ctrl.call("get_hover_context", card) as Dictionary if _hand_ctrl != null else {}
+	var diff_bbcode: String = _build_and_apply_hover_preview(card, effective_cost, ctx)
+	if _tooltip_ctrl:
+		_tooltip_ctrl.call("toggle_card_glossary", card, effective_cost, diff_bbcode)
 
 
 func _on_hand_card_exited() -> void:
@@ -429,57 +437,160 @@ func _build_and_apply_hover_preview(card: ActionData, effective_cost: int, ctx: 
 
 
 func _apply_hud_layout_polish() -> void:
+	var c: bool = true if SettingsManager == null else SettingsManager.is_compact_ui()
+	var dock_h: float = 176.0 if c else 232.0
+
+	# Bottom command-deck dark scrim (exact SF6UIMockup)
+	if get_node_or_null("SF6BottomDeckScrim") == null:
+		var bot_scrim: ColorRect = ColorRect.new()
+		bot_scrim.name = "SF6BottomDeckScrim"
+		bot_scrim.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+		bot_scrim.offset_top = -(dock_h + 24.0)
+		bot_scrim.offset_bottom = 0.0
+		bot_scrim.color = Color(0.04, 0.05, 0.08, 0.80)
+		bot_scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(bot_scrim)
+		if _stage_ctrl != null:
+			move_child(bot_scrim, _stage_ctrl.get_index() + 1)
+
+	# CRITICAL FIX: BattleUI.tscn has P1_HUD & P2_HUD as 40x40 boxes — stretch them TOP_WIDE
+	# so PlayerHud's SF6FighterHUD renders P1 at top-left and P2 mirrored at top-right!
+	if p1_hud != null:
+		p1_hud.set_anchors_preset(Control.PRESET_TOP_WIDE)
+		p1_hud.offset_left = 0.0
+		p1_hud.offset_right = 0.0
+		p1_hud.offset_top = 12.0
+		p1_hud.offset_bottom = 136.0
+		p1_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if p2_hud != null:
+		p2_hud.set_anchors_preset(Control.PRESET_TOP_WIDE)
+		p2_hud.offset_left = 0.0
+		p2_hud.offset_right = 0.0
+		p2_hud.offset_top = 12.0
+		p2_hud.offset_bottom = 136.0
+		p2_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	# Unified center momentum strip matching SF6UIMockup
+	if momentum_tracker != null:
+		var mom_w: float = 310.0 if c else 420.0
+		momentum_tracker.anchor_left = 0.5
+		momentum_tracker.anchor_right = 0.5
+		momentum_tracker.anchor_top = 0.0
+		momentum_tracker.anchor_bottom = 0.0
+		momentum_tracker.offset_left = -mom_w * 0.5
+		momentum_tracker.offset_right = mom_w * 0.5
+		momentum_tracker.offset_top = 66.0 if c else 88.0
+		momentum_tracker.offset_bottom = (66.0 if c else 88.0) + 34.0
+		momentum_tracker.add_theme_constant_override("separation", 3)
+
+	# Rebuild BottomBar into the transparent SF6 Command Deck (horizontal tabs above centered card row)
+	var bottom_bar: Panel = get_node_or_null("MainLayout/BottomBar") as Panel
+	if bottom_bar != null and bottom_bar.get_node_or_null("SF6DeckArea") == null:
+		bottom_bar.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		bottom_bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+		bottom_bar.offset_left = 20.0
+		bottom_bar.offset_right = -28.0
+		bottom_bar.offset_top = -dock_h
+		bottom_bar.offset_bottom = -8.0
+
+		var content_split: Control = bottom_bar.get_node_or_null("ContentSplit") as Control
+		var scroll_c: ScrollContainer = bottom_bar.get_node_or_null("ContentSplit/MarginContainer/ScrollContainer") as ScrollContainer
+		var deck_area: VBoxContainer = VBoxContainer.new()
+		deck_area.name = "SF6DeckArea"
+		deck_area.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		deck_area.add_theme_constant_override("separation", 8 if c else 12)
+		bottom_bar.add_child(deck_area)
+
+		var tab_row: HBoxContainer = HBoxContainer.new()
+		tab_row.name = "SF6TabRow"
+		tab_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		tab_row.add_theme_constant_override("separation", 24)
+		deck_area.add_child(tab_row)
+
+		if btn_offence != null:
+			btn_offence.reparent(tab_row)
+			btn_offence.custom_minimum_size = Vector2(128.0 if c else 156.0, 26.0 if c else 32.0)
+			btn_offence.flat = false
+			btn_offence.focus_mode = Control.FOCUS_NONE
+		if btn_defence != null:
+			btn_defence.reparent(tab_row)
+			btn_defence.custom_minimum_size = Vector2(128.0 if c else 156.0, 26.0 if c else 32.0)
+			btn_defence.flat = false
+			btn_defence.focus_mode = Control.FOCUS_NONE
+
+		if scroll_c != null:
+			scroll_c.reparent(deck_area)
+			scroll_c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			scroll_c.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			scroll_c.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+			scroll_c.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		if button_grid != null:
+			button_grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			button_grid.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+
+		if content_split != null:
+			content_split.visible = false
+
+	# Whisper-thin top-center utility micro-strip (replaces scattered Log/Inspect/Menu clutter)
 	var menu_btn: Button = get_node_or_null("MenuButton") as Button
-	if menu_btn != null:
-		menu_btn.anchor_left = 1.0
-		menu_btn.anchor_right = 1.0
-		menu_btn.anchor_top = 1.0
-		menu_btn.anchor_bottom = 1.0
-		menu_btn.offset_left = -52.0
-		menu_btn.offset_right = -12.0
-		menu_btn.offset_top = -188.0
-		menu_btn.offset_bottom = -154.0
-	if inspect_btn != null:
-		inspect_btn.anchor_left = 1.0
-		inspect_btn.anchor_right = 1.0
-		inspect_btn.anchor_top = 0.0
-		inspect_btn.anchor_bottom = 0.0
-		inspect_btn.offset_left = -176.0
-		inspect_btn.offset_right = -11.0
-		inspect_btn.offset_top = 154.0
-		inspect_btn.offset_bottom = 185.0
+	if get_node_or_null("SF6TopMicroBar") == null:
+		var micro: HBoxContainer = HBoxContainer.new()
+		micro.name = "SF6TopMicroBar"
+		micro.anchor_left = 0.5
+		micro.anchor_right = 0.5
+		micro.anchor_top = 0.0
+		micro.anchor_bottom = 0.0
+		micro.offset_left = -140.0
+		micro.offset_right = 140.0
+		micro.offset_top = 2.0
+		micro.offset_bottom = 22.0
+		micro.modulate.a = 0.65
+		micro.alignment = BoxContainer.ALIGNMENT_CENTER
+		micro.add_theme_constant_override("separation", 4)
+		micro.mouse_entered.connect(func() -> void: micro.modulate.a = 1.0)
+		micro.mouse_exited.connect(func() -> void: micro.modulate.a = 0.65)
+		add_child(micro)
+
+		if log_toggle != null:
+			log_toggle.reparent(micro)
+			log_toggle.text = "LOG [L]"
+			log_toggle.custom_minimum_size = Vector2(76, 22)
+			log_toggle.add_theme_stylebox_override("normal", UITheme.make_sf6_box(Color(0.06, 0.075, 0.11, 0.72), Color(1, 1, 1, 0.14), 1, 0, 6, 2))
+			UITheme.apply_display_font(log_toggle, 10)
+		if inspect_btn != null:
+			inspect_btn.reparent(micro)
+			inspect_btn.text = "INSPECT [I]"
+			inspect_btn.custom_minimum_size = Vector2(88, 22)
+			UITheme.apply_sf6_button(inspect_btn, Color(1, 1, 1, 0.14), 10, 6, 2)
+		if menu_btn != null:
+			menu_btn.reparent(micro)
+			menu_btn.text = "GUIDE"
+			menu_btn.custom_minimum_size = Vector2(56, 22)
+			UITheme.apply_sf6_button(menu_btn, Color(1, 1, 1, 0.14), 10, 6, 2)
+
+	# Keep equipment badges compact underneath P1 portrait
 	if equipment_grid != null:
-		equipment_grid.offset_top = 154.0
-		equipment_grid.offset_bottom = 194.0
+		equipment_grid.anchor_left = 0.0
+		equipment_grid.anchor_right = 0.0
+		equipment_grid.anchor_top = 0.0
+		equipment_grid.anchor_bottom = 0.0
+		equipment_grid.offset_left = 20.0
+		equipment_grid.offset_right = 240.0
+		equipment_grid.offset_top = 104.0 if c else 132.0
+		equipment_grid.offset_bottom = (104.0 if c else 132.0) + 34.0
+		equipment_grid.add_theme_constant_override("separation", 4)
+
 	if p1_bark_label != null:
-		p1_bark_label.offset_top = 396.0
-		p1_bark_label.offset_bottom = 432.0
+		p1_bark_label.offset_top = 380.0
+		p1_bark_label.offset_bottom = 416.0
 	if p2_bark_label != null:
-		p2_bark_label.offset_top = 396.0
-		p2_bark_label.offset_bottom = 432.0
+		p2_bark_label.offset_top = 380.0
+		p2_bark_label.offset_bottom = 416.0
 
 
 func _build_hotkey_legend() -> void:
-	if DisplayServer.get_name() == "headless" or get_node_or_null("HotkeyLegend") != null:
-		return
-	var lbl: Label = Label.new()
-	lbl.name = "HotkeyLegend"
-	lbl.text = "[1-9] Play   ·   [Tab] Off/Def   ·   [I] Inspect   ·   [L] Log"
-	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lbl.anchor_left = 0.5
-	lbl.anchor_right = 0.5
-	lbl.anchor_top = 1.0
-	lbl.anchor_bottom = 1.0
-	lbl.offset_left = -260.0
-	lbl.offset_top = -170.0
-	lbl.offset_right = 260.0
-	lbl.offset_bottom = -152.0
-	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl.add_theme_font_size_override("font_size", 11)
-	lbl.add_theme_color_override("font_color", Color(0.72, 0.72, 0.72, 0.78))
-	lbl.add_theme_color_override("font_outline_color", Color.BLACK)
-	lbl.add_theme_constant_override("outline_size", 2)
-	add_child(lbl)
+	# Kept empty intentionally: SF6 layout keeps the arena clean; hotkeys appear subtly on card corners.
+	pass
 
 
 func _show_momentum_preview(target_slot: int, is_warning: bool) -> void:

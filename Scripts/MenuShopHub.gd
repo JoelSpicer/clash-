@@ -43,9 +43,9 @@ func _build_shell() -> void:
 	for i: int in range(TABS.size()):
 		var btn: Button = Button.new()
 		btn.text = str(TABS[i]["label"])
-		btn.custom_minimum_size = Vector2(0, 26)
+		btn.custom_minimum_size = Vector2(0, 28)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.add_theme_font_size_override("font_size", 12)
+		UITheme.apply_sf6_tab(btn, i == _active_idx, UITheme.accent(), 13)
 		var cap_i: int = i
 		btn.pressed.connect(func() -> void:
 			AudioManager.play_sfx("ui_click")
@@ -65,7 +65,7 @@ func _build_shell() -> void:
 func select_tab(tab_idx: int) -> void:
 	_active_idx = clampi(tab_idx, 0, TABS.size() - 1)
 	for i: int in range(_tab_btns.size()):
-		_tab_btns[i].modulate = Color(1.0, 0.88, 0.35) if i == _active_idx else Color(0.78, 0.8, 0.86)
+		UITheme.apply_sf6_tab(_tab_btns[i], i == _active_idx, UITheme.accent(), 13)
 	if _body == null:
 		return
 	for ch: Node in _body.get_children():

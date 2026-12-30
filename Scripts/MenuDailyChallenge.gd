@@ -17,12 +17,13 @@ func _ready() -> void:
 
 
 func _build_shell() -> void:
+	clip_contents = true
 	var margin: MarginContainer = MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 40)
-	margin.add_theme_constant_override("margin_right", 40)
-	margin.add_theme_constant_override("margin_top", 84)
-	margin.add_theme_constant_override("margin_bottom", 32)
+	margin.add_theme_constant_override("margin_left", 20)
+	margin.add_theme_constant_override("margin_right", 20)
+	margin.add_theme_constant_override("margin_top", 12)
+	margin.add_theme_constant_override("margin_bottom", 12)
 	add_child(margin)
 
 	var root_vb: VBoxContainer = VBoxContainer.new()
@@ -78,6 +79,7 @@ func _refresh_view() -> void:
 		int(_config.get("seed", 0)),
 	]
 	mut_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mut_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	mut_title.add_theme_font_size_override("font_size", 20)
 	_body_vb.add_child(mut_title)
 
@@ -95,14 +97,16 @@ func _refresh_view() -> void:
 
 	var ladder_hb: HBoxContainer = HBoxContainer.new()
 	ladder_hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	ladder_hb.add_theme_constant_override("separation", 10)
+	ladder_hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ladder_hb.add_theme_constant_override("separation", 8)
 	_body_vb.add_child(ladder_hb)
 
 	for b_var: Variant in (_config.get("bouts", []) as Array):
 		var b: Dictionary = b_var as Dictionary
 		var idx: int = int(b.get("bout", 1)) - 1
 		var slot_p: PanelContainer = _make_panel()
-		slot_p.custom_minimum_size = Vector2(150, 74)
+		slot_p.custom_minimum_size = Vector2(0, 68)
+		slot_p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var st: StyleBoxFlat = slot_p.get_theme_stylebox("panel") as StyleBoxFlat
 		if st and idx == cur_bout:
 			st.border_color = Color.WHITE
@@ -115,21 +119,25 @@ func _refresh_view() -> void:
 		slbl.text = "BOUT %d%s\nLv.%d %s%s" % [idx + 1, mark, int(b.get("level", 1)), str(b.get("class_name", "")), boss_s]
 		slbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		slbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		slbl.add_theme_font_size_override("font_size", 13)
+		slbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		slbl.add_theme_font_size_override("font_size", 12)
 		slot_p.add_child(slbl)
 		ladder_hb.add_child(slot_p)
 
 	if not has_today_attempt:
 		var cls_row: HBoxContainer = HBoxContainer.new()
 		cls_row.alignment = BoxContainer.ALIGNMENT_CENTER
-		cls_row.add_theme_constant_override("separation", 12)
+		cls_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cls_row.add_theme_constant_override("separation", 8)
 		_body_vb.add_child(cls_row)
 
 		for ct: CharacterData.ClassType in ClassFactory.get_playable_classes():
 			var cb: Button = Button.new()
 			var cname: String = ClassFactory.class_enum_to_string(ct)
 			cb.text = ("> " + cname + " <") if ct == _selected_class else cname
-			cb.custom_minimum_size = Vector2(150, 44)
+			cb.custom_minimum_size = Vector2(0, 42)
+			cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			cb.clip_text = true
 			var ct_cap: CharacterData.ClassType = ct
 			cb.pressed.connect(func() -> void:
 				AudioManager.play_sfx("ui_click")
@@ -200,8 +208,8 @@ func _launch_current_bout() -> void:
 func _make_panel() -> PanelContainer:
 	var p: PanelContainer = PanelContainer.new()
 	var s: StyleBoxFlat = StyleBoxFlat.new()
-	s.bg_color = Color(0.038, 0.050, 0.095, 0.94)
-	s.border_color = Color(0.0, 0.76, 0.90, 0.72)
+	s.bg_color = UITheme.get_color("surface")
+	s.border_color = UITheme.get_color("border_subtle")
 	s.set_border_width_all(2)
 	s.set_corner_radius_all(4)
 	s.content_margin_left = 14

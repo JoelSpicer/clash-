@@ -24,7 +24,9 @@ func _build_shell() -> void:
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 36)
 	margin.add_theme_constant_override("margin_right", 36)
-	margin.add_theme_constant_override("margin_top", 64)
+	clip_contents = true
+	margin.add_theme_constant_override("margin_top", 12)
+	margin.add_theme_constant_override("margin_bottom", 12)
 	margin.add_theme_constant_override("margin_bottom", 16)
 	add_child(margin)
 
@@ -358,8 +360,8 @@ func _launch_next_bout() -> void:
 func _make_panel() -> PanelContainer:
 	var p: PanelContainer = PanelContainer.new()
 	var s: StyleBoxFlat = StyleBoxFlat.new()
-	s.bg_color = Color(0.038, 0.050, 0.095, 0.94)
-	s.border_color = Color(0.0, 0.76, 0.90, 0.72)
+	s.bg_color = UITheme.get_color("surface")
+	s.border_color = UITheme.get_color("border_subtle")
 	s.set_border_width_all(2)
 	s.set_corner_radius_all(4)
 	s.content_margin_left = 18

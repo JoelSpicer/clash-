@@ -52,7 +52,7 @@ func _build_ui() -> void:
 	main_vbox.add_child(hbox)
 
 	# --- LEFT PANEL: SCROLLABLE TRIAL LIST ---
-	var left_panel: PanelContainer = _make_card_panel(Color(0.038, 0.050, 0.095, 0.94), Color(0.0, 0.76, 0.90, 0.72))
+	var left_panel: PanelContainer = _make_card_panel(UITheme.get_color("surface"), UITheme.get_color("border_subtle"))
 	left_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	left_panel.size_flags_stretch_ratio = 1.05
@@ -72,7 +72,7 @@ func _build_ui() -> void:
 	scroll.add_child(_list_vbox)
 
 	# --- RIGHT PANEL: TRIAL DOSSIER ---
-	var right_panel: PanelContainer = _make_card_panel(Color(0.038, 0.050, 0.095, 0.94), Color(0.0, 0.76, 0.90, 0.72))
+	var right_panel: PanelContainer = _make_card_panel(UITheme.get_color("surface"), UITheme.accent())
 	right_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right_panel.size_flags_stretch_ratio = 1.15
@@ -140,7 +140,9 @@ func _build_ui() -> void:
 	_start_btn = Button.new()
 	_start_btn.text = "START TRIAL"
 	_start_btn.custom_minimum_size = Vector2(220, 48)
-	_start_btn.add_theme_font_size_override("font_size", 20)
+	UITheme.apply_display_font(_start_btn, 20)
+	_start_btn.add_theme_stylebox_override("normal", UITheme.make_primary_cta_style(UITheme.FOIL_GOLD, 18, 10))
+	_start_btn.add_theme_stylebox_override("hover", UITheme.make_primary_cta_style(UITheme.FOIL_GOLD.lightened(0.18), 18, 10))
 	_start_btn.pressed.connect(_on_start_pressed)
 	right_vbox.add_child(_start_btn)
 

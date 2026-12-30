@@ -17,7 +17,8 @@ var settings_data: Dictionary = {
 		"vsync": true,
 		"fps_cap": 0,
 		"brightness": 0.0,
-		"contrast": 1.0
+		"contrast": 1.0,
+		"ui_scale_mode": "auto"
 	},
 	"gameplay": {
 		"combat_speed": 1.0,
@@ -57,6 +58,7 @@ func load_settings() -> void:
 	settings_data.video.fps_cap = int(config.get_value("video", "fps_cap", 0))
 	settings_data.video.brightness = config.get_value("video", "brightness", 0.0)
 	settings_data.video.contrast = config.get_value("video", "contrast", 1.0)
+	settings_data.video.ui_scale_mode = str(config.get_value("video", "ui_scale_mode", "auto"))
 	settings_data.gameplay.combat_speed = clampf(float(config.get_value("gameplay", "combat_speed", 1.0)), 0.5, 2.0)
 	var legacy_ki: bool = bool(config.get_value("gameplay", "ki_dlc_enabled", true))
 	var legacy_ninja: bool = bool(config.get_value("gameplay", "ninja_dlc_enabled", true))
@@ -80,6 +82,7 @@ func save_settings() -> void:
 	config.set_value("video", "fps_cap", settings_data.video.fps_cap)
 	config.set_value("video", "brightness", settings_data.video.brightness)
 	config.set_value("video", "contrast", settings_data.video.contrast)
+	config.set_value("video", "ui_scale_mode", settings_data.video.get("ui_scale_mode", "auto"))
 	config.set_value("gameplay", "combat_speed", settings_data.gameplay.combat_speed)
 	config.set_value("gameplay", "anime_dlc_enabled", settings_data.gameplay.anime_dlc_enabled)
 	config.set_value("accessibility", "reduce_motion", settings_data.accessibility.reduce_motion)
@@ -184,6 +187,35 @@ func update_combat_speed(mult: float) -> void:
 signal anime_dlc_toggled(enabled: bool)
 signal ki_dlc_toggled(enabled: bool)
 signal ninja_dlc_toggled(enabled: bool)
+signal ui_scale_changed(mode: String)
+
+
+func get_ui_scale_mode() -> String:
+	return str(settings_data.video.get("ui_scale_mode", "auto"))
+
+
+func update_ui_scale_mode(mode: String) -> void:
+	var norm: String = mode if mode in ["auto", "pc", "mobile"] else "auto"
+	settings_data.video.ui_scale_mode = norm
+	save_settings()
+	ui_scale_changed.emit(norm)
+
+
+func get_next_ui_scale_mode(cur: String) -> String:
+	if cur == "auto":
+		return "pc"
+	if cur == "pc":
+		return "mobile"
+	return "auto"
+
+
+func is_compact_ui() -> bool:
+	var m: String = get_ui_scale_mode()
+	if m == "pc":
+		return true
+	if m == "mobile":
+		return false
+	return not OS.has_feature("mobile")
 
 
 func is_anime_dlc_enabled() -> bool:

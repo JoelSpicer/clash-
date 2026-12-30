@@ -36,8 +36,8 @@ func _ready() -> void:
 func _make_dark_card() -> PanelContainer:
 	var panel: PanelContainer = PanelContainer.new()
 	var st: StyleBoxFlat = StyleBoxFlat.new()
-	st.bg_color = Color(0.038, 0.050, 0.095, 0.94)
-	st.border_color = Color(0.0, 0.76, 0.90, 0.72)
+	st.bg_color = UITheme.get_color("surface")
+	st.border_color = UITheme.get_color("border_subtle")
 	st.set_border_width_all(2)
 	st.set_corner_radius_all(4)
 	st.content_margin_left = 18
@@ -53,7 +53,7 @@ func _apply_modern_panel_chrome() -> void:
 	if outer_margin != null:
 		outer_margin.add_theme_constant_override("margin_left", 36)
 		outer_margin.add_theme_constant_override("margin_right", 36)
-		outer_margin.add_theme_constant_override("margin_top", 64)
+		outer_margin.add_theme_constant_override("margin_top", 12)
 		outer_margin.add_theme_constant_override("margin_bottom", 16)
 
 	var hbox: HBoxContainer = get_node_or_null("MarginContainer/HBoxContainer") as HBoxContainer

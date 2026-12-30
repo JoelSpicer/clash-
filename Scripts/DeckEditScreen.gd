@@ -18,7 +18,13 @@ func _ready() -> void:
 	AudioManager.play_music("menu_theme")
 	var bg: ColorRect = get_node_or_null("Background") as ColorRect
 	if bg != null:
-		bg.color = Color(UITheme.BG_ALT, 1.0)
+		bg.color = Color(UITheme.get_color("bg"), 1.0)
+	var title_lbl: Label = get_node_or_null("Title") as Label
+	if title_lbl != null:
+		UITheme.apply_display_font(title_lbl, 24)
+		title_lbl.add_theme_color_override("font_color", UITheme.TEXT_PRIMARY)
+		title_lbl.offset_top = 8.0
+		title_lbl.offset_bottom = 38.0
 	var overlay: Node = OVERLAY_SCENE.instantiate()
 	add_child(overlay)
 
@@ -33,9 +39,11 @@ func _ready() -> void:
 		count_label.offset_bottom = -12.0
 		count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		count_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		UITheme.apply_display_font(count_label, 14)
 
 	fight_btn.pressed.connect(_on_fight_pressed)
 	fight_btn.text = "CONTINUE"
+	UITheme.apply_primary_cta(fight_btn, UITheme.accent(), 15)
 	_build_filter_bar()
 	_refresh_grid()
 
@@ -43,11 +51,14 @@ func _ready() -> void:
 func _build_filter_bar() -> void:
 	var scroll: ScrollContainer = get_node_or_null("ScrollContainer") as ScrollContainer
 	if scroll != null:
-		scroll.offset_top = 114.0
+		scroll.offset_top = 104.0
+		scroll.offset_bottom = -48.0
 		scroll.offset_left = 24.0
 		scroll.offset_right = -24.0
 	if card_grid != null:
 		card_grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		card_grid.add_theme_constant_override("h_separation", 14)
+		card_grid.add_theme_constant_override("v_separation", 10)
 
 	var bar: HBoxContainer = HBoxContainer.new()
 	bar.name = "DeckFilterBar"
@@ -57,14 +68,15 @@ func _build_filter_bar() -> void:
 	bar.anchor_right = 1.0
 	bar.anchor_top = 0.0
 	bar.anchor_bottom = 0.0
-	bar.offset_top = 46.0
-	bar.offset_bottom = 78.0
+	bar.offset_top = 42.0
+	bar.offset_bottom = 70.0
 	add_child(bar)
 
 	for f_key: String in ["ALL", "EQUIPPED", "OFFENCE", "DEFENCE"]:
 		var btn: Button = Button.new()
 		btn.text = f_key
-		btn.custom_minimum_size = Vector2(96, 30)
+		btn.custom_minimum_size = Vector2(96, 26)
+		UITheme.apply_sf6_tab(btn, f_key == _active_filter, UITheme.accent(), 12)
 		var cap: String = f_key
 		btn.pressed.connect(func() -> void:
 			AudioManager.play_sfx("ui_click")
@@ -77,14 +89,15 @@ func _build_filter_bar() -> void:
 	var smart_btn: Button = Button.new()
 	smart_btn.name = "SmartHandBtn"
 	smart_btn.text = "CREATE SMART HAND"
-	smart_btn.custom_minimum_size = Vector2(160, 30)
+	smart_btn.custom_minimum_size = Vector2(154, 26)
+	UITheme.apply_sf6_button(smart_btn, UITheme.get_color("border_subtle"), 11, 8, 2)
 	smart_btn.pressed.connect(_on_smart_hand_pressed)
 	bar.add_child(smart_btn)
 
 	_summary_label = Label.new()
 	_summary_label.name = "DeckSummaryLabel"
-	_summary_label.add_theme_font_size_override("font_size", 14)
-	_summary_label.add_theme_color_override("font_color", Color(0.82, 0.82, 0.82))
+	_summary_label.add_theme_font_size_override("font_size", 13)
+	_summary_label.add_theme_color_override("font_color", UITheme.TEXT_MUTED)
 	bar.add_child(_summary_label)
 
 	_deck_stats_bar = DeckStatsBarScript.new()
@@ -92,8 +105,8 @@ func _build_filter_bar() -> void:
 	_deck_stats_bar.anchor_right = 0.92
 	_deck_stats_bar.anchor_top = 0.0
 	_deck_stats_bar.anchor_bottom = 0.0
-	_deck_stats_bar.offset_top = 80.0
-	_deck_stats_bar.offset_bottom = 110.0
+	_deck_stats_bar.offset_top = 74.0
+	_deck_stats_bar.offset_bottom = 100.0
 	add_child(_deck_stats_bar)
 
 
@@ -114,7 +127,8 @@ func _refresh_grid() -> void:
 	for k: String in _filter_buttons.keys():
 		var fb: Button = _filter_buttons[k] as Button
 		if fb != null:
-			fb.text = ("[%s]" % k) if k == _active_filter else k
+			fb.text = k
+			UITheme.apply_sf6_tab(fb, k == _active_filter, UITheme.accent(), 12)
 
 	if RunManager.player_run_data == null:
 		return
@@ -140,14 +154,14 @@ func _refresh_grid() -> void:
 			continue
 
 		var wrapper: Control = Control.new()
-		wrapper.custom_minimum_size = Vector2(180, 240)
+		wrapper.custom_minimum_size = Vector2(174, 224)
 		wrapper.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
 		var disp: Control = CARD_DISPLAY_SCENE.instantiate() as Control
 		wrapper.add_child(disp)
 		disp.call("set_card_data", action)
-		disp.scale = Vector2(0.75, 0.75)
-		disp.position = Vector2(10, 10)
+		disp.scale = Vector2(0.70, 0.70)
+		disp.position = Vector2(10, 6)
 		disp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 		if is_equipped:
@@ -159,11 +173,11 @@ func _refresh_grid() -> void:
 		var cap_disp: Control = disp
 		wrapper.mouse_entered.connect(func() -> void:
 			if is_instance_valid(cap_disp):
-				cap_disp.scale = Vector2(0.79, 0.79)
+				cap_disp.scale = Vector2(0.74, 0.74)
 		)
 		wrapper.mouse_exited.connect(func() -> void:
 			if is_instance_valid(cap_disp):
-				cap_disp.scale = Vector2(0.75, 0.75)
+				cap_disp.scale = Vector2(0.70, 0.70)
 		)
 		wrapper.gui_input.connect(func(ev: InputEvent) -> void:
 			if ev is InputEventMouseButton:
@@ -213,24 +227,15 @@ func _toggle_card(action: ActionData) -> void:
 
 func _add_equipped_badge(parent: Control) -> void:
 	var pill: PanelContainer = PanelContainer.new()
-	var st: StyleBoxFlat = StyleBoxFlat.new()
-	st.bg_color = Color(0.06, 0.06, 0.06, 0.94)
-	st.border_color = Color.WHITE
-	st.set_border_width_all(1)
-	st.set_corner_radius_all(4)
-	st.content_margin_left = 6
-	st.content_margin_right = 6
-	st.content_margin_top = 2
-	st.content_margin_bottom = 2
-	pill.add_theme_stylebox_override("panel", st)
+	pill.add_theme_stylebox_override("panel", UITheme.make_sf6_box(Color(0.06, 0.075, 0.11, 0.96), UITheme.accent(), 2, 0, 6, 2))
 	pill.position = Vector2(46, 0)
 	pill.z_index = 5
 	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	var lbl: Label = Label.new()
 	lbl.text = "IN HAND"
-	lbl.add_theme_font_size_override("font_size", 11)
-	lbl.add_theme_color_override("font_color", Color.WHITE)
+	UITheme.apply_display_font(lbl, 10)
+	lbl.add_theme_color_override("font_color", UITheme.accent())
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pill.add_child(lbl)
 	parent.add_child(pill)

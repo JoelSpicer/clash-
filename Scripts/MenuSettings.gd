@@ -70,8 +70,8 @@ func _make_dark_card(min_width: float = 300.0) -> PanelContainer:
 	panel.custom_minimum_size = Vector2(min_width, 0)
 	panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var st: StyleBoxFlat = StyleBoxFlat.new()
-	st.bg_color = Color(0.038, 0.050, 0.095, 0.94)
-	st.border_color = Color(0.0, 0.76, 0.90, 0.72)
+	st.bg_color = UITheme.get_color("surface")
+	st.border_color = UITheme.get_color("border_subtle")
 	st.set_border_width_all(2)
 	st.set_corner_radius_all(4)
 	st.content_margin_left = 14
@@ -245,6 +245,21 @@ func _setup_combat_speed_and_dev_drawer() -> void:
 	_speed_btn.text = "COMBAT SPEED: %.1f×" % SettingsManager.get_combat_speed()
 	_speed_btn.pressed.connect(_on_cycle_combat_speed)
 	video_vb.add_child(_speed_btn)
+
+	var ui_scale_btn: Button = Button.new()
+	ui_scale_btn.name = "UIScaleBtn"
+	var fmt_scale: Callable = func(m: String) -> String:
+		if m == "pc": return "UI SCALE: COMPACT (PC)"
+		if m == "mobile": return "UI SCALE: LARGE (MOBILE)"
+		return "UI SCALE: AUTO (%s)" % ("PC" if SettingsManager.is_compact_ui() else "MOBILE")
+	ui_scale_btn.text = fmt_scale.call(SettingsManager.get_ui_scale_mode())
+	ui_scale_btn.pressed.connect(func() -> void:
+		var next_m: String = SettingsManager.get_next_ui_scale_mode(SettingsManager.get_ui_scale_mode())
+		SettingsManager.update_ui_scale_mode(next_m)
+		ui_scale_btn.text = fmt_scale.call(next_m)
+		AudioManager.play_sfx("ui_click")
+	)
+	video_vb.add_child(ui_scale_btn)
 
 	var anime_dlc_cb: CheckButton = CheckButton.new()
 	anime_dlc_cb.name = "AnimeDlcToggle"

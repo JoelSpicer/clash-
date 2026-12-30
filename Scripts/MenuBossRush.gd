@@ -47,10 +47,10 @@ func _load_roster() -> void:
 		})
 
 
-func _make_card(border: Color = Color(0.0, 0.76, 0.90, 0.72)) -> PanelContainer:
+func _make_card(border: Color = Color(1.0, 1.0, 1.0, 0.16)) -> PanelContainer:
 	var p: PanelContainer = PanelContainer.new()
 	var s: StyleBoxFlat = StyleBoxFlat.new()
-	s.bg_color = Color(0.038, 0.050, 0.095, 0.94)
+	s.bg_color = UITheme.get_color("surface")
 	s.border_color = border
 	s.set_border_width_all(2)
 	s.set_corner_radius_all(4)
@@ -67,7 +67,7 @@ func _build_shell() -> void:
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 28)
 	margin.add_theme_constant_override("margin_right", 28)
-	margin.add_theme_constant_override("margin_top", 56)
+	margin.add_theme_constant_override("margin_top", 12)
 	margin.add_theme_constant_override("margin_bottom", 14)
 	add_child(margin)
 
@@ -125,7 +125,7 @@ func _build_setup_view() -> void:
 	lvb.add_child(rec)
 
 	_preview_sprite = FighterSpritePreviewScript.new()
-	_preview_sprite.custom_minimum_size = Vector2(200, 210)
+	_preview_sprite.custom_minimum_size = Vector2(180, 175)
 	_preview_sprite.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	lvb.add_child(_preview_sprite)
 
