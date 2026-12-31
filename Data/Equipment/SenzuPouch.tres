@@ -6,8 +6,8 @@
 script = ExtResource("1_script")
 synergy_keywords = Array[String](["Recovery", "Ki", "Ascendant"])
 item_name = "Senzu Pouch"
-description = "+1 Max SP and heal +1 HP after winning a match."
+description = "+1 Starting SP and heal +1 HP after winning a match."
 shop_cost = 24
 expansion_id = "anime_dlc"
-bonus_max_sp = 1
+starting_sp_bonus = 1
 heal_on_win = 1

@@ -512,12 +512,6 @@ func _populate_stats(meta: GlobalSaveData) -> void:
 		{ "k": "IRON GAUNTLET BEST", "v": "%d Streak (%d Wins)" % [int(GauntletStore.load_store().get("best_streak", 0)), int(GauntletStore.load_store().get("total_bouts_won", 0))], "c": Color.WHITE },
 		{ "k": "DAILY CHALLENGE STREAK", "v": "%d Current (%d Best)" % [int(DailyChallengeStore.load_store().get("daily_streak", 0)), int(DailyChallengeStore.load_store().get("best_daily_streak", 0))], "c": Color.WHITE },
 		{ "k": "BOSS RUSH / CUP TROPHIES", "v": "%d Bosses Best  ·  %d Cups" % [int(BossRushStore.load_store().get("best_streak", 0)), int(cs.get("cup_wins", 0))], "c": Color(1.0, 0.86, 0.35) },
-		{ "k": "CLASS MASTERY RANKS", "v": "H:%s (%d) · P:%s (%d)\nQ:%s (%d) · T:%s (%d)" % [
-			AchievementCatalogScript.get_class_mastery_rank(int(wbc.get("Heavy", 0))), int(wbc.get("Heavy", 0)),
-			AchievementCatalogScript.get_class_mastery_rank(int(wbc.get("Patient", 0))), int(wbc.get("Patient", 0)),
-			AchievementCatalogScript.get_class_mastery_rank(int(wbc.get("Quick", 0))), int(wbc.get("Quick", 0)),
-			AchievementCatalogScript.get_class_mastery_rank(int(wbc.get("Technical", 0))), int(wbc.get("Technical", 0)),
-		], "c": Color(0.62, 0.90, 1.0) },
 	]
 
 	for tile: Dictionary in tiles:

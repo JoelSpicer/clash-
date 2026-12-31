@@ -6,7 +6,7 @@
 script = ExtResource("1_script")
 synergy_keywords = Array[String](["Charge", "Discharge", "Ki"])
 item_name = "Ki Scouter"
-description = "Scouts the opponent's opener and start every match with +1 Ki."
+description = "+1 Starting Ki and scout enemy opener."
 shop_cost = 22
 expansion_id = "anime_dlc"
 starting_ki_bonus = 1

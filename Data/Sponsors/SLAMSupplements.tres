@@ -15,6 +15,6 @@ rival_boss_hp_buff = 1
 rival_boss_sp_buff = 1
 rival_reward_currency_bonus = 10
 item_name = "SLAM Supplements"
-description = "+2 Max HP and starts with After-Fight Snacks (+2 HP heal after every win)."
+description = "+2 Max HP and starts with After-Fight Snacks (+1 Heal on Win)."
 bonus_max_hp = 2
 metadata/_custom_type_script = "uid://c45g8d8d4wjtr"

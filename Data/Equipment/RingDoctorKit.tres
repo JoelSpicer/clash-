@@ -5,6 +5,5 @@
 [resource]
 script = ExtResource("1_script")
 item_name = "Ring Doctor Kit"
-description = "+1 Max HP and +2 Heal after winning a bout."
-bonus_max_hp = 1
+description = "Heal +2 HP after winning a match."
 heal_on_win = 2

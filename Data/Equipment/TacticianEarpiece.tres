@@ -6,6 +6,6 @@
 script = ExtResource("1_eq")
 synergy_keywords = Array[String](["Technical", "Draft"])
 item_name = "Tactician Earpiece"
-description = "+1 Starting Opportunity and +1 extra card choice when drafting."
-starting_opportunity = 1
+description = "+1 Extra Draft Option and +1 Reward Reroll."
 extra_draft_options = 1
+starting_rerolls = 1

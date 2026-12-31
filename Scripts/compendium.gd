@@ -19,7 +19,13 @@ const RULES_DEFS: Dictionary = {
 	"Stamina": "Every combatant has a number of stamina points (SP), which is used to keep track of their current stamina as it increases and falls throughout a combat. Stamina can be increased and reduced by you or your opponent’s actions and special abilities.",
 	"Health": "Every combatant has a number of hit points (HP) that they must keep track of. Actions can deal damage to you to reduce your HP, or heal yourself to increase your HP (up to your max HP).",
 	"Momentum": "Momentum keeps track of who has taken the advantage in combat. Each combatant is allocated either high or low numbers to be theirs. Any time a player is in their ‘half’ of the tracker, they have the momentum advantage, and can use offence actions in combat (once their opponent's combo has ended). Example: With a momentum of 8, player 1 is given low numbers, so 1-4, and player 2 is given high numbers, so 5-8. Whenever player 1 would gain momentum, through actions or special abilities, they would decrease the number. Conversely, whenever player 2 would gain momentum, they would increase the number. For example, if momentum is on 2, player 1 has the momentum advantage, and if the momentum was 1, player 2 would first take SP damage if they use fall back actions, or HP if they are out of SP.",
-	"Order of Actions": "When you apply the traits from an action to yourself, please use the following rules:\n• Apply traits from your action to yourself before you apply traits from your opponent’s action to yourself\n• Apply traits that affect the momentum tracker from Offence actions first, then Defence actions."
+	"Order of Actions": "When you apply the traits from an action to yourself, please use the following rules:\n• Apply traits from your action to yourself before you apply traits from your opponent’s action to yourself\n• Apply traits that affect the momentum tracker from Offence actions first, then Defence actions.",
+	"Wall Crush & Supers": "Pushing your opponent past the end of their side of the Momentum tracker triggers a Wall Crush, draining their SP (or dealing HP damage if they are out of SP) plus any bonus Wall Crush damage. Reaching your opponent's wall also unlocks your Super action for the rest of combat (usable once per match).",
+	"Barrier & Thorns": "Temporary Barrier absorbs incoming damage before your HP is reduced. Thorns deals damage back to the attacker whenever they hit you with an attack.",
+	"Ki (Charge & Discharge)": "Anime Expansion mechanic. Charge actions grant Ki (max 3), which persists between clashes until spent. Discharge actions spend all current Ki to boost their listed stat (+1 per Ki spent) and remain playable at 0 Ki at base stats.",
+	"Shadow Clones (Smoke & Ambush)": "Anime Expansion mechanic. Smoke creates a Shadow Clone (max 1). Your Clone absorbs 1 incoming damage, then vanishes. While you have an active Clone, Ambush actions gain Guard Break.",
+	"Traps & Mind Game": "Anime Expansion mechanic. Trap actions place a 1-clash Trap on your opponent (max 1 active at a time). If their next action matches the Trap's condition, they take 1 unblockable damage.",
+	"Battle Controls & Glossary": "• Right-Click any card to open/close the pinned Glossary Drawer\n• [1–9] Play action card   ·   [Tab] / [Q] / [E] Switch Offence / Defence\n• [R] Toggle Heavy Rage   ·   [T] Cycle Technical Stance\n• [I] Inspect Opponent   ·   [L] Toggle Combat Log   ·   [Esc] Pause / Close"
 }
 
 const COMBAT_DEFS: Dictionary = {
@@ -35,14 +41,84 @@ const COMBAT_DEFS: Dictionary = {
 }
 
 const MODES_DEFS: Dictionary = {
-	"The Circuit": "A roguelike tournament ladder with an 10-card active hand limit. Draft new actions, stat boosts, and equipment after each win as you climb through 10 nodes per League. Lose a match and the run ends — conquer the Finals to earn Circuit Tokens and advance to the next League or retire as Champion.\n• [b]Bosses & Boss Traits:[/b] Every League features a Mid-Bracket Mini-Boss (Node 5) and a Finals Champion (Node 10) with procedural Boss Traits — such as Juggernaut, Iron Wall, Blitz Champion, Grandmaster, Berserker, or Tactician — that alter their stats, starting opportunity/SP, and AI style. Scout them on the map or click Inspect during combat to read their active traits.\n• [b]Sponsors & Rival Matches:[/b] Sign a Corporate Sponsor in the Shop Terminal to start runs with unique perks and passive bonuses — at the cost of a corporate downside or a Rival Grudge Match waiting on the tournament bracket. Defeating your Rival awards bonus Circuit Tokens.\n• [b]Training Gyms & Event Rooms:[/b] Branch off the main combat path on the Circuit Map to visit Training Gyms (spend recovery turns for healing or temporary next-fight buffs) and Event Rooms (risk-reward encounters that can grant stats, actions, healing, or tactical edges).",
-	"Quick Match (CPU & Local 2P)": "Jump straight into a standalone one-and-done fight using premade fighters. Pick any preset matchup, choose your Arena, and battle either the CPU (at Easy, Medium, or Hard difficulty) or a second player locally on the same device in Pass-and-Play Hotseat mode.",
-	"Dojo Trials": "Curated interaction drills, class passive showcases, hybrid-card scenarios, and multi-turn tactical puzzles. Learn exactly how Block, Dodge, Parry, Reversal, Guard Break, Wall Crush, Opportunity, and every Class Passive work — and earn first-clear Circuit Tokens for each trial solved.",
-	"Iron Gauntlet": "Endless survival mode! Start at Lv.1 with an 10-card hand and climb an escalating ladder with Boss Modifiers every 3rd bout (and double Boss Modifiers from Bout 9+). Recover HP, upgrade stats, or draft/swap cards at the pitstop between bouts.",
-	"Daily Challenge": "A deterministic 5-bout ladder seeded by today's calendar date with a rotating global combat mutator (Glass Cannon, Wall Crush Frenzy, Stamina Surge, Momentum Surge, or Iron Guard). Clear all 5 bouts for +25 bonus Circuit Tokens and extend your Daily Streak.",
-	"Fight Tape Replays": "Your last 5 completed fights are automatically recorded clash-by-clash. Open Fight Tape from the Game Over screen or the Career & Tapes tab to scrub momentum/HP timelines and inspect the Turning Point clash.",
-	"Online Multiplayer": "Connect to the CLASH multiplayer server to face another player online with premade fighters. Clashes are resolved simultaneously by the authoritative server so both players lock in secretly before reveal."
+	"The Circuit": "A roguelike tournament ladder with a 10-card active hand limit. Draft new actions, stat boosts, and equipment after each win as you climb through 10 nodes per League. Lose a match and the run ends — conquer the Finals to earn Circuit Tokens and advance to the next League or retire as Champion.\n• [b]Bosses & Boss Traits:[/b] Every League features a Mid-Bracket Mini-Boss (Node 5) and a Finals Champion (Node 10) with procedural Boss Traits — such as Juggernaut, Iron Wall, Blitz Champion, Grandmaster, Berserker, or Tactician.\n• [b]Sponsors & Rival Matches:[/b] Sign a Corporate Sponsor (each streamlined to 1–2 focused perks/tradeoffs) to customize your run — watch out for Rival Grudge Matches on the bracket.\n• [b]Training Gyms & Event Rooms:[/b] Branch off the main combat path on the Circuit Map to heal, train, or trigger risk-reward encounters.",
+	"Versus (Local, CPU & Online)": "Jump straight into a 1v1 clash! Choose a class portrait and switch between Rookie, Veteran, and Custom fighter variants. Play P1 vs CPU (with AI difficulty & personality), Local 2P, CPU vs CPU (Spectate), or Online 1v1 (Private or Public rooms, optional 20s Turn Timer & Best-of-3). Toggle Arena Hazards for extra stage spice.",
+	"Dojo Trials": "36 curated interaction drills, class passive showcases, hybrid-card scenarios, and multi-turn tactical puzzles — including a dedicated Expansion Mechanics section for Ki, Shadow Clones, and Traps. Earn first-clear Circuit Tokens for each trial solved.",
+	"Training Lab": "Free-form practice sandbox against a customizable Dummy with Auto-Refill HP/SP, Momentum Pinning, Dummy Behavior presets, and a live Clash Math Inspector.",
+	"Daily Challenge": "A deterministic 5-bout ladder seeded by today's calendar date with a rotating global combat mutator. Clear all 5 bouts for +25 bonus Circuit Tokens and extend your Daily Streak.",
+	"Iron Gauntlet": "Endless survival mode! Start with a 10-card hand and climb an escalating ladder with Boss Modifiers every 3rd bout (and double Boss Modifiers from Bout 9+). Heal, upgrade stats, or draft/swap cards at the pitstop between bouts.",
+	"Boss Rush": "Face all 12 Circuit Bosses back-to-back with any Rookie, Veteran, or Custom fighter! Recover +2 HP and draft a Gear or Heal upgrade after every boss.",
+	"Tournament Cup": "Build an 8-fighter single-elimination bracket from Rookie, Veteran, and Custom fighters! Play your own bouts, Spectate CPU vs CPU live, or Fast-Sim to crown a Cup Champion.",
+	"Sealed Draft": "Draft an 8-card fighter from scratch (1 of 3 random actions × 8 rounds, plus 1 Equipment) and battle in a 5-bout 1P gauntlet or 2P alternating couch draft duel!",
+	"Card Packs & Crafting": "Spend Circuit Tokens on Booster Packs, craft missing cards with Dust (4:1), and chase 3% Foil variants. Includes the Anime Expansion toggle in Settings.",
+	"Fight Tape Replays": "Your last 5 completed fights are automatically recorded clash-by-clash. Open Fight Tape from the Game Over screen or Profile to scrub momentum/HP timelines and inspect the Turning Point clash."
 }
+
+const CLASS_PASSIVES: Array[Dictionary] = [
+	{
+		"type": CharacterData.ClassType.HEAVY,
+		"name": "HEAVY",
+		"stats": "HP 6  ·  SP 4  ·  SPD 1",
+		"passive": "Rage",
+		"accent": Color("ff4d2e"),
+		"dlc": false,
+		"desc": "Toggle [R] Rage to pay SP costs with HP when low. Incoming Tiring drains HP if you have 0 SP."
+	},
+	{
+		"type": CharacterData.ClassType.PATIENT,
+		"name": "PATIENT",
+		"stats": "HP 5  ·  SP 4  ·  SPD 2",
+		"passive": "Bide",
+		"accent": Color("47b8ff"),
+		"dlc": false,
+		"desc": "Taking no damage on a Defence action arms Bide, granting +1 Damage on your next damaging Offence action (does not stack)."
+	},
+	{
+		"type": CharacterData.ClassType.QUICK,
+		"name": "QUICK",
+		"stats": "HP 5  ·  SP 4  ·  SPD 4",
+		"passive": "Combo Flow",
+		"accent": Color("33f0a0"),
+		"dlc": false,
+		"desc": "Every 3rd consecutive Offence action in a combo refunds +1 SP."
+	},
+	{
+		"type": CharacterData.ClassType.TECHNICAL,
+		"name": "TECHNICAL",
+		"stats": "HP 5  ·  SP 4  ·  SPD 3",
+		"passive": "Technique Stance",
+		"accent": Color("a6b8ff"),
+		"dlc": false,
+		"desc": "Use [T] Tech to pay +1 SP and add +Opener, +Tiring 1, or +Momentum 1 to an action."
+	},
+	{
+		"type": CharacterData.ClassType.ASCENDANT,
+		"name": "ASCENDANT",
+		"stats": "HP 5  ·  SP 3  ·  SPD 3",
+		"passive": "Ascended Form (Anime Expansion)",
+		"accent": Color("ffd036"),
+		"dlc": true,
+		"desc": "At 3 Ki (max), all actions cost -1 SP (min 0) and gain +1 Momentum."
+	},
+	{
+		"type": CharacterData.ClassType.SHINOBI,
+		"name": "SHINOBI",
+		"stats": "HP 5  ·  SP 4  ·  SPD 4",
+		"passive": "Shadow Clone (Anime Expansion)",
+		"accent": Color("b26bff"),
+		"dlc": true,
+		"desc": "A clean Dodge creates a Shadow Clone."
+	},
+	{
+		"type": CharacterData.ClassType.DUELIST,
+		"name": "DUELIST",
+		"stats": "HP 5  ·  SP 4  ·  SPD 3",
+		"passive": "Mind Game (Anime Expansion)",
+		"accent": Color("c8ff2e"),
+		"dlc": true,
+		"desc": "When an opponent avoids triggering your active Trap, gain +1 SP."
+	},
+]
 
 # We need the CardDisplay scene to spawn cards
 const CARD_SCENE: PackedScene = preload("res://Scenes/CardDisplay.tscn")
@@ -59,6 +135,7 @@ func _ready() -> void:
 	back_button.pressed.connect(_on_back_pressed)
 
 	# Consolidated calls
+	_build_classes_tab()
 	_populate_section(keyword_container, GameManager.KEYWORD_DEFS)
 	_populate_section(rules_container, RULES_DEFS)
 	_populate_section(combat_container, COMBAT_DEFS)
@@ -88,10 +165,10 @@ func _apply_modern_panel_chrome() -> void:
 		tab_container.anchor_top = 0.0
 		tab_container.anchor_right = 1.0
 		tab_container.anchor_bottom = 1.0
-		tab_container.offset_left = 36.0
-		tab_container.offset_right = -36.0
-		tab_container.offset_top = 68.0 if is_overlay else 64.0
-		tab_container.offset_bottom = -20.0 if is_overlay else -16.0
+		tab_container.offset_left = 24.0
+		tab_container.offset_right = -24.0
+		tab_container.offset_top = 60.0 if is_overlay else 12.0
+		tab_container.offset_bottom = -16.0 if is_overlay else -12.0
 
 		var panel_st: StyleBoxFlat = StyleBoxFlat.new()
 		panel_st.bg_color = UITheme.get_color("surface")
@@ -320,6 +397,88 @@ func _on_back_pressed() -> void:
 	else:
 		# Go back to Main Menu
 		SceneLoader.change_scene("res://Scenes/MainMenu.tscn")
+
+func _build_classes_tab() -> void:
+	if tab_container == null or tab_container.get_node_or_null("Classes") != null:
+		return
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.name = "Classes"
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+
+	var margin: MarginContainer = MarginContainer.new()
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	margin.add_theme_constant_override("margin_left", 14)
+	margin.add_theme_constant_override("margin_right", 14)
+	margin.add_theme_constant_override("margin_top", 12)
+	margin.add_theme_constant_override("margin_bottom", 12)
+	scroll.add_child(margin)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.add_theme_constant_override("separation", 8)
+	margin.add_child(vb)
+
+	var anime_on: bool = true if SettingsManager == null else SettingsManager.is_anime_dlc_enabled()
+	for info: Dictionary in CLASS_PASSIVES:
+		if bool(info.get("dlc", false)) and not anime_on:
+			continue
+		var acc: Color = info["accent"] as Color
+		var card: PanelContainer = PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.add_theme_stylebox_override("panel", UITheme.make_sf6_box(Color(0.08, 0.095, 0.14, 0.94), acc, 0, 4, 12, 8))
+
+		var hb: HBoxContainer = HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 12)
+		card.add_child(hb)
+
+		var cdef: ClassDefinition = ClassFactory.class_registry.get(info["type"] as CharacterData.ClassType) as ClassDefinition
+		var port: TextureRect = TextureRect.new()
+		port.custom_minimum_size = Vector2(54, 54)
+		port.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		port.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		port.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		if cdef != null and cdef.portrait != null:
+			port.texture = cdef.portrait
+		hb.add_child(port)
+
+		var info_vb: VBoxContainer = VBoxContainer.new()
+		info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info_vb.add_theme_constant_override("separation", 3)
+		hb.add_child(info_vb)
+
+		var hdr_hb: HBoxContainer = HBoxContainer.new()
+		hdr_hb.add_theme_constant_override("separation", 10)
+		info_vb.add_child(hdr_hb)
+
+		var nm_lbl: Label = Label.new()
+		nm_lbl.text = "%s  —  %s" % [str(info["name"]), str(info["passive"])]
+		UITheme.apply_display_font(nm_lbl, 15)
+		nm_lbl.add_theme_color_override("font_color", acc)
+		hdr_hb.add_child(nm_lbl)
+
+		var spc: Control = Control.new()
+		spc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hdr_hb.add_child(spc)
+
+		var stat_lbl: Label = Label.new()
+		stat_lbl.text = str(info["stats"])
+		UITheme.apply_display_font(stat_lbl, 12)
+		stat_lbl.add_theme_color_override("font_color", UITheme.TEXT_MUTED)
+		hdr_hb.add_child(stat_lbl)
+
+		var desc_lbl: Label = Label.new()
+		desc_lbl.text = str(info["desc"])
+		desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		desc_lbl.add_theme_font_size_override("font_size", 13)
+		desc_lbl.add_theme_color_override("font_color", UITheme.TEXT_PRIMARY)
+		info_vb.add_child(desc_lbl)
+
+		vb.add_child(card)
+
+	tab_container.add_child(scroll)
+
 
 func _populate_section(container: Control, data: Dictionary) -> void:
 	if container is VBoxContainer:

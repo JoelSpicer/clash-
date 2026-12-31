@@ -12,7 +12,6 @@ var _env_popup: Control
 
 var momentum_slots: Array[Panel] = []
 var _momentum_tweens: Dictionary = {}
-var _wall_pulse_tween: Tween = null
 var _momentum_preview_slot: int = 0
 var _sf6_strip: SF6WidgetsScript.MomentumStrip = null
 

@@ -35,7 +35,7 @@ func setup(
 var _glossary_card_name: String = ""
 
 
-func show_card_preview(card: ActionData, effective_cost: int, diff_bbcode: String = "", show_glossary: bool = false) -> void:
+func show_card_preview(card: ActionData, _effective_cost: int, diff_bbcode: String = "", show_glossary: bool = false) -> void:
 	if card == null:
 		return
 	# SF6 layout: keep the arena unobstructed — never pop up the separate floating card preview on hover.

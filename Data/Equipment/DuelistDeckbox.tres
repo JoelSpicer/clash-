@@ -6,8 +6,7 @@
 script = ExtResource("1_s")
 synergy_keywords = Array[String](["Trap", "Duelist"])
 item_name = "Duelist Deckbox"
-description = "+1 Max HP and +1 extra draft option after matches."
+description = "+1 Extra Draft Option after matches."
 shop_cost = 20
 expansion_id = "anime_dlc"
-bonus_max_hp = 1
 extra_draft_options = 1

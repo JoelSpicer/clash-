@@ -6,6 +6,6 @@
 script = ExtResource("1_eq")
 synergy_keywords = Array[String](["Heavy", "Wall Crush"])
 item_name = "Cage Brawler Wraps"
-description = "+1 Damage on attacks and +1 bonus Wall Crush damage."
+description = "+1 Damage, but -1 Max SP."
 damage_modifier = 1
-wall_crush_damage_bonus = 1
+bonus_max_sp = -1

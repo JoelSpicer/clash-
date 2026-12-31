@@ -5,6 +5,6 @@
 [resource]
 script = ExtResource("1_04fcc")
 item_name = "After-Fight Snacks"
-description = "Heal 2HP on a win."
-heal_on_win = 2
+description = "Heal +1 HP after winning a match."
+heal_on_win = 1
 metadata/_custom_type_script = "uid://b3y0gojixwh16"

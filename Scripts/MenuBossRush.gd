@@ -3,6 +3,7 @@ extends Control
 const BossRushStoreScript = preload("res://Scripts/Meta/BossRushStore.gd")
 const CustomFighterStoreScript = preload("res://Scripts/Meta/CustomFighterStore.gd")
 const FighterSpritePreviewScript = preload("res://Scripts/UI/FighterSpritePreview.gd")
+const SF6RosterSelectorScript = preload("res://Scripts/UI/SF6RosterSelector.gd")
 
 const PRESETS_DIR: String = "res://Data/Presets/"
 const ARENA_OPTIONS: Array[String] = ["Random", "Cage", "Ring", "Subway", "Dojo", "Rooftop", "Street", "Colosseum"]
@@ -12,7 +13,8 @@ var _roster: Array[Dictionary] = []
 var _store: Dictionary = {}
 var _root_vb: VBoxContainer = null
 var _body_holder: Control = null
-var _fighter_opt: OptionButton = null
+var _fighter_selector: VBoxContainer = null
+var _selected_roster_idx: int = 0
 var _arena_opt: OptionButton = null
 var _diff_opt: OptionButton = null
 var _preview_sprite: FighterSpritePreview = null
@@ -156,15 +158,16 @@ func _build_setup_view() -> void:
 
 	var flbl: Label = Label.new()
 	flbl.text = "YOUR FIGHTER"
-	flbl.add_theme_font_size_override("font_size", 12)
-	flbl.add_theme_color_override("font_color", Color(0.75, 0.75, 0.75))
+	UITheme.apply_display_font(flbl, 12)
+	flbl.add_theme_color_override("font_color", UITheme.TEXT_MUTED)
 	rvb.add_child(flbl)
 
-	_fighter_opt = OptionButton.new()
-	for entry: Dictionary in _roster:
-		_fighter_opt.add_item(str(entry["label"]))
-	_fighter_opt.item_selected.connect(_on_fighter_selected)
-	rvb.add_child(_fighter_opt)
+	_fighter_selector = SF6RosterSelectorScript.new()
+	rvb.add_child(_fighter_selector)
+	_fighter_selector.setup(_roster, UITheme.OFFENCE_COL, _selected_roster_idx)
+	_fighter_selector.fighter_selected.connect(func(r_idx: int, _entry: Dictionary) -> void:
+		_on_fighter_selected(r_idx)
+	)
 
 	var albl: Label = Label.new()
 	albl.text = "ARENA"
@@ -193,27 +196,30 @@ func _build_setup_view() -> void:
 
 	var start_btn: Button = Button.new()
 	start_btn.text = "ENTER BOSS RUSH"
-	start_btn.custom_minimum_size = Vector2(0, 48)
-	start_btn.add_theme_font_size_override("font_size", 16)
+	start_btn.custom_minimum_size = Vector2(0, 46)
+	UITheme.apply_primary_cta(start_btn, UITheme.accent(), 16)
 	start_btn.pressed.connect(_on_start_run)
 	rvb.add_child(start_btn)
 
 	if not _roster.is_empty():
-		_on_fighter_selected(0)
+		_on_fighter_selected(_selected_roster_idx)
 
 
 func _on_fighter_selected(idx: int) -> void:
-	if _preview_sprite == null or idx < 0 or idx >= _roster.size():
+	_selected_roster_idx = clampi(idx, 0, maxi(0, _roster.size() - 1))
+	if _preview_sprite == null or _roster.is_empty():
 		return
-	var ch: CharacterData = BossRushStoreScript.build_fighter_from_slot(_roster[idx])
+	var entry: Dictionary = _roster[_selected_roster_idx]
+	var ch: CharacterData = BossRushStoreScript.build_fighter_from_slot(entry)
 	if ch != null:
 		_preview_sprite.set_fighter(ch, false, &"idle")
+		_preview_sprite.modulate = Color(1.0, 0.92, 0.72) if SF6RosterSelectorScript.is_veteran_entry(entry) else Color.WHITE
 
 
 func _on_start_run() -> void:
 	if _roster.is_empty():
 		return
-	var slot: Dictionary = _roster[clampi(_fighter_opt.selected, 0, _roster.size() - 1)]
+	var slot: Dictionary = _roster[clampi(_selected_roster_idx, 0, _roster.size() - 1)]
 	var arena: String = ARENA_OPTIONS[clampi(_arena_opt.selected, 0, ARENA_OPTIONS.size() - 1)]
 	var diff: int = clampi(_diff_opt.selected, 0, DIFF_LABELS.size() - 1)
 	_store = BossRushStoreScript.start_run(_store, slot, arena, diff)

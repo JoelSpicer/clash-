@@ -6,6 +6,5 @@
 script = ExtResource("1_eq")
 synergy_keywords = Array[String](["Circuit", "Technical"])
 item_name = "High-Roller Dice"
-description = "+2 Reward Rerolls and +1 Starting Opportunity every match."
-starting_opportunity = 1
+description = "+2 Reward Rerolls."
 starting_rerolls = 2

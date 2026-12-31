@@ -6,6 +6,5 @@
 script = ExtResource("1_eq")
 synergy_keywords = Array[String](["Momentum", "Heavy"])
 item_name = "Cornerstone Boots"
-description = "+1 Starting Opportunity and +1 bonus Wall Crush damage."
+description = "+1 Starting Opportunity."
 starting_opportunity = 1
-wall_crush_damage_bonus = 1

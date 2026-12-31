@@ -9,11 +9,9 @@
 script = ExtResource("1_script")
 synergy_keywords = Array[String](["Charge", "Discharge", "Ascendant"])
 item_name = "Turtle School Dojo"
-description = "+1 Max SP, start matches with +1 Ki, and begin with Spirit Beads."
+description = "+1 Starting Ki and starts with Spirit Beads."
 shop_cost = 0
 expansion_id = "anime_dlc"
-bonus_max_sp = 1
-starting_ki_bonus = 1
 flavor_quote = "\"Work hard, study well, and push past your limits.\""
 starting_equipment = Array[ExtResource("2_eq")]([ExtResource("4_beads")])
 starting_cards = Array[ExtResource("3_act")]([])
@@ -22,3 +20,4 @@ rival_custom_intro = "Let's see if your Ki training holds up!"
 rival_boss_hp_buff = 2
 rival_boss_sp_buff = 1
 rival_reward_currency_bonus = 10
+starting_ki_bonus = 1

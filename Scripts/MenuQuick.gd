@@ -6,9 +6,21 @@ const DIFFICULTY_LABELS: Array[String] = ["Very Easy", "Easy", "Medium", "Hard",
 const AI_STYLE_OPTIONS: Array[String] = ["Auto", "Balanced", "Aggressive", "Defensive", "Trickster", "Adaptive"]
 const CustomFighterStoreScript = preload("res://Scripts/Meta/CustomFighterStore.gd")
 const FighterSpritePreviewScript = preload("res://Scripts/UI/FighterSpritePreview.gd")
+const SF6WidgetsScript = preload("res://Scripts/UI/SF6Widgets.gd")
 
 enum MatchMode { P1_VS_CPU = 0, CPU_VS_CPU = 1, LOCAL_2P = 2, ONLINE_1V1 = 3 }
 
+const CLASS_ACCENTS: Dictionary = {
+	CharacterData.ClassType.HEAVY: Color("ff4d2e"),
+	CharacterData.ClassType.PATIENT: Color("47b8ff"),
+	CharacterData.ClassType.QUICK: Color("33f0a0"),
+	CharacterData.ClassType.TECHNICAL: Color("a6b8ff"),
+	CharacterData.ClassType.ASCENDANT: Color("ffd036"),
+	CharacterData.ClassType.SHINOBI: Color("b26bff"),
+	CharacterData.ClassType.DUELIST: Color("c8ff2e"),
+}
+
+# Legacy @onready refs kept alive for syncing & network callbacks
 @onready var margin_container: MarginContainer = $MarginContainer
 @onready var main_hbox: HBoxContainer = $MarginContainer/HBoxContainer
 @onready var p1_column: VBoxContainer = $MarginContainer/HBoxContainer/P1_Column
@@ -46,14 +58,38 @@ var _local_server_toggle: CheckButton = null
 var _online_status_lbl: Label = null
 var _hazards_toggle: CheckButton = null
 
+# --- SF6 CLASS-FIRST SELECTOR STATE ---
+var _sf6_vs_root: Control = null
+var _active_pick_side: int = 1
+var _p1_class_key: int = 0   # ClassType int, or -1 for CUSTOM
+var _p2_class_key: int = 1
+var _p1_pick_btn: Button = null
+var _p2_pick_btn: Button = null
+var _p1_name_lbl: Label = null
+var _p1_tier_lbl: Label = null
+var _p1_hp_bar: SF6WidgetsScript.SkewBar = null
+var _p1_sp_bar: SF6WidgetsScript.SkewBar = null
+var _p1_meta_lbl: Label = null
+var _p1_variant_row: HBoxContainer = null
+
+var _p2_fighter_box: VBoxContainer = null
+var _p2_name_lbl: Label = null
+var _p2_tier_lbl: Label = null
+var _p2_hp_bar: SF6WidgetsScript.SkewBar = null
+var _p2_sp_bar: SF6WidgetsScript.SkewBar = null
+var _p2_meta_lbl: Label = null
+var _p2_variant_row: HBoxContainer = null
+var _roster_strip_row: HBoxContainer = null
+var _roster_tiles: Dictionary = {} # class_key (int or -1) -> Button
+
 
 func _ready() -> void:
+	clip_contents = true
 	_load_roster()
 	_setup_match_options()
 	_add_custom_builder_button()
-	_setup_sprite_previews()
 	_build_online_panel()
-	_apply_responsive_layout()
+	_build_sf6_versus_select()
 
 	if NetworkManager != null and NetworkManager.pending_online_lobby:
 		_match_mode = MatchMode.ONLINE_1V1
@@ -65,14 +101,15 @@ func _ready() -> void:
 	else:
 		_match_mode = MatchMode.P1_VS_CPU
 
-	_populate_roster_dropdown(p2_option, roster_entries)
-	if roster_entries.size() > 1:
-		p2_option.selected = 1
-	elif roster_entries.size() > 0:
-		p2_option.selected = 0
+	var playable: Array[CharacterData.ClassType] = ClassFactory.get_playable_classes()
+	if playable.size() > 0:
+		_p1_class_key = int(playable[0])
+	if playable.size() > 1:
+		_p2_class_key = int(playable[1])
+	elif playable.size() > 0:
+		_p2_class_key = int(playable[0])
 
-	p1_option.item_selected.connect(func(_idx: int) -> void: _update_previews())
-	p2_option.item_selected.connect(func(_idx: int) -> void: _update_previews())
+	_populate_roster_dropdown(p2_option, roster_entries)
 	fight_btn.pressed.connect(_on_fight_pressed)
 	p2_mode_btn.pressed.connect(_on_p2_mode_toggle)
 
@@ -86,7 +123,10 @@ func _ready() -> void:
 		NetworkManager.server_notice_received.connect(_on_server_notice_received)
 
 	_update_p2_mode_visuals()
-	_update_previews()
+	_select_class_for_side(1, _p1_class_key, false)
+	_select_class_for_side(2, _p2_class_key, false)
+	_rebuild_roster_strip()
+	_refresh_pick_buttons()
 
 	if NetworkManager != null and NetworkManager.last_server_notice != "" and _match_mode == MatchMode.ONLINE_1V1:
 		_set_online_status(NetworkManager.last_server_notice, Color.SALMON)
@@ -103,136 +143,475 @@ func _exit_tree() -> void:
 		NetworkManager.server_notice_received.disconnect(_on_server_notice_received)
 
 
-func _apply_responsive_layout() -> void:
-	var is_compact: bool = SettingsManager != null and SettingsManager.is_compact_ui()
+func _make_lbl(txt: String, sz: int, col: Color, display: bool = false, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> Label:
+	var l: Label = Label.new()
+	l.text = txt
+	l.horizontal_alignment = align
+	l.add_theme_color_override("font_color", col)
+	if display:
+		UITheme.apply_display_font(l, sz)
+	else:
+		l.add_theme_font_size_override("font_size", sz)
+	return l
+
+
+func _build_sf6_versus_select() -> void:
 	if margin_container != null:
-		margin_container.add_theme_constant_override("margin_left", 20 if is_compact else 14)
-		margin_container.add_theme_constant_override("margin_right", 20 if is_compact else 14)
-		margin_container.add_theme_constant_override("margin_top", 12)
-		margin_container.add_theme_constant_override("margin_bottom", 10)
+		margin_container.visible = false
+	var c: bool = true if SettingsManager == null else SettingsManager.is_compact_ui()
+	var strip_h: float = 96.0 if c else 112.0
 
-	if main_hbox != null:
-		main_hbox.add_theme_constant_override("separation", 16 if is_compact else 20)
-		var col_cards: Array[Array] = [
-			[p1_column, "P1 FIGHTER", UITheme.OFFENCE_COL, 1.05],
-			[vs_column, "VERSUS CONFIG", UITheme.accent(), 0.90],
-			[p2_column, "OPPONENT / ONLINE", UITheme.DEFENCE_COL, 1.05],
-		]
-		for spec: Array in col_cards:
-			var col: Control = spec[0] as Control
-			if col == null or col.get_parent() != main_hbox:
-				continue
-			var idx: int = col.get_index()
-			var card: PanelContainer = PanelContainer.new()
-			UITheme.apply_sf6_card(card, spec[2] as Color, 3, 2, 12, 10)
-			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-			card.size_flags_stretch_ratio = float(spec[3])
-			card.clip_contents = true
+	_sf6_vs_root = Control.new()
+	_sf6_vs_root.name = "SF6VersusRoot"
+	_sf6_vs_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_sf6_vs_root)
 
-			var vb: VBoxContainer = VBoxContainer.new()
-			vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
-			vb.add_theme_constant_override("separation", 6)
-			card.add_child(vb)
+	# --- TOP SPLIT STAGE ---
+	var stage_hb: HBoxContainer = HBoxContainer.new()
+	stage_hb.set_anchors_preset(Control.PRESET_FULL_RECT)
+	stage_hb.offset_left = 18.0
+	stage_hb.offset_right = -18.0
+	stage_hb.offset_top = 10.0
+	stage_hb.offset_bottom = -(strip_h + 14.0)
+	stage_hb.add_theme_constant_override("separation", 12)
+	_sf6_vs_root.add_child(stage_hb)
 
-			var hdr: Label = Label.new()
-			hdr.text = str(spec[1])
-			hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			UITheme.apply_display_font(hdr, 14 if is_compact else 16)
-			hdr.add_theme_color_override("font_color", spec[2] as Color)
-			vb.add_child(hdr)
+	# P1 Card
+	var p1_card: PanelContainer = PanelContainer.new()
+	p1_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p1_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	UITheme.apply_sf6_card(p1_card, UITheme.OFFENCE_COL, 4, 2, 12, 10)
+	p1_card.clip_contents = true
+	stage_hb.add_child(p1_card)
 
-			var sep: ColorRect = ColorRect.new()
-			sep.custom_minimum_size = Vector2(0, 1)
-			sep.color = Color(1.0, 1.0, 1.0, 0.14)
-			vb.add_child(sep)
+	var p1_vb: VBoxContainer = VBoxContainer.new()
+	p1_vb.add_theme_constant_override("separation", 6)
+	p1_card.add_child(p1_vb)
 
-			main_hbox.add_child(card)
-			main_hbox.move_child(card, idx)
-			col.reparent(vb)
-			col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var p1_hdr: HBoxContainer = HBoxContainer.new()
+	p1_hdr.add_theme_constant_override("separation", 8)
+	p1_vb.add_child(p1_hdr)
+	var p1_tag: Button = Button.new()
+	p1_tag.text = "P1"
+	p1_tag.focus_mode = Control.FOCUS_NONE
+	UITheme.apply_sf6_button(p1_tag, UITheme.OFFENCE_COL, 12, 8, 2)
+	p1_tag.pressed.connect(func() -> void: _set_active_pick_side(1))
+	p1_hdr.add_child(p1_tag)
+	_p1_name_lbl = _make_lbl("P1 FIGHTER", 20 if c else 24, UITheme.TEXT_PRIMARY, true)
+	_p1_name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_p1_name_lbl.clip_text = true
+	p1_hdr.add_child(_p1_name_lbl)
+	_p1_tier_lbl = _make_lbl("ROOKIE", 12, UITheme.accent(), true)
+	p1_hdr.add_child(_p1_tier_lbl)
 
-	if p1_column != null:
-		p1_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		p1_column.custom_minimum_size = Vector2(210.0, 0.0)
-		p1_column.add_theme_constant_override("separation", 8)
+	_p1_sprite_preview = FighterSpritePreviewScript.new()
+	_p1_sprite_preview.name = "P1SpritePreview"
+	_p1_sprite_preview.custom_minimum_size = Vector2(0, 140 if c else 160)
+	_p1_sprite_preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_p1_sprite_preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	p1_vb.add_child(_p1_sprite_preview)
 
-	if p2_column != null:
-		p2_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		p2_column.custom_minimum_size = Vector2(210.0, 0.0)
-		p2_column.add_theme_constant_override("separation", 8)
+	var p1_bars: VBoxContainer = VBoxContainer.new()
+	p1_bars.add_theme_constant_override("separation", 4)
+	p1_vb.add_child(p1_bars)
+	_p1_hp_bar = SF6WidgetsScript.SkewBar.new()
+	_p1_hp_bar.custom_minimum_size = Vector2(0, 10)
+	_p1_hp_bar.fill_color = UITheme.OFFENCE_COL
+	p1_bars.add_child(_p1_hp_bar)
+	_p1_sp_bar = SF6WidgetsScript.SkewBar.new()
+	_p1_sp_bar.custom_minimum_size = Vector2(0, 8)
+	_p1_sp_bar.fill_color = UITheme.DEFENCE_COL
+	p1_bars.add_child(_p1_sp_bar)
 
-	if vs_column != null:
-		vs_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		vs_column.custom_minimum_size = Vector2(196.0, 0.0)
-		vs_column.add_theme_constant_override("separation", 7)
+	_p1_meta_lbl = _make_lbl("", 11, UITheme.TEXT_MUTED, false, HORIZONTAL_ALIGNMENT_CENTER)
+	_p1_meta_lbl.clip_text = true
+	p1_vb.add_child(_p1_meta_lbl)
 
-	for opt: OptionButton in [p1_option, p2_option]:
-		if opt != null:
-			opt.fit_to_longest_item = false
-			opt.clip_text = true
-			opt.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			opt.custom_minimum_size = Vector2(180.0, 34.0)
-			opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_p1_variant_row = HBoxContainer.new()
+	_p1_variant_row.name = "P1VariantPills"
+	_p1_variant_row.add_theme_constant_override("separation", 6)
+	p1_vb.add_child(_p1_variant_row)
+
+	# Center Versus Config Card
+	var mid_card: PanelContainer = PanelContainer.new()
+	mid_card.custom_minimum_size = Vector2(232, 0)
+	mid_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	UITheme.apply_sf6_card(mid_card, UITheme.accent(), 3, 2, 10, 8)
+	stage_hb.add_child(mid_card)
+
+	var mid_vb: VBoxContainer = VBoxContainer.new()
+	mid_vb.add_theme_constant_override("separation", 6)
+	mid_card.add_child(mid_vb)
+
+	var pick_row: HBoxContainer = HBoxContainer.new()
+	pick_row.add_theme_constant_override("separation", 6)
+	mid_vb.add_child(pick_row)
+	_p1_pick_btn = Button.new()
+	_p1_pick_btn.text = "PICK P1"
+	_p1_pick_btn.focus_mode = Control.FOCUS_NONE
+	_p1_pick_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_p1_pick_btn.pressed.connect(func() -> void: _set_active_pick_side(1))
+	pick_row.add_child(_p1_pick_btn)
+	_p2_pick_btn = Button.new()
+	_p2_pick_btn.text = "PICK P2"
+	_p2_pick_btn.focus_mode = Control.FOCUS_NONE
+	_p2_pick_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_p2_pick_btn.pressed.connect(func() -> void: _set_active_pick_side(2))
+	pick_row.add_child(_p2_pick_btn)
 
 	if p2_mode_btn != null:
+		p2_mode_btn.reparent(mid_vb)
+		p2_mode_btn.custom_minimum_size = Vector2(0, 32)
 		p2_mode_btn.clip_text = true
 		p2_mode_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		p2_mode_btn.custom_minimum_size = Vector2(180.0, 34.0)
-		p2_mode_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		UITheme.apply_sf6_button(p2_mode_btn, UITheme.DEFENCE_COL, 13)
+		UITheme.apply_sf6_button(p2_mode_btn, UITheme.DEFENCE_COL, 11, 6, 3)
 
-	for lbl: Label in [p1_stats_label, p2_stats_label]:
-		if lbl != null:
-			lbl.custom_minimum_size = Vector2(180.0, 52.0)
-			lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if arena_option != null:
+		arena_option.reparent(mid_vb)
+		arena_option.custom_minimum_size = Vector2(0, 30)
+		arena_option.fit_to_longest_item = false
+		arena_option.clip_text = true
+	if _hazards_toggle != null:
+		_hazards_toggle.reparent(mid_vb)
+		_hazards_toggle.custom_minimum_size = Vector2(0, 24)
+	if diff_label != null:
+		diff_label.reparent(mid_vb)
+		UITheme.apply_display_font(diff_label, 11)
+		diff_label.add_theme_color_override("font_color", UITheme.TEXT_MUTED)
+	if difficulty_option != null:
+		difficulty_option.reparent(mid_vb)
+		difficulty_option.custom_minimum_size = Vector2(0, 30)
+		difficulty_option.fit_to_longest_item = false
+		difficulty_option.clip_text = true
+	if _ai_style_opt != null:
+		_ai_style_opt.reparent(mid_vb)
+		_ai_style_opt.custom_minimum_size = Vector2(0, 30)
+		_ai_style_opt.fit_to_longest_item = false
+		_ai_style_opt.clip_text = true
 
-	for opt_c: OptionButton in [arena_option, difficulty_option, _ai_style_opt]:
-		if opt_c != null:
-			opt_c.fit_to_longest_item = false
-			opt_c.clip_text = true
-			opt_c.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			opt_c.custom_minimum_size = Vector2(180.0, 32.0)
-			opt_c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-
-	if fight_btn != null:
-		fight_btn.custom_minimum_size = Vector2(180.0, 46.0 if is_compact else 52.0)
-		fight_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		UITheme.apply_primary_cta(fight_btn, UITheme.accent(), 18 if is_compact else 20)
+	var spc: Control = Control.new()
+	spc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	mid_vb.add_child(spc)
 
 	if builder_btn != null:
-		builder_btn.custom_minimum_size = Vector2(180.0, 34.0)
-		builder_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		UITheme.apply_sf6_button(builder_btn, UITheme.get_color("border_subtle"), 13)
+		builder_btn.reparent(mid_vb)
+		builder_btn.custom_minimum_size = Vector2(0, 30)
+		UITheme.apply_sf6_button(builder_btn, UITheme.get_color("border_subtle"), 11, 6, 3)
+
+	if fight_btn != null:
+		fight_btn.reparent(mid_vb)
+		fight_btn.custom_minimum_size = Vector2(0, 44)
+		UITheme.apply_primary_cta(fight_btn, UITheme.accent(), 18)
+
+	# P2 / Online Card
+	var p2_card: PanelContainer = PanelContainer.new()
+	p2_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p2_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	UITheme.apply_sf6_card(p2_card, UITheme.DEFENCE_COL, 4, 2, 12, 10)
+	p2_card.clip_contents = true
+	stage_hb.add_child(p2_card)
+
+	var p2_outer_vb: VBoxContainer = VBoxContainer.new()
+	p2_outer_vb.add_theme_constant_override("separation", 6)
+	p2_card.add_child(p2_outer_vb)
+
+	_p2_fighter_box = VBoxContainer.new()
+	_p2_fighter_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_p2_fighter_box.add_theme_constant_override("separation", 6)
+	p2_outer_vb.add_child(_p2_fighter_box)
+
+	var p2_hdr: HBoxContainer = HBoxContainer.new()
+	p2_hdr.add_theme_constant_override("separation", 8)
+	_p2_fighter_box.add_child(p2_hdr)
+	_p2_tier_lbl = _make_lbl("ROOKIE", 12, UITheme.DEFENCE_COL, true)
+	p2_hdr.add_child(_p2_tier_lbl)
+	_p2_name_lbl = _make_lbl("P2 FIGHTER", 20 if c else 24, UITheme.TEXT_PRIMARY, true, HORIZONTAL_ALIGNMENT_RIGHT)
+	_p2_name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_p2_name_lbl.clip_text = true
+	p2_hdr.add_child(_p2_name_lbl)
+	var p2_tag: Button = Button.new()
+	p2_tag.text = "P2"
+	p2_tag.focus_mode = Control.FOCUS_NONE
+	UITheme.apply_sf6_button(p2_tag, UITheme.DEFENCE_COL, 12, 8, 2)
+	p2_tag.pressed.connect(func() -> void: _set_active_pick_side(2))
+	p2_hdr.add_child(p2_tag)
+
+	_p2_sprite_preview = FighterSpritePreviewScript.new()
+	_p2_sprite_preview.name = "P2SpritePreview"
+	_p2_sprite_preview.custom_minimum_size = Vector2(0, 140 if c else 160)
+	_p2_sprite_preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_p2_sprite_preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_p2_fighter_box.add_child(_p2_sprite_preview)
+
+	var p2_bars: VBoxContainer = VBoxContainer.new()
+	p2_bars.add_theme_constant_override("separation", 4)
+	_p2_fighter_box.add_child(p2_bars)
+	_p2_hp_bar = SF6WidgetsScript.SkewBar.new()
+	_p2_hp_bar.custom_minimum_size = Vector2(0, 10)
+	_p2_hp_bar.drain_from_left = true
+	_p2_hp_bar.fill_color = Color("b26bff")
+	p2_bars.add_child(_p2_hp_bar)
+	_p2_sp_bar = SF6WidgetsScript.SkewBar.new()
+	_p2_sp_bar.custom_minimum_size = Vector2(0, 8)
+	_p2_sp_bar.drain_from_left = true
+	_p2_sp_bar.fill_color = UITheme.DEFENCE_COL
+	p2_bars.add_child(_p2_sp_bar)
+
+	_p2_meta_lbl = _make_lbl("", 11, UITheme.TEXT_MUTED, false, HORIZONTAL_ALIGNMENT_CENTER)
+	_p2_meta_lbl.clip_text = true
+	_p2_fighter_box.add_child(_p2_meta_lbl)
+
+	_p2_variant_row = HBoxContainer.new()
+	_p2_variant_row.name = "P2VariantPills"
+	_p2_variant_row.add_theme_constant_override("separation", 6)
+	_p2_fighter_box.add_child(_p2_variant_row)
+
+	if _online_panel != null:
+		_online_panel.reparent(p2_outer_vb)
+		_online_panel.visible = false
+
+	# --- BOTTOM CLASS ROSTER STRIP (7 Unique Portraits + CUSTOM) ---
+	var strip_panel: PanelContainer = PanelContainer.new()
+	strip_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	strip_panel.offset_left = 18.0
+	strip_panel.offset_right = -18.0
+	strip_panel.offset_top = -(strip_h + 6.0)
+	strip_panel.offset_bottom = -6.0
+	strip_panel.add_theme_stylebox_override("panel", UITheme.make_sf6_box(Color(0.06, 0.075, 0.11, 0.92), Color(1.0, 1.0, 1.0, 0.12), 0, 0, 10, 6))
+	_sf6_vs_root.add_child(strip_panel)
+
+	_roster_strip_row = HBoxContainer.new()
+	_roster_strip_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_roster_strip_row.add_theme_constant_override("separation", 8)
+	strip_panel.add_child(_roster_strip_row)
 
 
-func _setup_sprite_previews() -> void:
-	if p1_portrait != null and _p1_sprite_preview == null:
-		_p1_sprite_preview = FighterSpritePreviewScript.new()
-		_p1_sprite_preview.name = "P1SpritePreview"
-		_p1_sprite_preview.custom_minimum_size = Vector2(180.0, 185.0)
-		_p1_sprite_preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_p1_sprite_preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		var p1_parent: Node = p1_portrait.get_parent()
-		if p1_parent != null:
-			p1_parent.add_child(_p1_sprite_preview)
-			p1_parent.move_child(_p1_sprite_preview, p1_portrait.get_index())
-			p1_portrait.visible = false
+func _set_active_pick_side(side: int) -> void:
+	if _match_mode == MatchMode.ONLINE_1V1:
+		_active_pick_side = 1
+	else:
+		_active_pick_side = clampi(side, 1, 2)
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_hover", 0.06)
+	_refresh_pick_buttons()
 
-	if p2_portrait != null and _p2_sprite_preview == null:
-		_p2_sprite_preview = FighterSpritePreviewScript.new()
-		_p2_sprite_preview.name = "P2SpritePreview"
-		_p2_sprite_preview.custom_minimum_size = Vector2(180.0, 185.0)
-		_p2_sprite_preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_p2_sprite_preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		var p2_parent: Node = p2_portrait.get_parent()
-		if p2_parent != null:
-			p2_parent.add_child(_p2_sprite_preview)
-			p2_parent.move_child(_p2_sprite_preview, p2_portrait.get_index())
-			p2_portrait.visible = false
+
+func _refresh_pick_buttons() -> void:
+	if _p1_pick_btn != null:
+		UITheme.apply_sf6_tab(_p1_pick_btn, _active_pick_side == 1, UITheme.OFFENCE_COL, 12, 6, 3)
+	if _p2_pick_btn != null:
+		_p2_pick_btn.visible = (_match_mode != MatchMode.ONLINE_1V1)
+		UITheme.apply_sf6_tab(_p2_pick_btn, _active_pick_side == 2, UITheme.DEFENCE_COL, 12, 6, 3)
+
+
+func _is_veteran_preset(entry: Dictionary) -> bool:
+	if str(entry.get("kind", "")) != "premade":
+		return false
+	var path_l: String = str(entry.get("path", "")).to_lower()
+	if "lv6" in path_l or "veteran" in path_l:
+		return true
+	var p: PresetCharacter = entry.get("preset") as PresetCharacter
+	return p != null and p.get("bonus_max_hp") != null and int(p.get("bonus_max_hp")) > 0
+
+
+func _get_class_accent(ct_int: int) -> Color:
+	if ct_int == -1:
+		return UITheme.FOIL_GOLD
+	return CLASS_ACCENTS.get(ct_int as CharacterData.ClassType, UITheme.accent()) as Color
+
+
+func _get_variants_for_key(class_key: int, entries: Array[Dictionary]) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for i: int in range(entries.size()):
+		var e: Dictionary = entries[i]
+		var kind: String = str(e.get("kind", "premade"))
+		if class_key == -1:
+			if kind == "custom":
+				out.append({ "roster_idx": i, "entry": e })
+		else:
+			if kind == "premade":
+				var p: PresetCharacter = e.get("preset") as PresetCharacter
+				if p != null and int(p.class_type) == class_key:
+					out.append({ "roster_idx": i, "entry": e })
+			elif kind == "custom":
+				var fd: Dictionary = e.get("custom", {}) as Dictionary
+				if int(fd.get("class_type", -99)) == class_key:
+					out.append({ "roster_idx": i, "entry": e })
+	# Sort premades Lv.1 before Lv.6, customs after
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ak: String = str((a["entry"] as Dictionary).get("kind", ""))
+		var bk: String = str((b["entry"] as Dictionary).get("kind", ""))
+		if ak != bk:
+			return ak == "premade"
+		return (not _is_veteran_preset(a["entry"] as Dictionary)) and _is_veteran_preset(b["entry"] as Dictionary)
+	)
+	return out
+
+
+func _rebuild_roster_strip() -> void:
+	if _roster_strip_row == null:
+		return
+	for ch: Node in _roster_strip_row.get_children():
+		_roster_strip_row.remove_child(ch)
+		ch.queue_free()
+	_roster_tiles.clear()
+
+	var is_online: bool = (_match_mode == MatchMode.ONLINE_1V1)
+	var entries: Array[Dictionary] = _get_p1_entries()
+	var keys: Array[int] = []
+	for ct: CharacterData.ClassType in ClassFactory.get_playable_classes():
+		keys.append(int(ct))
+	if not is_online and not _get_variants_for_key(-1, entries).is_empty():
+		keys.append(-1)
+
+	for ck: int in keys:
+		var btn: Button = Button.new()
+		btn.custom_minimum_size = Vector2(0, 78)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		var bvb: VBoxContainer = VBoxContainer.new()
+		bvb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		bvb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bvb.alignment = BoxContainer.ALIGNMENT_CENTER
+
+		var p_img: TextureRect = TextureRect.new()
+		p_img.custom_minimum_size = Vector2(48, 48)
+		p_img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		p_img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		p_img.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var tile_name: String = "CUSTOM"
+		if ck >= 0:
+			var ct_enum: CharacterData.ClassType = ck as CharacterData.ClassType
+			tile_name = ClassFactory.class_enum_to_string(ct_enum).to_upper()
+			var cdef: ClassDefinition = ClassFactory.class_registry.get(ct_enum) as ClassDefinition
+			if cdef != null and cdef.portrait != null:
+				p_img.texture = cdef.portrait
+		bvb.add_child(p_img)
+		bvb.add_child(_make_lbl(tile_name, 10, UITheme.TEXT_PRIMARY, true, HORIZONTAL_ALIGNMENT_CENTER))
+		btn.add_child(bvb)
+
+		var badge: Label = _make_lbl("", 9, UITheme.TEXT_PRIMARY, true)
+		badge.name = "SideBadge"
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge.position = Vector2(5, 2)
+		btn.add_child(badge)
+
+		var cap_ck: int = ck
+		btn.pressed.connect(func() -> void: _select_class_for_side(_active_pick_side, cap_ck, true))
+		_roster_strip_row.add_child(btn)
+		_roster_tiles[ck] = btn
+
+	_refresh_roster_tile_highlights()
+
+
+func _refresh_roster_tile_highlights() -> void:
+	var is_online: bool = (_match_mode == MatchMode.ONLINE_1V1)
+	for ck_var: Variant in _roster_tiles.keys():
+		var ck: int = int(ck_var)
+		var btn: Button = _roster_tiles[ck_var] as Button
+		if not is_instance_valid(btn):
+			continue
+		var is_p1: bool = (ck == _p1_class_key)
+		var is_p2: bool = (not is_online and ck == _p2_class_key)
+		var bd_col: Color = Color(1.0, 1.0, 1.0, 0.12)
+		var bg_col: Color = Color(0.08, 0.095, 0.14, 0.72)
+		var b_bot: int = 0
+		if is_p1 and is_p2:
+			bd_col = UITheme.accent()
+			bg_col = UITheme.get_color("surface_alt")
+			b_bot = 4
+		elif is_p1:
+			bd_col = UITheme.OFFENCE_COL
+			bg_col = UITheme.get_color("surface_alt")
+			b_bot = 4
+		elif is_p2:
+			bd_col = UITheme.DEFENCE_COL
+			bg_col = UITheme.get_color("surface_alt")
+			b_bot = 4
+		var st: StyleBoxFlat = UITheme.make_sf6_box(bg_col, bd_col, b_bot, 0, 4, 4)
+		btn.add_theme_stylebox_override("normal", st)
+		btn.add_theme_stylebox_override("hover", st)
+		btn.add_theme_stylebox_override("pressed", st)
+		var badge: Label = btn.get_node_or_null("SideBadge") as Label
+		if badge != null:
+			if is_p1 and is_p2:
+				badge.text = "P1·P2"
+				badge.add_theme_color_override("font_color", UITheme.accent())
+			elif is_p1:
+				badge.text = "P1"
+				badge.add_theme_color_override("font_color", UITheme.OFFENCE_COL)
+			elif is_p2:
+				badge.text = "P2"
+				badge.add_theme_color_override("font_color", UITheme.DEFENCE_COL)
+			else:
+				badge.text = ""
+
+
+func _select_class_for_side(side: int, class_key: int, play_sfx: bool) -> void:
+	var entries: Array[Dictionary] = _get_p1_entries() if side == 1 else roster_entries
+	var variants: Array[Dictionary] = _get_variants_for_key(class_key, entries)
+	if variants.is_empty():
+		return
+	if play_sfx and AudioManager != null:
+		AudioManager.play_sfx("ui_click")
+	if side == 1:
+		_p1_class_key = class_key
+		p1_option.selected = int(variants[0]["roster_idx"])
+	else:
+		_p2_class_key = class_key
+		p2_option.selected = int(variants[0]["roster_idx"])
+	_rebuild_variant_pills(side, variants, entries)
+	_refresh_roster_tile_highlights()
+	_update_previews()
+
+
+func _rebuild_variant_pills(side: int, variants: Array[Dictionary], entries: Array[Dictionary]) -> void:
+	var row: HBoxContainer = _p1_variant_row if side == 1 else _p2_variant_row
+	if row == null:
+		return
+	for ch: Node in row.get_children():
+		row.remove_child(ch)
+		ch.queue_free()
+
+	var cur_idx: int = p1_option.selected if side == 1 else p2_option.selected
+	for v: Dictionary in variants:
+		var r_idx: int = int(v["roster_idx"])
+		var e: Dictionary = v["entry"] as Dictionary
+		var is_vet: bool = _is_veteran_preset(e)
+		var base_name: String = ""
+		var tag_txt: String = ""
+		if str(e.get("kind", "")) == "custom":
+			base_name = str((e.get("custom", {}) as Dictionary).get("name", "Custom"))
+			tag_txt = "CUSTOM"
+		else:
+			var p: PresetCharacter = e.get("preset") as PresetCharacter
+			base_name = p.character_name if p != null else "Fighter"
+			tag_txt = "VETERAN" if is_vet else "ROOKIE"
+
+		var btn: Button = Button.new()
+		btn.text = "%s · %s" % [base_name.to_upper(), tag_txt]
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.custom_minimum_size = Vector2(0, 30)
+		btn.clip_text = true
+		btn.focus_mode = Control.FOCUS_NONE
+		var is_sel: bool = (r_idx == cur_idx)
+		var acc: Color = UITheme.FOIL_GOLD if is_vet else (UITheme.OFFENCE_COL if side == 1 else UITheme.DEFENCE_COL)
+		UITheme.apply_sf6_tab(btn, is_sel, acc, 10, 6, 3)
+
+		var cap_idx: int = r_idx
+		var cap_side: int = side
+		btn.pressed.connect(func() -> void:
+			if AudioManager != null:
+				AudioManager.play_sfx("ui_click")
+			if cap_side == 1:
+				p1_option.selected = cap_idx
+			else:
+				p2_option.selected = cap_idx
+			_rebuild_variant_pills(cap_side, variants, entries)
+			_update_previews()
+		)
+		row.add_child(btn)
 
 
 func _build_online_panel() -> void:
@@ -250,8 +629,8 @@ func _build_online_panel() -> void:
 	var ver_str: String = NetworkManager.PROTOCOL_VERSION if NetworkManager != null else "1.0.0"
 	hdr.text = "ONLINE 1v1 · BETA v%s" % ver_str
 	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hdr.add_theme_font_size_override("font_size", 14)
-	hdr.add_theme_color_override("font_color", Color(1.0, 0.88, 0.38))
+	UITheme.apply_display_font(hdr, 14)
+	hdr.add_theme_color_override("font_color", UITheme.FOIL_GOLD)
 	_online_panel.add_child(hdr)
 
 	var sub: Label = Label.new()
@@ -278,7 +657,7 @@ func _build_online_panel() -> void:
 	_gen_room_btn = Button.new()
 	_gen_room_btn.name = "GenRoomBtn"
 	_gen_room_btn.text = "RANDOM"
-	_gen_room_btn.custom_minimum_size = Vector2(72, 28)
+	_gen_room_btn.custom_minimum_size = Vector2(68, 28)
 	_gen_room_btn.add_theme_font_size_override("font_size", 11)
 	_gen_room_btn.pressed.connect(func() -> void:
 		if NetworkManager != null and _room_input != null:
@@ -288,7 +667,7 @@ func _build_online_panel() -> void:
 
 	var copy_room_btn: Button = Button.new()
 	copy_room_btn.text = "COPY"
-	copy_room_btn.custom_minimum_size = Vector2(48, 28)
+	copy_room_btn.custom_minimum_size = Vector2(46, 28)
 	copy_room_btn.add_theme_font_size_override("font_size", 11)
 	copy_room_btn.pressed.connect(func() -> void:
 		var code_txt: String = _room_input.text.strip_edges() if _room_input != null else ""
@@ -359,8 +738,6 @@ func _add_custom_builder_button() -> void:
 	builder_btn = Button.new()
 	builder_btn.name = "CustomFighterBuilderButton"
 	builder_btn.text = "CUSTOM FIGHTERS"
-	builder_btn.custom_minimum_size = Vector2(210, 42)
-	builder_btn.add_theme_font_size_override("font_size", 15)
 	builder_btn.pressed.connect(_on_builder_pressed)
 	vs_column.add_child(builder_btn)
 
@@ -374,7 +751,6 @@ func _load_roster() -> void:
 	roster_entries.clear()
 	preset_entries.clear()
 
-	# 1. Authored Premade Presets
 	for p: PresetCharacter in ContentRegistry.get_enabled_presets(PRESETS_DIR):
 		var entry: Dictionary = {
 			"kind": "premade",
@@ -386,7 +762,6 @@ func _load_roster() -> void:
 		roster_entries.append(entry)
 		preset_entries.append(entry)
 
-	# 2. Player-Created Custom Fighters (Class & Sandbox)
 	for fdata: Dictionary in CustomFighterStoreScript.list_fighters():
 		var is_sb: bool = bool(fdata.get("is_sandbox", false))
 		var origin_tag: String = CustomFighterStoreScript.get_origin_tag(is_sb)
@@ -424,9 +799,6 @@ func _setup_match_options() -> void:
 	if _ai_style_opt == null and vs_column != null and difficulty_option != null:
 		_ai_style_opt = OptionButton.new()
 		_ai_style_opt.name = "AIStyleOption"
-		_ai_style_opt.fit_to_longest_item = false
-		_ai_style_opt.clip_text = true
-		_ai_style_opt.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		for st_name: String in AI_STYLE_OPTIONS:
 			_ai_style_opt.add_item("AI: %s" % st_name)
 		_ai_style_opt.selected = maxi(0, AI_STYLE_OPTIONS.find(GameManager.selected_ai_personality))
@@ -437,7 +809,7 @@ func _setup_match_options() -> void:
 		_hazards_toggle = CheckButton.new()
 		_hazards_toggle.name = "ArenaHazardsToggle"
 		_hazards_toggle.text = "Arena Hazards"
-		_hazards_toggle.add_theme_font_size_override("font_size", 12)
+		_hazards_toggle.add_theme_font_size_override("font_size", 11)
 		_hazards_toggle.button_pressed = GameManager.quick_match_hazards_enabled
 		_hazards_toggle.toggled.connect(func(on: bool) -> void:
 			GameManager.quick_match_hazards_enabled = on
@@ -477,40 +849,53 @@ func _build_roster_fighter(idx: int, entries: Array[Dictionary]) -> CharacterDat
 
 func _update_previews() -> void:
 	var p1_entries: Array[Dictionary] = _get_p1_entries()
-	var p1_data: CharacterData = _build_roster_fighter(p1_option.selected, p1_entries)
-	if p1_data != null and p1_option.selected >= 0 and p1_option.selected < p1_entries.size():
-		if _p1_sprite_preview != null:
-			_p1_sprite_preview.set_fighter(p1_data, false, &"idle")
-		else:
-			p1_portrait.texture = p1_data.portrait
-			p1_portrait.flip_h = false
-		p1_stats_label.text = _format_roster_summary(p1_entries[p1_option.selected], p1_data)
+	if p1_option.selected >= 0 and p1_option.selected < p1_entries.size():
+		var e1: Dictionary = p1_entries[p1_option.selected]
+		var d1: CharacterData = _build_roster_fighter(p1_option.selected, p1_entries)
+		if d1 != null:
+			var is_vet1: bool = _is_veteran_preset(e1)
+			if _p1_sprite_preview != null:
+				_p1_sprite_preview.set_fighter(d1, false, &"idle")
+				_p1_sprite_preview.modulate = Color(1.0, 0.92, 0.72) if is_vet1 else Color.WHITE
+			if _p1_name_lbl != null:
+				_p1_name_lbl.text = d1.character_name.to_upper()
+			if _p1_tier_lbl != null:
+				_p1_tier_lbl.text = "VETERAN" if is_vet1 else ("CUSTOM" if str(e1.get("kind", "")) == "custom" else "ROOKIE")
+				_p1_tier_lbl.add_theme_color_override("font_color", UITheme.FOIL_GOLD if is_vet1 else UITheme.OFFENCE_COL)
+			if _p1_hp_bar != null:
+				_p1_hp_bar.ratio = clampf(float(d1.max_hp) / 7.0, 0.0, 1.0)
+				_p1_hp_bar.ghost_ratio = _p1_hp_bar.ratio
+			if _p1_sp_bar != null:
+				_p1_sp_bar.ratio = clampf(float(d1.max_sp) / 6.0, 0.0, 1.0)
+				_p1_sp_bar.ghost_ratio = _p1_sp_bar.ratio
+			if _p1_meta_lbl != null:
+				_p1_meta_lbl.text = "%s  ·  HP %d  ·  SP %d  ·  %d CARDS" % [
+					ClassFactory.class_enum_to_string(d1.class_type).to_upper(), d1.max_hp, d1.max_sp, d1.deck.size()
+				]
 
-	if _match_mode != MatchMode.ONLINE_1V1:
-		var p2_data: CharacterData = _build_roster_fighter(p2_option.selected, roster_entries)
-		if p2_data != null and p2_option.selected >= 0 and p2_option.selected < roster_entries.size():
+	if _match_mode != MatchMode.ONLINE_1V1 and p2_option.selected >= 0 and p2_option.selected < roster_entries.size():
+		var e2: Dictionary = roster_entries[p2_option.selected]
+		var d2: CharacterData = _build_roster_fighter(p2_option.selected, roster_entries)
+		if d2 != null:
+			var is_vet2: bool = _is_veteran_preset(e2)
 			if _p2_sprite_preview != null:
-				_p2_sprite_preview.set_fighter(p2_data, true, &"idle")
-			else:
-				p2_portrait.texture = p2_data.portrait
-				p2_portrait.flip_h = true
-			p2_stats_label.text = _format_roster_summary(roster_entries[p2_option.selected], p2_data)
-
-
-func _format_roster_summary(entry: Dictionary, char_data: CharacterData) -> String:
-	var class_str: String = ClassFactory.class_enum_to_string(char_data.class_type)
-	var origin: String = str(entry.get("origin_tag", "Premade"))
-	var line1: String = "[%s]  %s\nHP: %d  |  SP: %d  |  %d Cards" % [
-		origin, class_str, char_data.max_hp, char_data.max_sp, char_data.deck.size()
-	]
-	if str(entry["kind"]) == "custom":
-		var fdata: Dictionary = entry["custom"] as Dictionary
-		var tier_lbl: String = CustomFighterStoreScript.get_tier_label(str(fdata.get("point_tier", "veteran")))
-		return line1 + "\nPoint Buy: " + tier_lbl
-	var preset: PresetCharacter = entry["preset"] as PresetCharacter
-	if preset.extra_skills.is_empty():
-		return line1
-	return line1 + "\nSignature: " + ", ".join(preset.extra_skills)
+				_p2_sprite_preview.set_fighter(d2, true, &"idle")
+				_p2_sprite_preview.modulate = Color(1.0, 0.92, 0.72) if is_vet2 else Color.WHITE
+			if _p2_name_lbl != null:
+				_p2_name_lbl.text = d2.character_name.to_upper()
+			if _p2_tier_lbl != null:
+				_p2_tier_lbl.text = "VETERAN" if is_vet2 else ("CUSTOM" if str(e2.get("kind", "")) == "custom" else "ROOKIE")
+				_p2_tier_lbl.add_theme_color_override("font_color", UITheme.FOIL_GOLD if is_vet2 else UITheme.DEFENCE_COL)
+			if _p2_hp_bar != null:
+				_p2_hp_bar.ratio = clampf(float(d2.max_hp) / 7.0, 0.0, 1.0)
+				_p2_hp_bar.ghost_ratio = _p2_hp_bar.ratio
+			if _p2_sp_bar != null:
+				_p2_sp_bar.ratio = clampf(float(d2.max_sp) / 6.0, 0.0, 1.0)
+				_p2_sp_bar.ghost_ratio = _p2_sp_bar.ratio
+			if _p2_meta_lbl != null:
+				_p2_meta_lbl.text = "%s  ·  HP %d  ·  SP %d  ·  %d CARDS" % [
+					ClassFactory.class_enum_to_string(d2.class_type).to_upper(), d2.max_hp, d2.max_sp, d2.deck.size()
+				]
 
 
 func _on_p2_mode_toggle() -> void:
@@ -529,7 +914,13 @@ func _on_p2_mode_toggle() -> void:
 	GameManager.p1_is_cpu = (_match_mode == MatchMode.CPU_VS_CPU)
 	GameManager.p2_is_custom = (_match_mode == MatchMode.LOCAL_2P)
 	_update_p2_mode_visuals()
-	_update_previews()
+	_rebuild_roster_strip()
+	_select_class_for_side(1, _p1_class_key, false)
+	if _match_mode != MatchMode.ONLINE_1V1:
+		_select_class_for_side(2, _p2_class_key, false)
+	else:
+		_active_pick_side = 1
+	_refresh_pick_buttons()
 
 
 func _update_p2_mode_visuals() -> void:
@@ -538,34 +929,30 @@ func _update_p2_mode_visuals() -> void:
 
 	match _match_mode:
 		MatchMode.CPU_VS_CPU:
-			p2_mode_btn.text = "MODE: CPU vs CPU (SPECTATE)"
-			p2_mode_btn.modulate = Color(0.55, 0.85, 1.0)
+			p2_mode_btn.text = "MODE: CPU vs CPU"
 		MatchMode.LOCAL_2P:
-			p2_mode_btn.text = "MODE: P1 vs P2 (LOCAL)"
-			p2_mode_btn.modulate = Color(0.55, 1.0, 0.65)
+			p2_mode_btn.text = "MODE: P1 vs P2"
 		MatchMode.ONLINE_1V1:
 			p2_mode_btn.text = "MODE: ONLINE 1v1"
-			p2_mode_btn.modulate = Color(1.0, 0.88, 0.35)
 		_:
-			p2_mode_btn.text = "MODE: PLAYER vs CPU"
-			p2_mode_btn.modulate = Color.WHITE
+			p2_mode_btn.text = "MODE: P1 vs CPU"
 
 	_populate_roster_dropdown(p1_option, _get_p1_entries())
 
 	if _online_panel != null:
 		_online_panel.visible = is_online
-	p2_option.visible = not is_online
-	p2_stats_label.visible = not is_online
-	if _p2_sprite_preview != null:
-		_p2_sprite_preview.visible = not is_online
-	elif p2_portrait != null:
-		p2_portrait.visible = not is_online
-
-	arena_option.visible = not is_online
+	if _p2_fighter_box != null:
+		_p2_fighter_box.visible = not is_online
+	if arena_option != null:
+		arena_option.visible = not is_online
+	if _hazards_toggle != null:
+		_hazards_toggle.visible = not is_online
 	if builder_btn != null:
 		builder_btn.visible = not is_online
-	diff_label.visible = show_ai
-	difficulty_option.visible = show_ai
+	if diff_label != null:
+		diff_label.visible = show_ai
+	if difficulty_option != null:
+		difficulty_option.visible = show_ai
 	if _ai_style_opt != null:
 		_ai_style_opt.visible = show_ai
 
@@ -578,7 +965,6 @@ func _update_p2_mode_visuals() -> void:
 
 
 func _set_online_controls_enabled(enabled: bool) -> void:
-	p1_option.disabled = not enabled
 	p2_mode_btn.disabled = not enabled
 	if _room_input != null: _room_input.editable = enabled
 	if _gen_room_btn != null: _gen_room_btn.disabled = not enabled

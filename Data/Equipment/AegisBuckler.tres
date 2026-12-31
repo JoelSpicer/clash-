@@ -6,6 +6,6 @@
 script = ExtResource("1_eq")
 synergy_keywords = Array[String](["Patient", "Block"])
 item_name = "Aegis Forearm Guard"
-description = "Start every match with +2 Barrier and gain +1 Block on defensive cards."
-starting_barrier = 2
+description = "+1 Block, but -1 Starting SP."
 block_modifier = 1
+starting_sp_bonus = -1

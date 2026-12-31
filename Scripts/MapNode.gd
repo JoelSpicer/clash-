@@ -104,8 +104,8 @@ func setup(node_data: MapNodeData, index: int) -> void:
 				status.text = "RIVAL BOUT"
 		
 		var active_style: StyleBoxFlat = StyleBoxFlat.new()
-		active_style.bg_color = Color(0.12, 0.12, 0.12, 0.98)
-		active_style.border_color = Color.WHITE
+		active_style.bg_color = UITheme.get_color("surface_alt")
+		active_style.border_color = UITheme.accent()
 		active_style.set_border_width_all(3)
 		active_style.set_corner_radius_all(4)
 		add_theme_stylebox_override("panel", active_style)
@@ -113,7 +113,7 @@ func setup(node_data: MapNodeData, index: int) -> void:
 		# Juice: Make the current node pulse cleanly from its center
 		pivot_offset = size / 2.0
 		var tween: Tween = create_tween().set_loops()
-		tween.tween_property(self, "scale", Vector2(1.04, 1.04), 0.55).set_trans(Tween.TRANS_SINE)
+		tween.tween_property(self, "scale", Vector2(1.03, 1.03), 0.55).set_trans(Tween.TRANS_SINE)
 		tween.tween_property(self, "scale", Vector2.ONE, 0.55).set_trans(Tween.TRANS_SINE)
 
 	# Clear focus outline so keyboard/gamepad users can browse the bracket cleanly
@@ -134,6 +134,8 @@ func _on_button_pressed() -> void:
 
 
 func _ready() -> void:
+	size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	button.pressed.connect(_on_button_pressed)
 	button.focus_entered.connect(func() -> void: node_focused.emit(self))
-	pivot_offset = size / 2.0
+	resized.connect(func() -> void: pivot_offset = size * 0.5)
+	pivot_offset = size * 0.5

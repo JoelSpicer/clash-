@@ -5,6 +5,5 @@
 [resource]
 script = ExtResource("1_script")
 item_name = "Tactical Visor"
-description = "Scouts Enemy Opener at Clash 1 and grants +1 Starting Opportunity."
-starting_opportunity = 1
+description = "Scout the opponent's opener at Clash 1."
 reveal_enemy_opener = true

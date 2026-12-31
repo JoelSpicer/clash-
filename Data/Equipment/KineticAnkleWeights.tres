@@ -6,6 +6,5 @@
 script = ExtResource("1_eq")
 synergy_keywords = Array[String](["Quick", "Combo"])
 item_name = "Kinetic Ankle Straps"
-description = "+1 Starting SP and +1 bonus SP regeneration during combos."
+description = "+1 Starting SP."
 starting_sp_bonus = 1
-combo_sp_regen_bonus = 1

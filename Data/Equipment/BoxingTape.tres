@@ -5,7 +5,6 @@
 [resource]
 script = ExtResource("1_5o11t")
 item_name = "Boxing Tape"
-description = "+2 Max HP and +1 Starting Barrier."
-bonus_max_hp = 2
-starting_barrier = 1
+description = "+1 Max HP."
+bonus_max_hp = 1
 metadata/_custom_type_script = "uid://b3y0gojixwh16"

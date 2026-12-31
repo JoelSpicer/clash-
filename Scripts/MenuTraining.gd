@@ -3,12 +3,19 @@ extends Control
 const CustomFighterStoreScript = preload("res://Scripts/Meta/CustomFighterStore.gd")
 const FighterSpritePreviewScript = preload("res://Scripts/UI/FighterSpritePreview.gd")
 const TrainingLabOverlayScript = preload("res://Scripts/Battle/TrainingLabOverlay.gd")
+const SF6RosterSelectorScript = preload("res://Scripts/UI/SF6RosterSelector.gd")
 
 const PRESETS_DIR: String = "res://Data/Presets/"
 
 var _roster: Array[Dictionary] = []
-var _p1_opt: OptionButton = null
-var _p2_opt: OptionButton = null
+var _p1_idx: int = 0
+var _p2_idx: int = 1
+var _pick_side: int = 1
+var _pick_p1_btn: Button = null
+var _pick_p2_btn: Button = null
+var _selector: VBoxContainer = null
+var _p1_name_lbl: Label = null
+var _p2_name_lbl: Label = null
 var _arena_opt: OptionButton = null
 var _beh_opt: OptionButton = null
 var _p1_sprite: FighterSpritePreview = null
@@ -103,19 +110,35 @@ func _build_ui() -> void:
 	prev_hb.add_theme_constant_override("separation", 22)
 	lvb.add_child(prev_hb)
 
+	var p1_vb: VBoxContainer = VBoxContainer.new()
+	p1_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	prev_hb.add_child(p1_vb)
 	_p1_sprite = FighterSpritePreviewScript.new()
 	_p1_sprite.custom_minimum_size = Vector2(140, 150)
-	prev_hb.add_child(_p1_sprite)
+	p1_vb.add_child(_p1_sprite)
+	_p1_name_lbl = Label.new()
+	_p1_name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UITheme.apply_display_font(_p1_name_lbl, 11)
+	_p1_name_lbl.add_theme_color_override("font_color", UITheme.OFFENCE_COL)
+	p1_vb.add_child(_p1_name_lbl)
 
 	var vs_lbl: Label = Label.new()
 	vs_lbl.text = "VS"
-	vs_lbl.add_theme_font_size_override("font_size", 22)
-	vs_lbl.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
+	UITheme.apply_display_font(vs_lbl, 22)
+	vs_lbl.add_theme_color_override("font_color", UITheme.FOIL_GOLD)
 	prev_hb.add_child(vs_lbl)
 
+	var p2_vb: VBoxContainer = VBoxContainer.new()
+	p2_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	prev_hb.add_child(p2_vb)
 	_p2_sprite = FighterSpritePreviewScript.new()
 	_p2_sprite.custom_minimum_size = Vector2(140, 150)
-	prev_hb.add_child(_p2_sprite)
+	p2_vb.add_child(_p2_sprite)
+	_p2_name_lbl = Label.new()
+	_p2_name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UITheme.apply_display_font(_p2_name_lbl, 11)
+	_p2_name_lbl.add_theme_color_override("font_color", UITheme.DEFENCE_COL)
+	p2_vb.add_child(_p2_name_lbl)
 
 	var desc: Label = Label.new()
 	desc.text = "Test combos, Guard Breaks, Parries, Wall Crushes, and Supers with live Dummy controls, HP/SP Auto-Refill, Momentum Pinning, and a real-time Clash Math Inspector."
@@ -143,15 +166,37 @@ func _build_ui() -> void:
 	rvb.add_child(rhdr)
 	rvb.add_child(HSeparator.new())
 
-	_p1_opt = _add_picker(rvb, "YOUR FIGHTER")
-	_p2_opt = _add_picker(rvb, "TRAINING DUMMY")
-	for entry: Dictionary in _roster:
-		_p1_opt.add_item(str(entry["label"]))
-		_p2_opt.add_item(str(entry["label"]))
-	if _roster.size() > 1:
-		_p2_opt.selected = 1
-	_p1_opt.item_selected.connect(func(_i: int) -> void: _refresh_previews())
-	_p2_opt.item_selected.connect(func(_i: int) -> void: _refresh_previews())
+	var side_hb: HBoxContainer = HBoxContainer.new()
+	side_hb.add_theme_constant_override("separation", 6)
+	rvb.add_child(side_hb)
+
+	_pick_p1_btn = Button.new()
+	_pick_p1_btn.text = "YOUR FIGHTER"
+	_pick_p1_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_pick_p1_btn.focus_mode = Control.FOCUS_NONE
+	_pick_p1_btn.pressed.connect(func() -> void: _switch_pick_side(1))
+	side_hb.add_child(_pick_p1_btn)
+
+	_pick_p2_btn = Button.new()
+	_pick_p2_btn.text = "TRAINING DUMMY"
+	_pick_p2_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_pick_p2_btn.focus_mode = Control.FOCUS_NONE
+	_pick_p2_btn.pressed.connect(func() -> void: _switch_pick_side(2))
+	side_hb.add_child(_pick_p2_btn)
+
+	if _roster.size() <= 1:
+		_p2_idx = 0
+	_selector = SF6RosterSelectorScript.new()
+	rvb.add_child(_selector)
+	_selector.setup(_roster, UITheme.OFFENCE_COL, _p1_idx)
+	_selector.fighter_selected.connect(func(r_idx: int, _entry: Dictionary) -> void:
+		if _pick_side == 1:
+			_p1_idx = r_idx
+		else:
+			_p2_idx = r_idx
+		_refresh_previews()
+	)
+	_refresh_side_tabs()
 
 	_arena_opt = _add_picker(rvb, "ARENA")
 	for a: String in GameManager.ALL_ARENAS:
@@ -170,10 +215,26 @@ func _build_ui() -> void:
 
 	var go_btn: Button = Button.new()
 	go_btn.text = "ENTER TRAINING LAB"
-	go_btn.custom_minimum_size = Vector2(0, 38)
-	go_btn.add_theme_font_size_override("font_size", 15)
+	go_btn.custom_minimum_size = Vector2(0, 42)
+	UITheme.apply_primary_cta(go_btn, UITheme.accent(), 15)
 	go_btn.pressed.connect(_on_enter_lab)
 	rvb.add_child(go_btn)
+
+
+func _switch_pick_side(side: int) -> void:
+	_pick_side = clampi(side, 1, 2)
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_click")
+	_refresh_side_tabs()
+	if _selector != null:
+		_selector.setup(_roster, UITheme.OFFENCE_COL if _pick_side == 1 else UITheme.DEFENCE_COL, _p1_idx if _pick_side == 1 else _p2_idx)
+
+
+func _refresh_side_tabs() -> void:
+	if _pick_p1_btn != null:
+		UITheme.apply_sf6_tab(_pick_p1_btn, _pick_side == 1, UITheme.OFFENCE_COL, 11, 6, 3)
+	if _pick_p2_btn != null:
+		UITheme.apply_sf6_tab(_pick_p2_btn, _pick_side == 2, UITheme.DEFENCE_COL, 11, 6, 3)
 
 
 func _add_picker(parent: VBoxContainer, lbl_text: String) -> OptionButton:
@@ -199,19 +260,27 @@ func _build_slot(idx: int) -> CharacterData:
 
 
 func _refresh_previews() -> void:
-	if _p1_sprite != null:
-		var f1: CharacterData = _build_slot(_p1_opt.selected)
+	if _p1_sprite != null and not _roster.is_empty():
+		var e1: Dictionary = _roster[clampi(_p1_idx, 0, _roster.size() - 1)]
+		var f1: CharacterData = _build_slot(_p1_idx)
 		if f1 != null:
 			_p1_sprite.set_fighter(f1, false, &"idle")
-	if _p2_sprite != null:
-		var f2: CharacterData = _build_slot(_p2_opt.selected)
+			_p1_sprite.modulate = Color(1.0, 0.92, 0.72) if SF6RosterSelectorScript.is_veteran_entry(e1) else Color.WHITE
+		if _p1_name_lbl != null:
+			_p1_name_lbl.text = SF6RosterSelectorScript.format_entry_short(e1)
+	if _p2_sprite != null and not _roster.is_empty():
+		var e2: Dictionary = _roster[clampi(_p2_idx, 0, _roster.size() - 1)]
+		var f2: CharacterData = _build_slot(_p2_idx)
 		if f2 != null:
 			_p2_sprite.set_fighter(f2, true, &"idle")
+			_p2_sprite.modulate = Color(1.0, 0.92, 0.72) if SF6RosterSelectorScript.is_veteran_entry(e2) else Color.WHITE
+		if _p2_name_lbl != null:
+			_p2_name_lbl.text = SF6RosterSelectorScript.format_entry_short(e2)
 
 
 func _on_enter_lab() -> void:
-	var p1: CharacterData = _build_slot(_p1_opt.selected)
-	var p2: CharacterData = _build_slot(_p2_opt.selected)
+	var p1: CharacterData = _build_slot(_p1_idx)
+	var p2: CharacterData = _build_slot(_p2_idx)
 	if p1 == null or p2 == null:
 		return
 	var env_name: String = GameManager.ALL_ARENAS[clampi(_arena_opt.selected, 0, GameManager.ALL_ARENAS.size() - 1)]

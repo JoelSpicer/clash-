@@ -5,6 +5,6 @@
 [resource]
 script = ExtResource("1_gfdb8")
 item_name = "Spiked Cleats"
-description = "+2 Wall Crush Damage."
-wall_crush_damage_bonus = 2
+description = "+1 Wall Crush Damage."
+wall_crush_damage_bonus = 1
 metadata/_custom_type_script = "uid://b3y0gojixwh16"

@@ -21,10 +21,10 @@ func _ready() -> void:
 		bg.color = Color(UITheme.get_color("bg"), 1.0)
 	var title_lbl: Label = get_node_or_null("Title") as Label
 	if title_lbl != null:
-		UITheme.apply_display_font(title_lbl, 24)
+		UITheme.apply_display_font(title_lbl, 22)
 		title_lbl.add_theme_color_override("font_color", UITheme.TEXT_PRIMARY)
-		title_lbl.offset_top = 8.0
-		title_lbl.offset_bottom = 38.0
+		title_lbl.offset_top = 6.0
+		title_lbl.offset_bottom = 34.0
 	var overlay: Node = OVERLAY_SCENE.instantiate()
 	add_child(overlay)
 
@@ -51,14 +51,14 @@ func _ready() -> void:
 func _build_filter_bar() -> void:
 	var scroll: ScrollContainer = get_node_or_null("ScrollContainer") as ScrollContainer
 	if scroll != null:
-		scroll.offset_top = 104.0
-		scroll.offset_bottom = -48.0
+		scroll.offset_top = 116.0
+		scroll.offset_bottom = -52.0
 		scroll.offset_left = 24.0
 		scroll.offset_right = -24.0
 	if card_grid != null:
 		card_grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		card_grid.add_theme_constant_override("h_separation", 14)
-		card_grid.add_theme_constant_override("v_separation", 10)
+		card_grid.add_theme_constant_override("h_separation", 16)
+		card_grid.add_theme_constant_override("v_separation", 14)
 
 	var bar: HBoxContainer = HBoxContainer.new()
 	bar.name = "DeckFilterBar"
@@ -68,7 +68,7 @@ func _build_filter_bar() -> void:
 	bar.anchor_right = 1.0
 	bar.anchor_top = 0.0
 	bar.anchor_bottom = 0.0
-	bar.offset_top = 42.0
+	bar.offset_top = 44.0
 	bar.offset_bottom = 70.0
 	add_child(bar)
 
@@ -105,8 +105,8 @@ func _build_filter_bar() -> void:
 	_deck_stats_bar.anchor_right = 0.92
 	_deck_stats_bar.anchor_top = 0.0
 	_deck_stats_bar.anchor_bottom = 0.0
-	_deck_stats_bar.offset_top = 74.0
-	_deck_stats_bar.offset_bottom = 100.0
+	_deck_stats_bar.offset_top = 80.0
+	_deck_stats_bar.offset_bottom = 106.0
 	add_child(_deck_stats_bar)
 
 
@@ -154,13 +154,13 @@ func _refresh_grid() -> void:
 			continue
 
 		var wrapper: Control = Control.new()
-		wrapper.custom_minimum_size = Vector2(174, 224)
+		wrapper.custom_minimum_size = Vector2(174, 218)
 		wrapper.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
 		var disp: Control = CARD_DISPLAY_SCENE.instantiate() as Control
 		wrapper.add_child(disp)
 		disp.call("set_card_data", action)
-		disp.scale = Vector2(0.70, 0.70)
+		disp.scale = Vector2(0.68, 0.68)
 		disp.position = Vector2(10, 6)
 		disp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -173,11 +173,11 @@ func _refresh_grid() -> void:
 		var cap_disp: Control = disp
 		wrapper.mouse_entered.connect(func() -> void:
 			if is_instance_valid(cap_disp):
-				cap_disp.scale = Vector2(0.74, 0.74)
+				cap_disp.scale = Vector2(0.72, 0.72)
 		)
 		wrapper.mouse_exited.connect(func() -> void:
 			if is_instance_valid(cap_disp):
-				cap_disp.scale = Vector2(0.70, 0.70)
+				cap_disp.scale = Vector2(0.68, 0.68)
 		)
 		wrapper.gui_input.connect(func(ev: InputEvent) -> void:
 			if ev is InputEventMouseButton:

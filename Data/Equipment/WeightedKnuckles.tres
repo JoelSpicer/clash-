@@ -5,8 +5,7 @@
 [resource]
 script = ExtResource("1_2ewo2")
 item_name = "Weighted Knuckles"
-description = "+1 Damage on attacks, -2 Max HP, -1 Max SP."
-bonus_max_hp = -2
-bonus_max_sp = -1
+description = "+1 Damage, but -1 Max HP."
 damage_modifier = 1
+bonus_max_hp = -1
 metadata/_custom_type_script = "uid://b3y0gojixwh16"

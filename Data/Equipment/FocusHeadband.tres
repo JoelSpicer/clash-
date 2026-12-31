@@ -5,6 +5,5 @@
 [resource]
 script = ExtResource("1_script")
 item_name = "Focus Headband"
-description = "+1 Starting SP and +1 Combo SP Regen."
-starting_sp_bonus = 1
+description = "+1 Combo SP Regen."
 combo_sp_regen_bonus = 1

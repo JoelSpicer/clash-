@@ -18,6 +18,17 @@ func _ready() -> void:
 		bg.color = Color(UITheme.BG_ALT, 1.0)
 	if scroll_container != null:
 		scroll_container.clip_contents = true
+		if container != null and container.get_parent() == scroll_container:
+			var pad: MarginContainer = MarginContainer.new()
+			pad.name = "BracketPad"
+			pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			pad.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			pad.add_theme_constant_override("margin_left", 24)
+			pad.add_theme_constant_override("margin_right", 24)
+			pad.add_theme_constant_override("margin_top", 18)
+			pad.add_theme_constant_override("margin_bottom", 18)
+			scroll_container.add_child(pad)
+			container.reparent(pad)
 	_add_run_status_bar()
 	_add_nav_hint()
 	_generate_map_visuals()

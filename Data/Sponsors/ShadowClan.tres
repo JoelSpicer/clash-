@@ -9,11 +9,9 @@
 script = ExtResource("1_s")
 synergy_keywords = Array[String](["Ambush", "Smoke", "Shinobi"])
 item_name = "Shadow Clan"
-description = "+1 Speed, +1 Starting Opportunity, and begin with a Smoke Pouch."
+description = "+1 Speed and starts with Smoke Pouch."
 shop_cost = 0
 expansion_id = "anime_dlc"
-bonus_speed = 1
-starting_opportunity = 1
 flavor_quote = "\"Strike unseen. Leave only smoke.\""
 starting_equipment = Array[ExtResource("2_e")]([ExtResource("4_sp")])
 starting_cards = Array[ExtResource("3_a")]([])
@@ -22,3 +20,4 @@ rival_custom_intro = "The clan's secrets die with you."
 rival_boss_hp_buff = 1
 rival_boss_sp_buff = 2
 rival_reward_currency_bonus = 10
+bonus_speed = 1

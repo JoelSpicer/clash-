@@ -6,8 +6,8 @@
 script = ExtResource("1_s")
 synergy_keywords = Array[String](["Ambush", "Offence", "Shinobi"])
 item_name = "Shadow Kunai"
-description = "+1 Attack Damage and scouts the opponent's opener."
+description = "+1 Damage, but -1 Block."
 shop_cost = 24
 expansion_id = "anime_dlc"
 damage_modifier = 1
-reveal_enemy_opener = true
+block_modifier = -1

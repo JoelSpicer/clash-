@@ -3,6 +3,7 @@ extends Control
 const CupBracketStoreScript = preload("res://Scripts/Meta/CupBracketStore.gd")
 const CustomFighterStoreScript = preload("res://Scripts/Meta/CustomFighterStore.gd")
 const FighterSpritePreviewScript = preload("res://Scripts/UI/FighterSpritePreview.gd")
+const SF6RosterSelectorScript = preload("res://Scripts/UI/SF6RosterSelector.gd")
 
 const PRESETS_DIR: String = "res://Data/Presets/"
 const ARENA_OPTIONS: Array[String] = ["Random", "Cage", "Ring", "Subway", "Dojo", "Rooftop", "Street", "Colosseum"]
@@ -15,7 +16,10 @@ var _root_vb: VBoxContainer = null
 var _setup_container: Control = null
 var _bracket_container: Control = null
 
-var _seed_dropdowns: Array[OptionButton] = []
+var _seed_slot_btns: Array[Button] = []
+var _seed_roster_indices: Array[int] = []
+var _active_seed_idx: int = 0
+var _cup_selector: VBoxContainer = null
 var _seed_human_btns: Array[Button] = []
 var _arena_opt: OptionButton = null
 var _diff_opt: OptionButton = null
@@ -140,9 +144,13 @@ func _build_setup_view() -> void:
 	grid.add_theme_constant_override("v_separation", 8)
 	lvb.add_child(grid)
 
-	_seed_dropdowns.clear()
+	_seed_slot_btns.clear()
+	_seed_roster_indices.clear()
 	_seed_human_btns.clear()
 	for i: int in range(8):
+		var init_r: int = (i % _roster.size()) if not _roster.is_empty() else 0
+		_seed_roster_indices.append(init_r)
+
 		var row: HBoxContainer = HBoxContainer.new()
 		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_theme_constant_override("separation", 6)
@@ -150,28 +158,26 @@ func _build_setup_view() -> void:
 
 		var slbl: Label = Label.new()
 		slbl.text = "#%d" % (i + 1)
-		slbl.custom_minimum_size = Vector2(26, 0)
-		slbl.add_theme_font_size_override("font_size", 13)
-		slbl.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35) if i == 0 else Color(0.75, 0.75, 0.75))
+		slbl.custom_minimum_size = Vector2(24, 0)
+		UITheme.apply_display_font(slbl, 12)
+		slbl.add_theme_color_override("font_color", UITheme.FOIL_GOLD if i == 0 else UITheme.TEXT_MUTED)
 		row.add_child(slbl)
 
-		var opt: OptionButton = OptionButton.new()
-		opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		opt.custom_minimum_size = Vector2(110, 30)
-		opt.fit_to_longest_item = false
-		opt.clip_text = true
-		opt.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		for r_entry: Dictionary in _roster:
-			opt.add_item(str(r_entry["label"]))
-		if not _roster.is_empty():
-			opt.selected = i % _roster.size()
-		row.add_child(opt)
-		_seed_dropdowns.append(opt)
+		var slot_btn: Button = Button.new()
+		slot_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slot_btn.custom_minimum_size = Vector2(0, 30)
+		slot_btn.clip_text = true
+		slot_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		slot_btn.focus_mode = Control.FOCUS_NONE
+		var cap_si: int = i
+		slot_btn.pressed.connect(func() -> void: _select_cup_seed(cap_si))
+		row.add_child(slot_btn)
+		_seed_slot_btns.append(slot_btn)
 
 		var hbtn: Button = Button.new()
 		hbtn.toggle_mode = true
 		hbtn.button_pressed = (i == 0)
-		hbtn.custom_minimum_size = Vector2(68, 30)
+		hbtn.custom_minimum_size = Vector2(64, 30)
 		hbtn.text = "HUMAN" if i == 0 else "CPU"
 		hbtn.modulate = Color(0.55, 1.0, 0.65) if i == 0 else Color(0.8, 0.8, 0.85)
 		var cap_btn: Button = hbtn
@@ -181,6 +187,16 @@ func _build_setup_view() -> void:
 		)
 		row.add_child(hbtn)
 		_seed_human_btns.append(hbtn)
+
+	_cup_selector = SF6RosterSelectorScript.new()
+	lvb.add_child(_cup_selector)
+	_cup_selector.setup(_roster, UITheme.accent(), _seed_roster_indices[0] if not _seed_roster_indices.is_empty() else 0)
+	_cup_selector.fighter_selected.connect(func(r_idx: int, _entry: Dictionary) -> void:
+		if _active_seed_idx >= 0 and _active_seed_idx < _seed_roster_indices.size():
+			_seed_roster_indices[_active_seed_idx] = r_idx
+			_refresh_seed_slot_labels()
+	)
+	_refresh_seed_slot_labels()
 
 	# Right: Cup settings & start card
 	var right_card: PanelContainer = _make_card()
@@ -257,6 +273,24 @@ func _build_setup_view() -> void:
 	rvb.add_child(start_btn)
 
 
+func _select_cup_seed(seed_idx: int) -> void:
+	_active_seed_idx = clampi(seed_idx, 0, 7)
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_hover", 0.06)
+	_refresh_seed_slot_labels()
+	if _cup_selector != null and _active_seed_idx < _seed_roster_indices.size():
+		_cup_selector.select_roster_index(_seed_roster_indices[_active_seed_idx], false)
+
+
+func _refresh_seed_slot_labels() -> void:
+	for i: int in range(_seed_slot_btns.size()):
+		var btn: Button = _seed_slot_btns[i]
+		if i < _seed_roster_indices.size() and not _roster.is_empty():
+			var r_idx: int = clampi(_seed_roster_indices[i], 0, _roster.size() - 1)
+			btn.text = " " + SF6RosterSelectorScript.format_entry_short(_roster[r_idx])
+		UITheme.apply_sf6_tab(btn, i == _active_seed_idx, UITheme.accent(), 10, 6, 2)
+
+
 func _on_shuffle_seeds() -> void:
 	if _roster.is_empty():
 		return
@@ -264,8 +298,11 @@ func _on_shuffle_seeds() -> void:
 	for i: int in range(_roster.size()):
 		idxs.append(i)
 	idxs.shuffle()
-	for s: int in range(_seed_dropdowns.size()):
-		_seed_dropdowns[s].selected = idxs[s % idxs.size()]
+	for s: int in range(_seed_roster_indices.size()):
+		_seed_roster_indices[s] = idxs[s % idxs.size()]
+	_refresh_seed_slot_labels()
+	if _cup_selector != null and _active_seed_idx < _seed_roster_indices.size():
+		_cup_selector.select_roster_index(_seed_roster_indices[_active_seed_idx], false)
 	AudioManager.play_sfx("ui_click")
 
 
@@ -274,7 +311,7 @@ func _on_start_cup() -> void:
 		return
 	var participants: Array[Dictionary] = []
 	for i: int in range(8):
-		var r_idx: int = clampi(_seed_dropdowns[i].selected, 0, _roster.size() - 1)
+		var r_idx: int = clampi(_seed_roster_indices[i], 0, _roster.size() - 1)
 		var slot: Dictionary = (_roster[r_idx] as Dictionary).duplicate(true)
 		slot["is_human"] = _seed_human_btns[i].button_pressed
 		participants.append(slot)

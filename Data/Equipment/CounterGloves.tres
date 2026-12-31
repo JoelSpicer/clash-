@@ -5,6 +5,6 @@
 [resource]
 script = ExtResource("1_script")
 item_name = "Counter Gloves"
-description = "+1 Starting Opportunity and +1 Block on defensive actions."
+description = "+1 Starting Barrier and +1 Starting Opportunity."
+starting_barrier = 1
 starting_opportunity = 1
-block_modifier = 1
