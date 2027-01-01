@@ -19,9 +19,9 @@ const RULES_DEFS: Dictionary = {
 	"Stamina": "Every combatant has a number of stamina points (SP), which is used to keep track of their current stamina as it increases and falls throughout a combat. Stamina can be increased and reduced by you or your opponent’s actions and special abilities.",
 	"Health": "Every combatant has a number of hit points (HP) that they must keep track of. Actions can deal damage to you to reduce your HP, or heal yourself to increase your HP (up to your max HP).",
 	"Momentum": "Momentum keeps track of who has taken the advantage in combat. Each combatant is allocated either high or low numbers to be theirs. Any time a player is in their ‘half’ of the tracker, they have the momentum advantage, and can use offence actions in combat (once their opponent's combo has ended). Example: With a momentum of 8, player 1 is given low numbers, so 1-4, and player 2 is given high numbers, so 5-8. Whenever player 1 would gain momentum, through actions or special abilities, they would decrease the number. Conversely, whenever player 2 would gain momentum, they would increase the number. For example, if momentum is on 2, player 1 has the momentum advantage, and if the momentum was 1, player 2 would first take SP damage if they use fall back actions, or HP if they are out of SP.",
-	"Order of Actions": "When you apply the traits from an action to yourself, please use the following rules:\n• Apply traits from your action to yourself before you apply traits from your opponent’s action to yourself\n• Apply traits that affect the momentum tracker from Offence actions first, then Defence actions.",
-	"Wall Crush & Supers": "Pushing your opponent past the end of their side of the Momentum tracker triggers a Wall Crush, draining their SP (or dealing HP damage if they are out of SP) plus any bonus Wall Crush damage. Reaching your opponent's wall also unlocks your Super action for the rest of combat (usable once per match).",
-	"Barrier & Thorns": "Temporary Barrier absorbs incoming damage before your HP is reduced. Thorns deals damage back to the attacker whenever they hit you with an attack.",
+	"Order of Actions": "When you apply the traits from an action, use the following rules:\n• Apply self-effects from your action (Recover, Heal, Charge, Smoke) before applying your opponent’s effects to yourself.\n• Momentum gains and Fall Back from both actions are combined simultaneously into a single shift (Wall Crush triggers if you start the clash at your wall and use Fall Back).",
+	"Wall Crush & Supers": "Pushing your opponent past the end of their side of the Momentum tracker triggers a Wall Crush, draining their SP (or dealing HP damage if they are out of SP) plus any bonus Wall Crush damage. Reaching the far end of your side of the Momentum tracker (slot 1 for P1, slot 8 for P2) also unlocks your Super action for the rest of combat (usable once per match).",
+	"Barrier & Thorns": "Starting Barrier grants bonus starting HP (above your max HP) for that fight. Thorns deals damage back to the attacker whenever an attack deals unblocked (>0) damage to you.",
 	"Ki (Charge & Discharge)": "Anime Expansion mechanic. Charge actions grant Ki (max 3), which persists between clashes until spent. Discharge actions spend all current Ki to boost their listed stat (+1 per Ki spent) and remain playable at 0 Ki at base stats.",
 	"Shadow Clones (Smoke & Ambush)": "Anime Expansion mechanic. Smoke creates a Shadow Clone (max 1). Your Clone absorbs 1 incoming damage, then vanishes. While you have an active Clone, Ambush actions gain Guard Break.",
 	"Traps & Mind Game": "Anime Expansion mechanic. Trap actions place a 1-clash Trap on your opponent (max 1 active at a time). If their next action matches the Trap's condition, they take 1 unblockable damage.",
@@ -47,7 +47,7 @@ const MODES_DEFS: Dictionary = {
 	"Training Lab": "Free-form practice sandbox against a customizable Dummy with Auto-Refill HP/SP, Momentum Pinning, Dummy Behavior presets, and a live Clash Math Inspector.",
 	"Daily Challenge": "A deterministic 5-bout ladder seeded by today's calendar date with a rotating global combat mutator. Clear all 5 bouts for +25 bonus Circuit Tokens and extend your Daily Streak.",
 	"Iron Gauntlet": "Endless survival mode! Start with a 10-card hand and climb an escalating ladder with Boss Modifiers every 3rd bout (and double Boss Modifiers from Bout 9+). Heal, upgrade stats, or draft/swap cards at the pitstop between bouts.",
-	"Boss Rush": "Face all 12 Circuit Bosses back-to-back with any Rookie, Veteran, or Custom fighter! Recover +2 HP and draft a Gear or Heal upgrade after every boss.",
+	"Boss Rush": "Face all 14 Circuit Bosses back-to-back with any Rookie, Veteran, or Custom fighter! Recover +2 HP and draft a Gear or Heal upgrade after every boss.",
 	"Tournament Cup": "Build an 8-fighter single-elimination bracket from Rookie, Veteran, and Custom fighters! Play your own bouts, Spectate CPU vs CPU live, or Fast-Sim to crown a Cup Champion.",
 	"Sealed Draft": "Draft an 8-card fighter from scratch (1 of 3 random actions × 8 rounds, plus 1 Equipment) and battle in a 5-bout 1P gauntlet or 2P alternating couch draft duel!",
 	"Card Packs & Crafting": "Spend Circuit Tokens on Booster Packs, craft missing cards with Dust (4:1), and chase 3% Foil variants. Includes the Anime Expansion toggle in Settings.",
@@ -62,7 +62,7 @@ const CLASS_PASSIVES: Array[Dictionary] = [
 		"passive": "Rage",
 		"accent": Color("ff4d2e"),
 		"dlc": false,
-		"desc": "Toggle [R] Rage to pay SP costs with HP when low. Incoming Tiring drains HP if you have 0 SP."
+		"desc": "Toggle [R] Rage to pay SP costs with HP (as long as you survive), and automatically pay SP shortfalls with HP when out of SP. Incoming Tiring drains HP if you have 0 SP."
 	},
 	{
 		"type": CharacterData.ClassType.PATIENT,
@@ -77,7 +77,7 @@ const CLASS_PASSIVES: Array[Dictionary] = [
 		"type": CharacterData.ClassType.QUICK,
 		"name": "QUICK",
 		"stats": "HP 5  ·  SP 4  ·  SPD 4",
-		"passive": "Combo Flow",
+		"passive": "Relentless",
 		"accent": Color("33f0a0"),
 		"dlc": false,
 		"desc": "Every 3rd consecutive Offence action in a combo refunds +1 SP."
@@ -86,10 +86,10 @@ const CLASS_PASSIVES: Array[Dictionary] = [
 		"type": CharacterData.ClassType.TECHNICAL,
 		"name": "TECHNICAL",
 		"stats": "HP 5  ·  SP 4  ·  SPD 3",
-		"passive": "Technique Stance",
+		"passive": "Custom Technique",
 		"accent": Color("a6b8ff"),
 		"dlc": false,
-		"desc": "Use [T] Tech to pay +1 SP and add +Opener, +Tiring 1, or +Momentum 1 to an action."
+		"desc": "Use [T] Tech to pay +1 SP and add +Opener (Offence actions only), +Tiring 1, or +Momentum 1 to an action."
 	},
 	{
 		"type": CharacterData.ClassType.ASCENDANT,

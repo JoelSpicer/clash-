@@ -46,6 +46,13 @@ func _build_ui() -> void:
 	_tabs = TabContainer.new()
 	_tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_tabs.add_theme_stylebox_override("panel", UITheme.make_sf6_box(UITheme.get_color("surface"), UITheme.get_color("border_subtle"), 2, 3, 8, 8))
+	_tabs.add_theme_stylebox_override("tab_selected", UITheme.make_sf6_tab_style(true, UITheme.accent(), 14, 6))
+	_tabs.add_theme_stylebox_override("tab_unselected", UITheme.make_sf6_tab_style(false, UITheme.accent(), 14, 6))
+	_tabs.add_theme_stylebox_override("tab_hovered", UITheme.make_sf6_tab_style(true, UITheme.accent(), 14, 6))
+	_tabs.add_theme_color_override("font_selected_color", UITheme.accent())
+	_tabs.add_theme_color_override("font_unselected_color", UITheme.TEXT_MUTED)
+	_tabs.add_theme_color_override("font_hovered_color", UITheme.TEXT_PRIMARY)
 	main_vbox.add_child(_tabs)
 
 	# --- TAB 1: CAREER STATS ---

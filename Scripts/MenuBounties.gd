@@ -34,7 +34,7 @@ func _build_ui() -> void:
 	margin.add_child(inner)
 
 	var header: PanelContainer = PanelContainer.new()
-	header.add_theme_stylebox_override("panel", UITheme.make_panel_style(UITheme.BORDER_CYAN, UITheme.BG_PANEL, 14, 10))
+	UITheme.apply_sf6_card(header, UITheme.accent(), 4, 2, 14, 10)
 	inner.add_child(header)
 
 	var hb: HBoxContainer = HBoxContainer.new()
@@ -47,19 +47,19 @@ func _build_ui() -> void:
 
 	var title_lbl: Label = Label.new()
 	title_lbl.text = "CIRCUIT BOUNTIES"
-	title_lbl.add_theme_font_size_override("font_size", 22)
-	title_lbl.add_theme_color_override("font_color", UITheme.ACCENT_CYAN)
+	UITheme.apply_display_font(title_lbl, 22)
+	title_lbl.add_theme_color_override("font_color", UITheme.accent())
 	title_vb.add_child(title_lbl)
 
 	var sub_lbl: Label = Label.new()
 	sub_lbl.text = "Complete Daily & Weekly combat objectives in any mode to earn Circuit Tokens."
-	sub_lbl.add_theme_font_size_override("font_size", 13)
+	sub_lbl.add_theme_font_size_override("font_size", 12)
 	sub_lbl.add_theme_color_override("font_color", UITheme.TEXT_MUTED)
 	title_vb.add_child(sub_lbl)
 
 	_token_lbl = Label.new()
 	_token_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_token_lbl.add_theme_font_size_override("font_size", 18)
+	UITheme.apply_display_font(_token_lbl, 18)
 	_token_lbl.add_theme_color_override("font_color", UITheme.FOIL_GOLD)
 	hb.add_child(_token_lbl)
 
@@ -94,7 +94,7 @@ func _refresh() -> void:
 func _add_section(heading: String, bounties: Array, accent: Color) -> void:
 	var hdr: Label = Label.new()
 	hdr.text = heading
-	hdr.add_theme_font_size_override("font_size", 14)
+	UITheme.apply_display_font(hdr, 14)
 	hdr.add_theme_color_override("font_color", accent)
 	_list_vbox.add_child(hdr)
 
@@ -111,7 +111,7 @@ func _add_section(heading: String, bounties: Array, accent: Color) -> void:
 
 		var card: PanelContainer = PanelContainer.new()
 		var border_col: Color = UITheme.FOIL_GOLD if is_ready else (UITheme.TEXT_MUTED if claimed else accent)
-		card.add_theme_stylebox_override("panel", UITheme.make_panel_style(border_col, UITheme.BG_PANEL, 14, 10))
+		UITheme.apply_sf6_card(card, border_col, 3, 2, 14, 10)
 		_list_vbox.add_child(card)
 
 		var row: HBoxContainer = HBoxContainer.new()
@@ -128,8 +128,8 @@ func _add_section(heading: String, bounties: Array, accent: Color) -> void:
 		info_vb.add_child(title_hb)
 
 		var name_lbl: Label = Label.new()
-		name_lbl.text = str(b.get("title", "Bounty"))
-		name_lbl.add_theme_font_size_override("font_size", 16)
+		name_lbl.text = str(b.get("title", "Bounty")).to_upper()
+		UITheme.apply_display_font(name_lbl, 15)
 		name_lbl.add_theme_color_override("font_color", UITheme.TEXT_PRIMARY)
 		title_hb.add_child(name_lbl)
 
@@ -164,21 +164,19 @@ func _add_section(heading: String, bounties: Array, accent: Color) -> void:
 		reward_lbl.text = "+%dT" % reward
 		reward_lbl.custom_minimum_size = Vector2(54, 0)
 		reward_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		reward_lbl.add_theme_font_size_override("font_size", 16)
+		UITheme.apply_display_font(reward_lbl, 16)
 		reward_lbl.add_theme_color_override("font_color", UITheme.FOIL_GOLD)
 		row.add_child(reward_lbl)
 
 		var btn: Button = Button.new()
-		btn.custom_minimum_size = Vector2(124, 34)
+		btn.custom_minimum_size = Vector2(130, 36)
 		if claimed:
 			btn.text = "CLAIMED"
 			btn.disabled = true
-			btn.add_theme_stylebox_override("disabled", UITheme.make_button_style(UITheme.TEXT_MUTED, UITheme.BG_ALT, 10, 4))
+			UITheme.apply_display_font(btn, 12)
 		elif is_ready:
 			btn.text = "CLAIM +%dT" % reward
-			btn.add_theme_stylebox_override("normal", UITheme.make_button_style(UITheme.FOIL_GOLD, UITheme.BG_BTN_HOVER, 10, 4))
-			btn.add_theme_stylebox_override("hover", UITheme.make_button_style(UITheme.FOIL_GOLD, UITheme.BG_BTN_HOVER, 10, 4))
-			btn.add_theme_color_override("font_color", UITheme.FOIL_GOLD)
+			UITheme.apply_primary_cta(btn, UITheme.FOIL_GOLD, 13)
 			btn.pressed.connect(func() -> void:
 				var res: Dictionary = BountyStoreScript.claim_bounty(bid)
 				if bool(res.get("ok", false)):

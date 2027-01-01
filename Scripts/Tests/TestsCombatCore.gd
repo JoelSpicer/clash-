@@ -593,6 +593,25 @@ static func _test_shinobi_clone_smoke_and_ambush(h: Node) -> void:
 		GameManager.p1_data.current_hp == 3 and not GameManager.p1_data.shadow_clone_active,
 		"p1_hp=%d clone=%s" % [GameManager.p1_data.current_hp, str(GameManager.p1_data.shadow_clone_active)])
 
+	# 4. P1/P2 Symmetry: Smoke creates Shadow Clone in Phase 1 before incoming damage for BOTH players
+	var smoke_card_p1: ActionData = h._action("Smoke Bomb")
+	if smoke_card_p1 == null:
+		smoke_card_p1 = h._action("Substitution")
+	var smoke_card_p2: ActionData = smoke_card_p1.duplicate() as ActionData
+	h._setup_match(CharacterData.ClassType.SHINOBI, 5, 4, CharacterData.ClassType.NONE, 10, 5, 5, 2)
+	h._clash(smoke_card_p1, h._action("Basic Heavy"))
+	var p1_hp_after: int = GameManager.p1_data.current_hp
+	var p1_clone_after: bool = GameManager.p1_data.shadow_clone_active
+
+	h._setup_match(CharacterData.ClassType.NONE, 10, 5, CharacterData.ClassType.SHINOBI, 5, 4, 3, 1)
+	h._clash(h._action("Basic Heavy"), smoke_card_p2)
+	var p2_hp_after: int = GameManager.p2_data.current_hp
+	var p2_clone_after: bool = GameManager.p2_data.shadow_clone_active
+
+	h._check("Smoke creates Shadow Clone in Phase 1 symmetrically for P1 and P2",
+		p1_hp_after == 3 and not p1_clone_after and p2_hp_after == 3 and not p2_clone_after,
+		"p1_hp=%d p1_clone=%s p2_hp=%d p2_clone=%s" % [p1_hp_after, str(p1_clone_after), p2_hp_after, str(p2_clone_after)])
+
 
 static func _test_duelist_traps_and_mind_game(h: Node) -> void:
 	# 1. Setting Trap: Block springs for 2 unblockable dmg when opponent plays Block

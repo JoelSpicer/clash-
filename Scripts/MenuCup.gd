@@ -56,18 +56,9 @@ func _load_roster() -> void:
 		})
 
 
-func _make_card() -> PanelContainer:
+func _make_card(border: Color = Color(1.0, 1.0, 1.0, 0.16)) -> PanelContainer:
 	var p: PanelContainer = PanelContainer.new()
-	var s: StyleBoxFlat = StyleBoxFlat.new()
-	s.bg_color = UITheme.get_color("surface")
-	s.border_color = UITheme.get_color("border_subtle")
-	s.set_border_width_all(2)
-	s.set_corner_radius_all(4)
-	s.content_margin_left = 14
-	s.content_margin_right = 14
-	s.content_margin_top = 6
-	s.content_margin_bottom = 6
-	p.add_theme_stylebox_override("panel", s)
+	UITheme.apply_sf6_card(p, border, 3, 2, 14, 8)
 	return p
 
 
@@ -131,8 +122,8 @@ func _build_setup_view() -> void:
 	var lhdr: Label = Label.new()
 	lhdr.text = "8-FIGHTER BRACKET SEEDS"
 	lhdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lhdr.add_theme_font_size_override("font_size", 14)
-	lhdr.add_theme_color_override("font_color", Color(0.75, 0.75, 0.75))
+	UITheme.apply_display_font(lhdr, 15)
+	lhdr.add_theme_color_override("font_color", UITheme.accent())
 	lvb.add_child(lhdr)
 	lvb.add_child(HSeparator.new())
 
@@ -214,8 +205,8 @@ func _build_setup_view() -> void:
 	var rhdr: Label = Label.new()
 	rhdr.text = "CUP SETTINGS"
 	rhdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	rhdr.add_theme_font_size_override("font_size", 14)
-	rhdr.add_theme_color_override("font_color", Color(0.75, 0.75, 0.75))
+	UITheme.apply_display_font(rhdr, 15)
+	rhdr.add_theme_color_override("font_color", UITheme.accent())
 	rvb.add_child(rhdr)
 	rvb.add_child(HSeparator.new())
 
@@ -267,8 +258,8 @@ func _build_setup_view() -> void:
 
 	var start_btn: Button = Button.new()
 	start_btn.text = "START 8-FIGHTER CUP"
-	start_btn.custom_minimum_size = Vector2(0, 52)
-	start_btn.add_theme_font_size_override("font_size", 16)
+	start_btn.custom_minimum_size = Vector2(0, 48)
+	UITheme.apply_primary_cta(start_btn, UITheme.accent(), 16)
 	start_btn.pressed.connect(_on_start_cup)
 	rvb.add_child(start_btn)
 

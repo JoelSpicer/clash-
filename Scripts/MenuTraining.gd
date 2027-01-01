@@ -52,16 +52,7 @@ func _load_roster() -> void:
 
 func _make_card(border: Color = Color(1.0, 1.0, 1.0, 0.16)) -> PanelContainer:
 	var p: PanelContainer = PanelContainer.new()
-	var s: StyleBoxFlat = StyleBoxFlat.new()
-	s.bg_color = UITheme.get_color("surface")
-	s.border_color = border
-	s.set_border_width_all(2)
-	s.set_corner_radius_all(4)
-	s.content_margin_left = 14
-	s.content_margin_right = 14
-	s.content_margin_top = 8
-	s.content_margin_bottom = 8
-	p.add_theme_stylebox_override("panel", s)
+	UITheme.apply_sf6_card(p, border, 3, 2, 14, 10)
 	return p
 
 
@@ -101,8 +92,8 @@ func _build_ui() -> void:
 	var hdr: Label = Label.new()
 	hdr.text = "TRAINING ROOM / LAB"
 	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hdr.add_theme_font_size_override("font_size", 20)
-	hdr.add_theme_color_override("font_color", Color(0.45, 0.90, 1.0))
+	UITheme.apply_display_font(hdr, 22)
+	hdr.add_theme_color_override("font_color", UITheme.DEFENCE_COL)
 	lvb.add_child(hdr)
 
 	var prev_hb: HBoxContainer = HBoxContainer.new()
@@ -162,7 +153,8 @@ func _build_ui() -> void:
 	var rhdr: Label = Label.new()
 	rhdr.text = "LAB SETUP"
 	rhdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	rhdr.add_theme_font_size_override("font_size", 15)
+	UITheme.apply_display_font(rhdr, 16)
+	rhdr.add_theme_color_override("font_color", UITheme.accent())
 	rvb.add_child(rhdr)
 	rvb.add_child(HSeparator.new())
 

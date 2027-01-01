@@ -69,16 +69,7 @@ func _make_dark_card(min_width: float = 300.0) -> PanelContainer:
 	var panel: PanelContainer = PanelContainer.new()
 	panel.custom_minimum_size = Vector2(min_width, 0)
 	panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var st: StyleBoxFlat = StyleBoxFlat.new()
-	st.bg_color = UITheme.get_color("surface")
-	st.border_color = UITheme.get_color("border_subtle")
-	st.set_border_width_all(2)
-	st.set_corner_radius_all(4)
-	st.content_margin_left = 14
-	st.content_margin_right = 14
-	st.content_margin_top = 8
-	st.content_margin_bottom = 8
-	panel.add_theme_stylebox_override("panel", st)
+	UITheme.apply_sf6_card(panel, UITheme.get_color("border_subtle"), 3, 2, 14, 10)
 	return panel
 
 
@@ -91,8 +82,8 @@ func _make_card_section(title_text: String, min_width: float) -> Dictionary:
 	var hdr: Label = Label.new()
 	hdr.text = title_text
 	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hdr.add_theme_font_size_override("font_size", 15)
-	hdr.add_theme_color_override("font_color", Color(0.90, 0.90, 0.90))
+	UITheme.apply_display_font(hdr, 16)
+	hdr.add_theme_color_override("font_color", UITheme.accent())
 	content.add_child(hdr)
 	content.add_child(HSeparator.new())
 	return {"card": card, "vbox": content}

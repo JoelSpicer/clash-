@@ -51,16 +51,7 @@ func _load_roster() -> void:
 
 func _make_card(border: Color = Color(1.0, 1.0, 1.0, 0.16)) -> PanelContainer:
 	var p: PanelContainer = PanelContainer.new()
-	var s: StyleBoxFlat = StyleBoxFlat.new()
-	s.bg_color = UITheme.get_color("surface")
-	s.border_color = border
-	s.set_border_width_all(2)
-	s.set_corner_radius_all(4)
-	s.content_margin_left = 16
-	s.content_margin_right = 16
-	s.content_margin_top = 12
-	s.content_margin_bottom = 12
-	p.add_theme_stylebox_override("panel", s)
+	UITheme.apply_sf6_card(p, border, 3, 2, 16, 12)
 	return p
 
 
@@ -113,8 +104,8 @@ func _build_setup_view() -> void:
 	var title: Label = Label.new()
 	title.text = "ENDLESS BOSS RUSH"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 22)
-	title.add_theme_color_override("font_color", Color(1.0, 0.35, 0.30))
+	UITheme.apply_display_font(title, 24)
+	title.add_theme_color_override("font_color", UITheme.OFFENCE_COL)
 	lvb.add_child(title)
 
 	var rec: Label = Label.new()
@@ -122,8 +113,8 @@ func _build_setup_view() -> void:
 		int(_store.get("best_streak", 0)), int(_store.get("total_bosses_slain", 0))
 	]
 	rec.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	rec.add_theme_font_size_override("font_size", 13)
-	rec.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
+	UITheme.apply_display_font(rec, 13)
+	rec.add_theme_color_override("font_color", UITheme.FOIL_GOLD)
 	lvb.add_child(rec)
 
 	_preview_sprite = FighterSpritePreviewScript.new()
@@ -152,7 +143,8 @@ func _build_setup_view() -> void:
 	var rhdr: Label = Label.new()
 	rhdr.text = "BOSS RUSH SETUP"
 	rhdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	rhdr.add_theme_font_size_override("font_size", 15)
+	UITheme.apply_display_font(rhdr, 16)
+	rhdr.add_theme_color_override("font_color", UITheme.accent())
 	rvb.add_child(rhdr)
 	rvb.add_child(HSeparator.new())
 

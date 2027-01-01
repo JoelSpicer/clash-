@@ -73,8 +73,8 @@ func _build_ui() -> void:
 	hdr_hb.add_child(_dust_lbl)
 
 	_tokens_lbl = Label.new()
-	_tokens_lbl.add_theme_font_size_override("font_size", 13)
-	_tokens_lbl.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
+	UITheme.apply_display_font(_tokens_lbl, 15)
+	_tokens_lbl.add_theme_color_override("font_color", UITheme.FOIL_GOLD)
 	hdr_hb.add_child(_tokens_lbl)
 
 	# 2-column body
@@ -99,8 +99,8 @@ func _build_ui() -> void:
 	var pack_hdr: Label = Label.new()
 	pack_hdr.text = "OPEN BOOSTER PACKS (3 CARDS)"
 	pack_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	pack_hdr.add_theme_font_size_override("font_size", 13)
-	pack_hdr.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
+	UITheme.apply_display_font(pack_hdr, 15)
+	pack_hdr.add_theme_color_override("font_color", UITheme.FOIL_GOLD)
 	left_vb.add_child(pack_hdr)
 
 	_free_lbl = Label.new()

@@ -24,10 +24,8 @@ func _build_shell() -> void:
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 36)
 	margin.add_theme_constant_override("margin_right", 36)
-	clip_contents = true
 	margin.add_theme_constant_override("margin_top", 12)
 	margin.add_theme_constant_override("margin_bottom", 12)
-	margin.add_theme_constant_override("margin_bottom", 16)
 	add_child(margin)
 
 	var root_vb: VBoxContainer = VBoxContainer.new()
@@ -36,7 +34,7 @@ func _build_shell() -> void:
 	root_vb.add_theme_constant_override("separation", 12)
 	margin.add_child(root_vb)
 
-	var hdr_panel: PanelContainer = _make_panel()
+	var hdr_panel: PanelContainer = _make_panel(UITheme.accent(), 4)
 	hdr_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hdr_panel.clip_contents = true
 	root_vb.add_child(hdr_panel)
@@ -50,14 +48,14 @@ func _build_shell() -> void:
 	title.text = "IRON GAUNTLET"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.clip_text = true
-	title.add_theme_font_size_override("font_size", 20)
-	title.add_theme_color_override("font_color", Color.WHITE)
+	UITheme.apply_display_font(title, 22)
+	title.add_theme_color_override("font_color", UITheme.accent())
 	hdr_hb.add_child(title)
 
 	_stats_lbl = Label.new()
 	_stats_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_stats_lbl.add_theme_font_size_override("font_size", 14)
-	_stats_lbl.add_theme_color_override("font_color", Color(0.82, 0.82, 0.82))
+	UITheme.apply_display_font(_stats_lbl, 14)
+	_stats_lbl.add_theme_color_override("font_color", UITheme.TEXT_PRIMARY)
 	hdr_hb.add_child(_stats_lbl)
 
 	var body_panel: PanelContainer = _make_panel()
@@ -115,11 +113,13 @@ func _build_new_run_view() -> void:
 
 	for ct: CharacterData.ClassType in ClassFactory.get_playable_classes():
 		var b: Button = Button.new()
-		var cname: String = ClassFactory.class_enum_to_string(ct)
-		b.text = ("> " + cname + " <") if ct == _selected_class else cname
-		b.custom_minimum_size = Vector2(0, 44)
+		var cname: String = ClassFactory.class_enum_to_string(ct).to_upper()
+		b.text = cname
+		b.custom_minimum_size = Vector2(0, 38)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.clip_text = true
+		b.focus_mode = Control.FOCUS_NONE
+		UITheme.apply_sf6_tab(b, ct == _selected_class, UITheme.accent(), 13, 6, 4)
 		var captured_ct: CharacterData.ClassType = ct
 		b.pressed.connect(func() -> void:
 			AudioManager.play_sfx("ui_click")
@@ -141,8 +141,10 @@ func _build_new_run_view() -> void:
 	]:
 		var db: Button = Button.new()
 		var dval: int = int(pair[1])
-		db.text = ("[%s]" % str(pair[0])) if _difficulty == dval else str(pair[0])
-		db.custom_minimum_size = Vector2(120, 38)
+		db.text = str(pair[0])
+		db.custom_minimum_size = Vector2(120, 34)
+		db.focus_mode = Control.FOCUS_NONE
+		UITheme.apply_sf6_tab(db, _difficulty == dval, UITheme.FOIL_GOLD, 12, 8, 3)
 		db.pressed.connect(func() -> void:
 			AudioManager.play_sfx("ui_click")
 			_difficulty = dval
@@ -154,6 +156,7 @@ func _build_new_run_view() -> void:
 	start_btn.text = "ENTER THE GAUNTLET (BOUT 1)"
 	start_btn.custom_minimum_size = Vector2(300, 48)
 	start_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	UITheme.apply_primary_cta(start_btn, UITheme.accent(), 16)
 	start_btn.pressed.connect(_on_start_new_run)
 	_body_container.add_child(start_btn)
 
@@ -201,13 +204,15 @@ func _build_active_run_view(run: Dictionary) -> void:
 
 	var fight_btn: Button = Button.new()
 	fight_btn.text = "FIGHT BOUT %d" % bout_num
-	fight_btn.custom_minimum_size = Vector2(220, 48)
+	fight_btn.custom_minimum_size = Vector2(220, 46)
+	UITheme.apply_primary_cta(fight_btn, UITheme.accent(), 16)
 	fight_btn.pressed.connect(_launch_next_bout)
 	btn_row.add_child(fight_btn)
 
 	var abandon_btn: Button = Button.new()
 	abandon_btn.text = "ABANDON RUN"
-	abandon_btn.custom_minimum_size = Vector2(160, 48)
+	abandon_btn.custom_minimum_size = Vector2(160, 46)
+	UITheme.apply_sf6_button(abandon_btn, UITheme.OFFENCE_COL, 13)
 	abandon_btn.pressed.connect(func() -> void:
 		AudioManager.play_sfx("ui_back")
 		_store = GauntletStore.record_run_defeat(_store)
@@ -357,16 +362,7 @@ func _launch_next_bout() -> void:
 	SceneLoader.change_scene("res://Scenes/VsScreen.tscn")
 
 
-func _make_panel() -> PanelContainer:
+func _make_panel(border_col: Color = Color(1.0, 1.0, 1.0, 0.16), b_left: int = 3) -> PanelContainer:
 	var p: PanelContainer = PanelContainer.new()
-	var s: StyleBoxFlat = StyleBoxFlat.new()
-	s.bg_color = UITheme.get_color("surface")
-	s.border_color = UITheme.get_color("border_subtle")
-	s.set_border_width_all(2)
-	s.set_corner_radius_all(4)
-	s.content_margin_left = 18
-	s.content_margin_right = 18
-	s.content_margin_top = 14
-	s.content_margin_bottom = 14
-	p.add_theme_stylebox_override("panel", s)
+	UITheme.apply_sf6_card(p, border_col, b_left, 2, 18, 12)
 	return p

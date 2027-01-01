@@ -259,23 +259,13 @@ func _create_reward_card(reward: Variant, slot_num: int = 0, card_size: Vector2 
 	_reward_buttons.append(btn)
 	_reward_items.append(reward)
 
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = UITheme.get_color("surface")
-	style.set_corner_radius_all(4)
-	style.set_border_width_all(2)
-	style.border_color = Color(0.28, 0.28, 0.28, 1.0)
+	var style: StyleBoxFlat = UITheme.make_sf6_box(UITheme.get_color("surface"), UITheme.get_color("border_subtle"), 3, 0, 8, 8)
 	btn.add_theme_stylebox_override("normal", style)
 
-	var hover_style: StyleBoxFlat = style.duplicate() as StyleBoxFlat
-	hover_style.bg_color = Color(0.12, 0.12, 0.12, 1.0)
-	hover_style.border_color = Color(0.88, 0.88, 0.88, 1.0)
-	hover_style.set_border_width_all(3)
+	var hover_style: StyleBoxFlat = UITheme.make_sf6_box(UITheme.get_color("surface_alt"), UITheme.accent(), 4, 0, 8, 8)
 	btn.add_theme_stylebox_override("hover", hover_style)
 
-	var focus_style: StyleBoxFlat = style.duplicate() as StyleBoxFlat
-	focus_style.bg_color = Color(0.14, 0.14, 0.14, 1.0)
-	focus_style.border_color = Color.WHITE
-	focus_style.set_border_width_all(3)
+	var focus_style: StyleBoxFlat = hover_style.duplicate() as StyleBoxFlat
 	btn.add_theme_stylebox_override("focus", focus_style)
 
 	if reward is ActionData:

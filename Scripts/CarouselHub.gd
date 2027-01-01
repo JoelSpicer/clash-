@@ -40,8 +40,6 @@ const TOP_BAR_TABS: Array[Dictionary] = [
 	{ "label": "DOJO", "idx": 2 },
 	{ "label": "CHALLENGES", "idx": 3 },
 	{ "label": "SHOP", "idx": 5 },
-	{ "label": "CUP", "idx": 10 },
-	{ "label": "DRAFT", "idx": 13 },
 	{ "label": "PROFILE", "idx": 6 },
 	{ "label": "CODEX", "idx": 8 },
 	{ "label": "SETTINGS", "idx": 7 },
@@ -50,11 +48,11 @@ const TOP_BAR_TABS: Array[Dictionary] = [
 const ONBOARDING_FLAG_PATH: String = "user://onboarding_seen.flag"
 
 const HUB_CATEGORIES: Array[Dictionary] = [
-	{ "name": "PLAY", "indices": [0, 1, 3, 10, 13] },
+	{ "name": "PLAY", "indices": [0, 1, 3] },
 	{ "name": "DOJO & CODEX", "indices": [2, 8] },
 	{ "name": "META & SETTINGS", "indices": [5, 6, 7] },
 ]
-const ACTIVE_SLIDE_ORDER: Array[int] = [0, 1, 3, 10, 13, 2, 8, 5, 6, 7]
+const ACTIVE_SLIDE_ORDER: Array[int] = [0, 1, 3, 2, 8, 5, 6, 7]
 const SLIDE_SHORT_NAMES: Array[String] = [
 	"CIRCUIT", "VERSUS", "DOJO", "CHALLENGES", "DAILY",
 	"SHOP & PACKS", "PROFILE", "SETTINGS", "COMPENDIUM", "VERSUS", "CUP", "BOSS RUSH", "TRAINING LAB", "SEALED DRAFT", "CARD PACKS"
@@ -76,10 +74,10 @@ func _ready() -> void:
 		},
 		{
 			"title": "VERSUS",
-			"scene_path": "res://Scenes/MenuQuick.tscn",
+			"scene_path": "res://Scenes/MenuVersusHub.tscn",
 			"bg_path": "res://Art/Background/Dojo.png",
-			"tut_title": "VERSUS (LOCAL & ONLINE)",
-			"tut_text": "Jump straight into a clash! Switch between P1 vs CPU, Local 2P, CPU vs CPU (Spectate), and Online 1v1 (Private or Public Room). Pick your arena, CPU difficulty, and AI personality!",
+			"tut_title": "VERSUS (QUICK · ONLINE · CUP)",
+			"tut_text": "Jump straight into a clash or run a bracket! Switch between Quick Match & Online (P1 vs CPU, Local 2P, CPU vs CPU, Online 1v1) and the 8-fighter Tournament Cup.",
 		},
 		{
 			"title": "DOJO",
@@ -92,8 +90,8 @@ func _ready() -> void:
 			"title": "CHALLENGES",
 			"scene_path": "res://Scenes/MenuChallengesHub.tscn",
 			"bg_path": "res://Art/Background/Ring.png",
-			"tut_title": "CHALLENGES (DAILY · GAUNTLET · BOSS RUSH)",
-			"tut_text": "Take on seeded Daily Challenges, climb the endless Iron Gauntlet ladder, or test your build against the Boss Rush!",
+			"tut_title": "CHALLENGES (DAILY · GAUNTLET · BOSS RUSH · DRAFT)",
+			"tut_text": "Take on seeded Daily Challenges, climb the endless Iron Gauntlet ladder, battle the Boss Rush, enter a Sealed Draft showdown, or claim Bounties!",
 		},
 		{
 			"title": "DAILY CHALLENGE",
@@ -229,12 +227,18 @@ func _ready() -> void:
 			4:
 				start_idx = 3
 				RunManager.return_to_subtab = "daily"
+			10:
+				start_idx = 1
+				RunManager.return_to_subtab = "cup"
 			11:
 				start_idx = 3
 				RunManager.return_to_subtab = "boss_rush"
 			12:
 				start_idx = 2
 				RunManager.return_to_subtab = "training"
+			13:
+				start_idx = 3
+				RunManager.return_to_subtab = "draft"
 			14:
 				start_idx = 5
 				RunManager.return_to_subtab = "packs"

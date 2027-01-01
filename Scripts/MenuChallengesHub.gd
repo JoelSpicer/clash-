@@ -6,12 +6,20 @@ const TABS: Array[Dictionary] = [
 	{ "key": "daily", "label": "DAILY CHALLENGE", "scene": "res://Scenes/MenuDailyChallenge.tscn" },
 	{ "key": "gauntlet", "label": "IRON GAUNTLET", "scene": "res://Scenes/MenuGauntlet.tscn" },
 	{ "key": "boss_rush", "label": "BOSS RUSH", "scene": "res://Scenes/MenuBossRush.tscn" },
+	{ "key": "draft", "label": "SEALED DRAFT", "scene": "res://Scenes/MenuSealedDraft.tscn" },
 	{ "key": "bounties", "label": "BOUNTIES", "script": "res://Scripts/MenuBounties.gd" },
 ]
 
 var _tab_btns: Array[Button] = []
 var _body: Control = null
 var _active_idx: int = 0
+
+
+func _find_tab_index(key: String) -> int:
+	for i: int in range(TABS.size()):
+		if str(TABS[i].get("key", "")) == key:
+			return i
+	return -1
 
 
 func _ready() -> void:
@@ -21,25 +29,20 @@ func _ready() -> void:
 
 	var initial_idx: int = 0
 	if RunManager != null:
-		match RunManager.return_to_subtab:
-			"gauntlet":
-				initial_idx = 1
-			"boss_rush":
-				initial_idx = 2
-			"bounties":
-				initial_idx = 3
-			_:
-				initial_idx = 0
+		var target_idx: int = _find_tab_index(RunManager.return_to_subtab)
+		if target_idx >= 0:
+			initial_idx = target_idx
 		RunManager.return_to_subtab = ""
 	refresh_bounty_badge()
 	select_tab(initial_idx)
 
 
 func refresh_bounty_badge() -> void:
-	if _tab_btns.size() <= 3:
+	var bounty_idx: int = _find_tab_index("bounties")
+	if bounty_idx < 0 or bounty_idx >= _tab_btns.size():
 		return
 	var claimable: int = BountyStoreScript.get_claimable_count()
-	_tab_btns[3].text = "BOUNTIES (%d!)" % claimable if claimable > 0 else "BOUNTIES"
+	_tab_btns[bounty_idx].text = "BOUNTIES (%d!)" % claimable if claimable > 0 else "BOUNTIES"
 
 
 func _build_shell() -> void:

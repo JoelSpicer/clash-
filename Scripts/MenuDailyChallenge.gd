@@ -30,7 +30,7 @@ func _build_shell() -> void:
 	root_vb.add_theme_constant_override("separation", 14)
 	margin.add_child(root_vb)
 
-	var hdr_panel: PanelContainer = _make_panel()
+	var hdr_panel: PanelContainer = _make_panel(UITheme.accent(), 4)
 	root_vb.add_child(hdr_panel)
 
 	var hdr_hb: HBoxContainer = HBoxContainer.new()
@@ -39,13 +39,13 @@ func _build_shell() -> void:
 	var title: Label = Label.new()
 	title.text = "DAILY CHALLENGE  ·  %s" % str(_config.get("date", ""))
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", 24)
-	title.add_theme_color_override("font_color", Color.WHITE)
+	UITheme.apply_display_font(title, 22)
+	title.add_theme_color_override("font_color", UITheme.accent())
 	hdr_hb.add_child(title)
 
 	_streak_lbl = Label.new()
-	_streak_lbl.add_theme_font_size_override("font_size", 16)
-	_streak_lbl.add_theme_color_override("font_color", Color(0.82, 0.82, 0.82))
+	UITheme.apply_display_font(_streak_lbl, 14)
+	_streak_lbl.add_theme_color_override("font_color", UITheme.TEXT_PRIMARY)
 	hdr_hb.add_child(_streak_lbl)
 
 	var body_panel: PanelContainer = _make_panel()
@@ -80,7 +80,8 @@ func _refresh_view() -> void:
 	]
 	mut_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mut_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	mut_title.add_theme_font_size_override("font_size", 20)
+	UITheme.apply_display_font(mut_title, 19)
+	mut_title.add_theme_color_override("font_color", UITheme.FOIL_GOLD)
 	_body_vb.add_child(mut_title)
 
 	var mut_desc: Label = Label.new()
@@ -104,23 +105,18 @@ func _refresh_view() -> void:
 	for b_var: Variant in (_config.get("bouts", []) as Array):
 		var b: Dictionary = b_var as Dictionary
 		var idx: int = int(b.get("bout", 1)) - 1
-		var slot_p: PanelContainer = _make_panel()
+		var slot_p: PanelContainer = _make_panel(UITheme.accent() if idx == cur_bout else (UITheme.FOIL_GOLD if bool(b.get("is_boss", false)) else UITheme.get_color("border_subtle")), 3 if idx == cur_bout else 2)
 		slot_p.custom_minimum_size = Vector2(0, 68)
 		slot_p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var st: StyleBoxFlat = slot_p.get_theme_stylebox("panel") as StyleBoxFlat
-		if st and idx == cur_bout:
-			st.border_color = Color.WHITE
-			st.bg_color = Color(0.16, 0.16, 0.16, 0.98)
-		elif st and cur_bout > idx:
-			st.border_color = Color(0.55, 0.55, 0.55, 0.9)
 		var slbl: Label = Label.new()
 		var mark: String = " ✓" if (cur_bout > idx or cleared_today) else (" ◀" if idx == cur_bout else "")
 		var boss_s: String = " [BOSS]" if bool(b.get("is_boss", false)) else ""
-		slbl.text = "BOUT %d%s\nLv.%d %s%s" % [idx + 1, mark, int(b.get("level", 1)), str(b.get("class_name", "")), boss_s]
+		slbl.text = "BOUT %d%s\n%s%s" % [idx + 1, mark, str(b.get("class_name", "")).to_upper(), boss_s]
 		slbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		slbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		slbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		slbl.add_theme_font_size_override("font_size", 12)
+		UITheme.apply_display_font(slbl, 13)
+		slbl.add_theme_color_override("font_color", UITheme.accent() if idx == cur_bout else (UITheme.FOIL_GOLD if bool(b.get("is_boss", false)) else UITheme.TEXT_PRIMARY))
 		slot_p.add_child(slbl)
 		ladder_hb.add_child(slot_p)
 
@@ -133,11 +129,13 @@ func _refresh_view() -> void:
 
 		for ct: CharacterData.ClassType in ClassFactory.get_playable_classes():
 			var cb: Button = Button.new()
-			var cname: String = ClassFactory.class_enum_to_string(ct)
-			cb.text = ("> " + cname + " <") if ct == _selected_class else cname
-			cb.custom_minimum_size = Vector2(0, 42)
+			var cname: String = ClassFactory.class_enum_to_string(ct).to_upper()
+			cb.text = cname
+			cb.custom_minimum_size = Vector2(0, 38)
 			cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			cb.clip_text = true
+			cb.focus_mode = Control.FOCUS_NONE
+			UITheme.apply_sf6_tab(cb, ct == _selected_class, UITheme.accent(), 13, 6, 4)
 			var ct_cap: CharacterData.ClassType = ct
 			cb.pressed.connect(func() -> void:
 				AudioManager.play_sfx("ui_click")
@@ -148,8 +146,9 @@ func _refresh_view() -> void:
 
 		var start_btn: Button = Button.new()
 		start_btn.text = "REPLAY TODAY'S CHALLENGE" if cleared_today else "START DAILY CHALLENGE"
-		start_btn.custom_minimum_size = Vector2(300, 50)
+		start_btn.custom_minimum_size = Vector2(300, 48)
 		start_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		UITheme.apply_primary_cta(start_btn, UITheme.accent(), 16)
 		start_btn.pressed.connect(_on_start_daily)
 		_body_vb.add_child(start_btn)
 	else:
@@ -160,13 +159,15 @@ func _refresh_view() -> void:
 
 		var cont_btn: Button = Button.new()
 		cont_btn.text = "FIGHT BOUT %d / 5" % (cur_bout + 1)
-		cont_btn.custom_minimum_size = Vector2(220, 48)
+		cont_btn.custom_minimum_size = Vector2(220, 46)
+		UITheme.apply_primary_cta(cont_btn, UITheme.accent(), 16)
 		cont_btn.pressed.connect(_launch_current_bout)
 		btn_row.add_child(cont_btn)
 
 		var reset_btn: Button = Button.new()
 		reset_btn.text = "RESTART LADDER"
-		reset_btn.custom_minimum_size = Vector2(180, 48)
+		reset_btn.custom_minimum_size = Vector2(180, 46)
+		UITheme.apply_sf6_button(reset_btn, UITheme.OFFENCE_COL, 13)
 		reset_btn.pressed.connect(func() -> void:
 			AudioManager.play_sfx("ui_back")
 			_store = DailyChallengeStore.record_attempt_loss(_store)
@@ -205,16 +206,7 @@ func _launch_current_bout() -> void:
 	SceneLoader.change_scene("res://Scenes/VsScreen.tscn")
 
 
-func _make_panel() -> PanelContainer:
+func _make_panel(border_col: Color = Color(1.0, 1.0, 1.0, 0.16), b_left: int = 3) -> PanelContainer:
 	var p: PanelContainer = PanelContainer.new()
-	var s: StyleBoxFlat = StyleBoxFlat.new()
-	s.bg_color = UITheme.get_color("surface")
-	s.border_color = UITheme.get_color("border_subtle")
-	s.set_border_width_all(2)
-	s.set_corner_radius_all(4)
-	s.content_margin_left = 14
-	s.content_margin_right = 14
-	s.content_margin_top = 10
-	s.content_margin_bottom = 10
-	p.add_theme_stylebox_override("panel", s)
+	UITheme.apply_sf6_card(p, border_col, b_left, 2, 14, 10)
 	return p

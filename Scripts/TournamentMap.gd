@@ -48,15 +48,7 @@ func _add_run_status_bar() -> void:
 	bar.anchor_bottom = 0.0
 	bar.offset_bottom = 52.0
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var st: StyleBoxFlat = StyleBoxFlat.new()
-	st.bg_color = Color(0.055, 0.055, 0.055, 0.96)
-	st.border_color = Color(0.32, 0.32, 0.32, 1.0)
-	st.border_width_bottom = 2
-	st.content_margin_left = 20
-	st.content_margin_right = 20
-	st.content_margin_top = 8
-	st.content_margin_bottom = 8
-	bar.add_theme_stylebox_override("panel", st)
+	bar.add_theme_stylebox_override("panel", UITheme.make_sf6_box(UITheme.get_color("bg"), UITheme.accent(), 2, 0, 20, 8))
 	add_child(bar)
 
 	var hb: HBoxContainer = HBoxContainer.new()
@@ -73,8 +65,8 @@ func _add_run_status_bar() -> void:
 	else:
 		left_lbl.text = "THE CIRCUIT"
 	left_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left_lbl.add_theme_font_size_override("font_size", 16)
-	left_lbl.add_theme_color_override("font_color", Color.WHITE)
+	UITheme.apply_display_font(left_lbl, 16)
+	left_lbl.add_theme_color_override("font_color", UITheme.TEXT_PRIMARY)
 	hb.add_child(left_lbl)
 
 	var sponsor_name: String = RunManager.active_sponsor.item_name if RunManager.active_sponsor != null else "Independent"
@@ -89,8 +81,8 @@ func _add_run_status_bar() -> void:
 		eq_count,
 		tokens,
 	]
-	right_lbl.add_theme_font_size_override("font_size", 14)
-	right_lbl.add_theme_color_override("font_color", Color(0.8, 0.8, 0.8))
+	UITheme.apply_display_font(right_lbl, 14)
+	right_lbl.add_theme_color_override("font_color", UITheme.accent())
 	hb.add_child(right_lbl)
 
 

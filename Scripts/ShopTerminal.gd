@@ -29,22 +29,15 @@ func _ready() -> void:
 		item_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	if buy_btn and not buy_btn.pressed.is_connected(_on_buy_pressed):
 		buy_btn.pressed.connect(_on_buy_pressed)
+	if buy_btn != null:
+		UITheme.apply_primary_cta(buy_btn, UITheme.accent(), 15)
 	_apply_modern_panel_chrome()
 	_refresh_ui()
 
 
 func _make_dark_card() -> PanelContainer:
 	var panel: PanelContainer = PanelContainer.new()
-	var st: StyleBoxFlat = StyleBoxFlat.new()
-	st.bg_color = UITheme.get_color("surface")
-	st.border_color = UITheme.get_color("border_subtle")
-	st.set_border_width_all(2)
-	st.set_corner_radius_all(4)
-	st.content_margin_left = 18
-	st.content_margin_right = 18
-	st.content_margin_top = 14
-	st.content_margin_bottom = 14
-	panel.add_theme_stylebox_override("panel", st)
+	UITheme.apply_sf6_card(panel, UITheme.get_color("border_subtle"), 3, 2, 18, 14)
 	return panel
 
 

@@ -63,6 +63,11 @@ func change_scene(path: String) -> void:
 	tw_in.tween_property(_shutter, "position:x", 0.0, 0.18).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN_OUT)
 	await tw_in.finished
 
+	if AudioManager != null and AudioManager.has_method("set_danger_mode"):
+		AudioManager.set_danger_mode(false)
+	if GlobalCinematics != null and GlobalCinematics.has_method("reset_visuals"):
+		GlobalCinematics.reset_visuals(true)
+
 	get_tree().change_scene_to_file(path)
 	await get_tree().process_frame
 	await get_tree().process_frame

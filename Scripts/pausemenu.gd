@@ -30,16 +30,7 @@ func _build_quick_settings() -> void:
 
 	var panel: PanelContainer = PanelContainer.new()
 	panel.name = "QuickSettingsPanel"
-	var st: StyleBoxFlat = StyleBoxFlat.new()
-	st.bg_color = UITheme.get_color("surface")
-	st.border_color = UITheme.accent()
-	st.set_border_width_all(2)
-	st.set_corner_radius_all(6)
-	st.content_margin_left = 14
-	st.content_margin_right = 14
-	st.content_margin_top = 10
-	st.content_margin_bottom = 10
-	panel.add_theme_stylebox_override("panel", st)
+	UITheme.apply_sf6_card(panel, UITheme.accent(), 4, 2, 14, 10)
 
 	var inner: VBoxContainer = VBoxContainer.new()
 	inner.add_theme_constant_override("separation", 8)

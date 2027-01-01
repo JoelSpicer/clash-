@@ -11,6 +11,9 @@ var danger_vignette_boost: float = 0.0
 var base_aberration: float = 0.0
 var danger_aberration_boost: float = 0.0
 
+var _danger_tween: Tween = null
+var _sat_tween: Tween = null
+
 
 func _ready() -> void:
 	filter.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -30,34 +33,48 @@ func _update_visuals() -> void:
 
 
 func set_danger_vignette(active: bool) -> void:
+	if _danger_tween != null and _danger_tween.is_valid():
+		_danger_tween.kill()
+	_danger_tween = null
+
 	var target_vignette_boost: float = 0.45 if active else 0.0
 	var target_aberration_boost: float = 0.008 if active else 0.0
 
-	var tween: Tween = create_tween()
-	tween.set_parallel(true)
-	tween.set_ease(Tween.EASE_OUT)
-	tween.set_trans(Tween.TRANS_CUBIC)
+	_danger_tween = create_tween()
+	_danger_tween.set_parallel(true)
+	_danger_tween.set_ease(Tween.EASE_OUT)
+	_danger_tween.set_trans(Tween.TRANS_CUBIC)
 
-	tween.tween_method(func(val: float) -> void:
+	_danger_tween.tween_method(func(val: float) -> void:
 		danger_vignette_boost = val
 		_update_visuals()
 	, danger_vignette_boost, target_vignette_boost, 1.5)
 
-	tween.tween_method(func(val: float) -> void:
+	_danger_tween.tween_method(func(val: float) -> void:
 		danger_aberration_boost = val
 		_update_visuals()
 	, danger_aberration_boost, target_aberration_boost, 1.5)
 
 
-func reset_visuals() -> void:
+func reset_visuals(instant: bool = false) -> void:
+	if _danger_tween != null and _danger_tween.is_valid():
+		_danger_tween.kill()
+	_danger_tween = null
+	if _sat_tween != null and _sat_tween.is_valid():
+		_sat_tween.kill()
+	_sat_tween = null
+
 	danger_vignette_boost = 0.0
 	danger_aberration_boost = 0.0
 
 	if filter and filter.material is ShaderMaterial:
 		var mat: ShaderMaterial = filter.material as ShaderMaterial
-		var cur_sat: float = float(mat.get_shader_parameter("saturation"))
-		var t: Tween = create_tween()
-		t.tween_method(func(val: float) -> void: mat.set_shader_parameter("saturation", val), cur_sat, 1.0, 0.5)
+		if instant:
+			mat.set_shader_parameter("saturation", 1.0)
+		else:
+			var cur_sat: float = float(mat.get_shader_parameter("saturation"))
+			_sat_tween = create_tween()
+			_sat_tween.tween_method(func(val: float) -> void: mat.set_shader_parameter("saturation", val), cur_sat, 1.0, 0.5)
 
 		mat.set_shader_parameter("brightness", user_brightness)
 		mat.set_shader_parameter("contrast", user_contrast)
@@ -77,7 +94,11 @@ func set_contrast(value: float) -> void:
 
 
 func apply_finisher_effect() -> void:
+	if _sat_tween != null and _sat_tween.is_valid():
+		_sat_tween.kill()
+	_sat_tween = null
+
 	if filter and filter.material is ShaderMaterial:
 		var mat: ShaderMaterial = filter.material as ShaderMaterial
-		var tween: Tween = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-		tween.tween_method(func(val: float) -> void: mat.set_shader_parameter("saturation", val), 1.0, 0.0, 0.1)
+		_sat_tween = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		_sat_tween.tween_method(func(val: float) -> void: mat.set_shader_parameter("saturation", val), 1.0, 0.0, 0.1)

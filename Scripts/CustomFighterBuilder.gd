@@ -126,7 +126,8 @@ func _build_ui() -> void:
 
 	var save_btn: Button = Button.new()
 	save_btn.text = "SAVE FIGHTER"
-	save_btn.custom_minimum_size = Vector2(130, 38)
+	save_btn.custom_minimum_size = Vector2(138, 38)
+	UITheme.apply_primary_cta(save_btn, UITheme.accent(), 14)
 	save_btn.pressed.connect(_on_save_pressed)
 	top_hb.add_child(save_btn)
 
@@ -150,8 +151,8 @@ func _build_ui() -> void:
 	var roster_hdr: Label = Label.new()
 	roster_hdr.text = "YOUR CUSTOM ROSTER"
 	roster_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	roster_hdr.add_theme_font_size_override("font_size", 16)
-	roster_hdr.add_theme_color_override("font_color", Color.WHITE)
+	UITheme.apply_display_font(roster_hdr, 16)
+	roster_hdr.add_theme_color_override("font_color", UITheme.accent())
 	left_vb.add_child(roster_hdr)
 
 	var new_btn: Button = Button.new()

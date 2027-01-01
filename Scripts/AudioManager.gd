@@ -707,6 +707,11 @@ func set_danger_mode(active: bool) -> void:
 		if _vignette_tween != null and _vignette_tween.is_valid():
 			_vignette_tween.kill()
 		_vignette_tween = null
+		if GlobalCinematics != null:
+			GlobalCinematics.danger_vignette_boost = 0.0
+			GlobalCinematics.danger_aberration_boost = 0.0
+			if GlobalCinematics.has_method("_update_visuals"):
+				GlobalCinematics._update_visuals()
 		if heartbeat_player and heartbeat_player.playing:
 			heartbeat_player.stop()
 		if music_player:

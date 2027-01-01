@@ -200,16 +200,7 @@ func _build_summary_panel() -> void:
 		return
 	summary_panel = PanelContainer.new()
 	summary_panel.name = "SummaryPanel"
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = UITheme.get_color("surface")
-	style.border_color = UITheme.accent()
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(4)
-	style.content_margin_left = 12
-	style.content_margin_right = 12
-	style.content_margin_top = 8
-	style.content_margin_bottom = 8
-	summary_panel.add_theme_stylebox_override("panel", style)
+	UITheme.apply_sf6_card(summary_panel, UITheme.accent(), 4, 2, 14, 10)
 
 	summary_label = RichTextLabel.new()
 	summary_label.bbcode_enabled = true
@@ -219,6 +210,9 @@ func _build_summary_panel() -> void:
 	summary_label.custom_minimum_size = Vector2(560.0, 0.0)
 	summary_label.add_theme_font_size_override("normal_font_size", 13)
 	summary_label.minimum_size_changed.connect(_fit_panel_to_content)
+	if winner_label != null:
+		UITheme.apply_display_font(winner_label, 28)
+		winner_label.add_theme_color_override("font_color", UITheme.accent())
 	summary_panel.add_child(summary_label)
 
 	vbox.add_child(summary_panel)

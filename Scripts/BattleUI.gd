@@ -238,6 +238,8 @@ func _exit_tree() -> void:
 		GameManager.game_over.disconnect(_show_game_over)
 	if GameManager.clash_resolved.is_connected(_on_breadcrumb_clash_resolved):
 		GameManager.clash_resolved.disconnect(_on_breadcrumb_clash_resolved)
+	if AudioManager != null and AudioManager.has_method("set_danger_mode"):
+		AudioManager.set_danger_mode(false)
 	if GlobalCinematics:
 		GlobalCinematics.reset_visuals()
 
@@ -1127,6 +1129,10 @@ func _show_game_over(winner_id: int) -> void:
 
 	if _effects_ctrl:
 		_effects_ctrl.call("hide_clash_outcome_banner")
+	if AudioManager != null and AudioManager.has_method("set_danger_mode"):
+		AudioManager.set_danger_mode(false)
+	if GlobalCinematics:
+		GlobalCinematics.reset_visuals()
 
 	if GameManager.p1_data and GameManager.p2_data:
 		update_all_visuals(GameManager.p1_data, GameManager.p2_data, GameManager.state.momentum)

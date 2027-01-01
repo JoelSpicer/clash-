@@ -515,6 +515,18 @@ static func _apply_phase_1_self_effects(s: CombatSnapshotScript, owner_id: int, 
 			if bool(f.get("has_ascended_mechanic", false)) and new_ki >= max_ki and prev_ki < max_ki:
 				events.append({ "type": "callout", "target_id": owner_id, "text": "ASCENDED!", "color": Color(1.0, 0.88, 0.25) })
 				events.append({ "type": "log", "text": ">> P%d enters Ascended Form!" % owner_id })
+	if my_card.is_smoke:
+		if not bool(f.get("shadow_clone_active", false)):
+			f["shadow_clone_active"] = true
+			events.append({ "type": "callout", "target_id": owner_id, "text": "SHADOW CLONE!", "color": Color(0.76, 0.42, 1.0) })
+		events.append({ "type": "log", "text": ">> P%d vanishes in SMOKE! (Shadow Clone)" % owner_id })
+	for effect: Dictionary in my_card.statuses_to_apply:
+		if not bool(effect.get("self", false)):
+			continue
+		var s_name: String = str(effect.get("name", "Unknown"))
+		var s_val: int = int(effect.get("amount", 1))
+		if not _has_status(s, owner_id, s_name):
+			_apply_status(s, owner_id, s_name, s_val, events)
 
 
 static func _calculate_projected_momentum(st: MatchState, player_id: int, card: ActionData, is_active: bool, hits: int, ascended: bool = false) -> int:
@@ -613,21 +625,16 @@ static func _apply_phase_2_combat_effects(
 				events.append({ "type": "log", "text": ">> Tiring! P" + str(target_id) + " drained of " + str(my_card.tiring) + " SP." })
 
 		for effect: Dictionary in my_card.statuses_to_apply:
+			if bool(effect.get("self", false)):
+				continue
 			var s_name: String = str(effect.get("name", "Unknown"))
 			var s_val: int = int(effect.get("amount", 1))
-			var dest_id: int = owner_id if bool(effect.get("self", false)) else target_id
-			if not _has_status(s, dest_id, s_name):
-				_apply_status(s, dest_id, s_name, s_val, events)
+			if not _has_status(s, target_id, s_name):
+				_apply_status(s, target_id, s_name, s_val, events)
 
 		if my_card.create_opening > 0:
 			events.append({ "type": "log", "text": "P" + str(owner_id) + " creates an Opening! (Lvl " + str(my_card.create_opening) + ")" })
 			result["opening"] = my_card.create_opening
-
-		if my_card.is_smoke:
-			if not bool(character.get("shadow_clone_active", false)):
-				character["shadow_clone_active"] = true
-				events.append({ "type": "callout", "target_id": owner_id, "text": "SHADOW CLONE!", "color": Color(0.76, 0.42, 1.0) })
-			events.append({ "type": "log", "text": ">> P%d vanishes in SMOKE! (Shadow Clone)" % owner_id })
 
 		if i == 0 and my_card.trap_condition != ActionData.TrapCondition.NONE:
 			result["trap_placed"] = int(my_card.trap_condition)
